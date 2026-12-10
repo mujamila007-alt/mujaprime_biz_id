@@ -16,13 +16,13 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Admin Panel - Muja Prime</title>
+    <title>MUJAPRIME | Admin Console</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     
     <link rel="icon" type="image/png" href="/muja.png?v=20260603-theme-chat-global-v3">
     <link rel="icon" type="image/svg+xml" href="/muja.svg?v=20260603-theme-chat-global-v3">
     <link rel="apple-touch-icon" href="/muja.png?v=20260603-theme-chat-global-v3">
-    <meta name="theme-color" content="#0a0a0f">
+    <meta name="theme-color" content="#203b2b">
     
     <style>
         :root {
@@ -311,11 +311,268 @@ th {
     <link rel="stylesheet" href="/admin-professional.css?v=20260910-product-table-v2">
     <script src="/professional-ui.js?v=20260907-pro-v3-adminfix" defer></script>
     <!-- FIX 2026-09-10: AI chat actions + Dialog APK removed -->
+
+<style id="mujaprime-brand-theme-v3">
+:root {
+  --brand-900:#203b2b;
+  --surface-1:#ffffff;
+  --surface-2:#f6f7f1;
+  --surface-3:#eef1e8;
+  --ember-400:#f08a35;
+  --ember-500:#e96a2c;
+  --ember-600:#d95724;
+  --gold-400:#f2c84b;
+  --gold-500:#e7b832;
+  --jade-500:#4d8f37;
+  --text-primary:#202b22;
+  --text-secondary:#566457;
+  --text-muted:#879286;
+  --border-subtle:#e7e9df;
+  --border-medium:#d8ddcf;
+  --shadow-card:0 8px 26px rgba(32,59,43,.065);
+  --danger:#c7473d;
+  --info:#386c9b;
+  --warning:#b7791f;
+  --success:#347b43;
+  --radius-sm:10px;
+  --radius-md:14px;
+  --radius-lg:18px;
+  --transition:all .2s ease;
+}
+* { box-sizing:border-box; }
+html { min-height:100%; background:#f5f6ef; }
+body {
+  min-height:100vh;
+  background:#f5f6ef !important;
+  color:#202b22 !important;
+  font-family:'Outfit',Inter,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body::before { display:none !important; content:none !important; }
+::-webkit-scrollbar { width:8px; height:8px; }
+::-webkit-scrollbar-track { background:#eef1e8; }
+::-webkit-scrollbar-thumb { background:#b8c6b5; border-radius:20px; }
+::-webkit-scrollbar-thumb:hover { background:#829b82; }
+a { color:inherit; }
+
+/* Login */
+.login-screen {
+  width:min(430px,calc(100% - 32px));
+  margin:clamp(48px,12vh,112px) auto 40px;
+  padding:38px 36px 34px;
+  background:#fff !important;
+  color:#202b22 !important;
+  border:1px solid #e5e8de !important;
+  border-radius:22px !important;
+  box-shadow:0 20px 60px rgba(32,59,43,.10) !important;
+  position:relative;
+  overflow:hidden;
+}
+.login-screen::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:4px;
+  background:linear-gradient(90deg,#3d873c 0%,#e8bd37 52%,#e96a2c 100%);
+}
+.login-brand-logo {
+  display:block; width:76px; height:76px; object-fit:contain;
+  margin:0 auto 17px; padding:5px; border-radius:17px;
+  background:#f8f8f2; border:1px solid #e8eadf;
+}
+.login-screen h1 {
+  margin:0 0 24px !important; color:#203b2b !important;
+  font-size:23px !important; font-weight:800 !important; letter-spacing:-.035em;
+  background:none !important; -webkit-text-fill-color:initial !important;
+}
+.login-screen input {
+  background:#fbfcf8 !important; color:#26372a !important;
+  border:1px solid #dfe5d9 !important; border-radius:11px !important;
+  min-height:48px; outline:none;
+}
+.login-screen input:focus { border-color:#4d8f37 !important; box-shadow:0 0 0 3px rgba(77,143,55,.12); }
+.login-screen button {
+  min-height:48px; border-radius:11px !important;
+  background:linear-gradient(135deg,#397b39,#2f6d35) !important;
+  box-shadow:0 7px 16px rgba(47,109,53,.16);
+}
+.login-screen button:hover { transform:translateY(-1px); box-shadow:0 10px 22px rgba(47,109,53,.22); }
+.login-screen .hint { color:#849083 !important; }
+
+/* Main application shell */
+#mainPanel.main-panel[style*="display: grid"] {
+  display:grid !important;
+  width:100%; max-width:none; margin:0;
+  padding:22px clamp(16px,2.2vw,32px) 36px;
+  grid-template-columns:252px minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-areas:"header header" "nav content";
+  align-items:start;
+  column-gap:20px; row-gap:18px;
+}
+.admin-container { max-width:none !important; }
+.panel-header {
+  grid-area:header; min-width:0;
+  margin:0 !important; padding:17px 22px !important;
+  min-height:78px;
+  background:#fff !important;
+  border:1px solid #e6e9df !important;
+  border-radius:17px !important;
+  box-shadow:0 4px 16px rgba(32,59,43,.045) !important;
+  position:relative; overflow:hidden;
+}
+.panel-header::before {
+  content:''; position:absolute; left:0; top:0; bottom:0; width:4px;
+  background:linear-gradient(180deg,#3d873c,#e8bd37,#e96a2c);
+}
+.panel-brand { display:flex; align-items:center; gap:13px; min-width:0; }
+.panel-brand img {
+  width:47px; height:47px; object-fit:contain; padding:3px;
+  border-radius:13px; background:#f8f8f2; border:1px solid #e8eadf;
+}
+.panel-brand div { display:flex; flex-direction:column; line-height:1.2; gap:4px; }
+.panel-brand strong { color:#203b2b; font-size:17px; font-weight:850; letter-spacing:.055em; }
+.panel-brand span { color:#879286; font-size:9px; font-weight:800; letter-spacing:.15em; }
+.panel-header .btn { min-height:39px; border-radius:10px; }
+
+.admin-sidebar {
+  grid-area:nav; align-self:start; min-width:0;
+  position:sticky; top:18px;
+  width:100%; max-height:calc(100vh - 40px); overflow-y:auto;
+  padding:15px 12px 12px;
+  background:#203b2b !important;
+  border:1px solid rgba(255,255,255,.07) !important;
+  border-radius:17px !important;
+  box-shadow:0 10px 28px rgba(32,59,43,.13) !important;
+  scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.25) transparent;
+}
+.admin-sidebar-label {
+  padding:5px 12px 12px; color:#9fb49f;
+  font-size:9px; font-weight:800; letter-spacing:.16em;
+}
+.admin-sidebar .tabs {
+  display:flex; flex-direction:column; align-items:stretch; gap:4px;
+  margin:0 !important; padding:0 !important;
+  background:transparent !important; border:0 !important; border-radius:0 !important;
+  box-shadow:none !important; flex-wrap:nowrap;
+}
+.admin-sidebar .tab {
+  width:100%; min-height:42px; flex:0 0 auto;
+  display:flex; align-items:center; text-align:left;
+  padding:10px 12px !important; border:1px solid transparent !important;
+  border-radius:10px !important; background:transparent !important;
+  color:#d7e2d5 !important; font-size:12px !important; font-weight:650 !important;
+  line-height:1.35; transition:background .18s ease,color .18s ease,border-color .18s ease;
+}
+.admin-sidebar .tab:hover:not(.active) {
+  background:rgba(255,255,255,.075) !important; color:#fff !important;
+}
+.admin-sidebar .tab.active {
+  color:#fff !important;
+  background:rgba(233,184,50,.16) !important;
+  border-color:rgba(242,200,75,.22) !important;
+  box-shadow:inset 3px 0 0 #e8bd37 !important;
+}
+.admin-sidebar-footer {
+  display:flex; align-items:center; gap:8px;
+  margin:14px 5px 0; padding:13px 7px 2px;
+  border-top:1px solid rgba(255,255,255,.12);
+  color:#a9bbaa; font-size:10px; font-weight:600;
+}
+.sidebar-status-dot { width:7px; height:7px; border-radius:50%; background:#91c56a; box-shadow:0 0 0 4px rgba(145,197,106,.12); }
+
+/* Main content */
+#mainPanel > .section-container {
+  grid-area:content; width:100%; min-width:0; margin:0 !important;
+  padding:22px !important; background:#fff !important;
+  color:#253328 !important; border:1px solid #e6e9df !important;
+  border-radius:17px !important;
+  box-shadow:0 4px 18px rgba(32,59,43,.045) !important;
+}
+.section-header { gap:12px; }
+.section-header h2 { color:#24372a !important; font-size:17px; font-weight:750; }
+.section-header h2::before { background:linear-gradient(180deg,#4d8f37,#e8bd37) !important; }
+.stats-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+.stat-card {
+  min-width:0; background:#fbfcf8 !important; border:1px solid #e8ebdf !important;
+  border-radius:13px !important; padding:17px !important;
+  box-shadow:0 2px 9px rgba(32,59,43,.025) !important;
+}
+.stat-card h3 { color:#7c897a !important; font-size:10px !important; letter-spacing:.055em; }
+.stat-card .value {
+  color:#2f7138 !important; background:none !important;
+  -webkit-text-fill-color:initial !important; font-size:26px !important;
+}
+.section-container .section-container { background:#f8f9f4 !important; border-color:#e8ebdf !important; }
+.search-box input, select, input[type="text"], input[type="email"], input[type="number"], input[type="date"], textarea {
+  border-color:#dfe5d9;
+}
+.search-box input:focus, .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color:#4d8f37 !important; box-shadow:0 0 0 3px rgba(77,143,55,.10) !important;
+}
+.btn-primary { background:linear-gradient(135deg,#397b39,#2f6d35) !important; color:#fff !important; }
+.btn-primary:hover { background:linear-gradient(135deg,#326f34,#285d2d) !important; }
+.btn-secondary { background:#f7f8f3 !important; color:#4f6151 !important; border:1px solid #dfe5d9 !important; }
+.btn-secondary:hover { background:#edf2e9 !important; color:#2f7138 !important; }
+.btn-danger { background:#c7473d !important; color:#fff !important; }
+.search-box button { background:#477b4a !important; }
+.table-wrapper { border:1px solid #e8ebdf; border-radius:12px; background:#fff; }
+.table-wrapper table { border-collapse:separate; border-spacing:0; }
+.table-wrapper thead { background:#f5f7f0 !important; }
+.table-wrapper th {
+  background:#f5f7f0 !important; color:#718071 !important;
+  border-bottom:1px solid #e4e9dd !important; font-size:10px !important;
+  letter-spacing:.06em; white-space:nowrap;
+}
+.table-wrapper td { color:#526153 !important; border-bottom:1px solid #eef0e9 !important; }
+.table-wrapper tbody tr:hover { background:#f8faf5 !important; }
+.product-image { border-radius:9px !important; }
+.modal { background:rgba(25,44,31,.52) !important; }
+.modal-content { background:#fff !important; color:#253328 !important; border:1px solid #e6e9df !important; border-radius:17px !important; }
+.modal-content::before { background:linear-gradient(90deg,#3d873c,#e8bd37,#e96a2c) !important; }
+.modal-header h2 { color:#203b2b !important; }
+.form-group label { color:#687867 !important; }
+.form-group input,.form-group select,.form-group textarea { background:#fbfcf8 !important; color:#253328 !important; border:1px solid #dfe5d9 !important; }
+.toast { border-radius:11px !important; }
+
+@media (max-width:1100px) {
+  #mainPanel.main-panel[style*="display: grid"] { grid-template-columns:220px minmax(0,1fr); column-gap:14px; padding-left:15px; padding-right:15px; }
+  .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #mainPanel > .section-container { padding:18px !important; }
+}
+@media (max-width:760px) {
+  #mainPanel.main-panel[style*="display: grid"] {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr);
+    grid-template-areas:"header" "nav" "content";
+    row-gap:13px; padding:12px 12px 28px;
+  }
+  .admin-sidebar { position:static; max-height:none; padding:11px; overflow:visible; }
+  .admin-sidebar .tabs { flex-direction:row; overflow-x:auto; overflow-y:hidden; padding-bottom:3px !important; scrollbar-width:thin; }
+  .admin-sidebar .tab { width:auto; min-height:38px; white-space:nowrap; flex:0 0 auto; }
+  .admin-sidebar-label { padding:2px 9px 9px; }
+  .admin-sidebar-footer { display:none; }
+  .panel-header { padding:13px 15px !important; min-height:68px; }
+  .panel-brand img { width:40px; height:40px; }
+  .panel-brand strong { font-size:14px; }
+  #mainPanel > .section-container { padding:15px !important; }
+}
+@media (max-width:520px) {
+  .login-screen { padding:34px 24px 28px; }
+  .panel-header { align-items:flex-start; flex-direction:column; }
+  .panel-header > div:last-child { width:100%; }
+  .panel-header > div:last-child .btn { flex:1; }
+  .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .stat-card { padding:13px !important; }
+  .stat-card .value { font-size:22px !important; }
+  .section-header { align-items:flex-start; flex-direction:column; }
+  .search-box { width:100%; }
+  .search-box input { min-width:0; width:100%; }
+}
+</style>
+
 </head>
 
 <body>
     <div class="login-screen" id="loginScreen">
-        <h1>🔐 Admin Muja Prime</h1>
+        <img class="login-brand-logo" src="/muja.svg?v=20261210-brand-v3" alt="Logo MUJAPRIME"><h1>MUJAPRIME Admin</h1>
         <input type="password" id="passwordInput" placeholder="Masukkan Password" onkeydown="if(event.key==='Enter')login()">
         <button onclick="login()">Masuk ke Panel</button>
         <p class="hint">Password admin diverifikasi aman melalui Vercel Function.</p>
@@ -323,14 +580,14 @@ th {
     
     <div class="admin-container main-panel" id="mainPanel">
         <div class="panel-header">
-            <h1>📊 Admin Panel - Muja Prime</h1>
+            <div class="panel-brand"><img src="/muja.svg?v=20261210-brand-v3" alt="Logo MUJAPRIME"><div><strong>MUJAPRIME</strong><span>ADMIN CONSOLE</span></div></div>
             <div style="display:flex;gap:8px;">
                 <a href="/" class="btn btn-secondary" style="text-decoration:none;">🏠 Beranda</a>
                 <button class="btn btn-danger" onclick="logout()">🚪 Logout</button>
             </div>
         </div>
         
-        <div class="tabs">
+        <aside class="admin-sidebar" aria-label="Navigasi admin"><div class="admin-sidebar-label">MENU ADMIN</div><div class="tabs">
             <button class="tab active" onclick="switchTab('dashboard')">📊 Dashboard</button>
             <button class="tab" onclick="switchTab('products')">📦 Produk</button>
             <button class="tab" onclick="switchTab('sections')">📋 Section Header</button>
@@ -345,7 +602,7 @@ th {
             <button class="tab" onclick="switchTab('userPoinLogs')">⭐ Log Poin</button>
             <button class="tab" onclick="switchTab('appInstalls')">📱 Install APK</button>
             <button class="tab" onclick="switchTab('aiChats')">💬 Chat AI</button>
-        </div>
+        </div><div class="admin-sidebar-footer"><span class="sidebar-status-dot"></span> Sistem administrasi MUJAPRIME</div></aside>
         
 
         <!-- DASHBOARD TAB -->
@@ -1147,7 +1404,7 @@ let currentCollectionImageMethod = 'url';
             if (!response.ok) throw new Error(data.error || 'Password salah');
             sessionStorage.setItem('adminLoggedIn', 'true');
             document.getElementById('loginScreen').style.display = 'none';
-            document.getElementById('mainPanel').style.display = 'block';
+            document.getElementById('mainPanel').style.display = 'grid';
             loadDashboard();
             showToast('✅ Login berhasil!', 'success');
         } catch (e) {
@@ -1169,7 +1426,7 @@ let currentCollectionImageMethod = 'url';
             if (data.authenticated) {
                 sessionStorage.setItem('adminLoggedIn', 'true');
                 document.getElementById('loginScreen').style.display = 'none';
-                document.getElementById('mainPanel').style.display = 'block';
+                document.getElementById('mainPanel').style.display = 'grid';
                 loadDashboard();
             } else {
                 sessionStorage.removeItem('adminLoggedIn');
