@@ -9,7 +9,7 @@
     <script>
     // Cache tidak lagi dihapus pada setiap halaman. Static assets boleh memakai cache browser/SW.
     (function() {
-        var MUJA_BUILD = '20260908-performance-payment-v1';
+        var MUJA_BUILD = '20261210-admin-v2';
         window.MUJA_BUILD = MUJA_BUILD;
     })();
     </script>
@@ -1058,524 +1058,637 @@
 
 <script src="/theme.js?v=20260603-theme-chat-global-v3"></script>
 
-    <script src="/firebase-config.js?v=20260908-performance-payment-v1"></script>
+    <script src="/firebase-config.js?v=20261210-admin-v2"></script>
 
     <!-- MUJA PRIME Professional Responsive Upgrade -->
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
     <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
 
-<style id="mujaprime-admin-refresh">
-/* MUJAPRIME ADMIN — visual refresh only; existing Firebase/data logic is untouched. */
+<style id="mujaprime-admin-professional-v2">
+/* MUJAPRIME Admin — clean light dashboard. Scoped to this admin page only. */
 :root {
-  --bg: #f5f7fa;
+  --bg: #f3f5f7;
   --bg-surface: #ffffff;
   --bg-card: #ffffff;
-  --bg-elevated: #f8fafc;
-  --border: #e7edf3;
-  --border-hover: #d7e1ea;
-  --border-accent: rgba(22, 163, 74, .24);
-  --text-primary: #172033;
+  --bg-elevated: #f8fafb;
+  --border: #e4e9ef;
+  --border-hover: #d5dde6;
+  --border-accent: rgba(23, 107, 69, .22);
+  --text-primary: #1f2937;
   --text-secondary: #64748b;
-  --text-muted: #94a3b8;
-  --accent: #16803d;
-  --accent-glow: rgba(22, 163, 74, .09);
-  --accent-hover: #166534;
+  --text-muted: #98a2b3;
+  --accent: #176b45;
+  --accent-glow: rgba(23, 107, 69, .09);
+  --accent-hover: #145b3b;
   --success: #15803d;
-  --success-bg: #ecfdf3;
-  --warning: #b7791f;
-  --warning-bg: #fff8e8;
-  --danger: #dc4444;
-  --danger-bg: #fff1f1;
-  --info: #2563eb;
+  --success-bg: #edf7f0;
+  --warning: #a16207;
+  --warning-bg: #fff7e8;
+  --danger: #b42318;
+  --danger-bg: #fff1f0;
+  --info: #175cd3;
   --info-bg: #eff6ff;
-  --wa: #16a34a;
-  --wa-bg: #ecfdf3;
-  --sidebar-w: 264px;
-  --header-h: 72px;
-  --radius: 11px;
-  --radius-lg: 17px;
-  --radius-xl: 22px;
+  --wa: #15803d;
+  --wa-bg: #edf7f0;
+  --sidebar-w: 250px;
+  --header-h: 68px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
 }
 
-html { background: #f5f7fa !important; }
-body {
-  background: #f5f7fa !important;
-  color: #172033 !important;
+/* Remove the global aurora/glass overlay that was tinting the admin page pink. */
+html, body {
+  min-height: 100%;
+  background: #f3f5f7 !important;
+  color: #1f2937 !important;
   font-family: "DM Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
   font-size: 14px;
   line-height: 1.55;
   text-rendering: optimizeLegibility;
 }
-body, button, input, select, textarea { font-family: "DM Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important; }
-#outer-wrapper, #center-container, .post-inner-area { background: #f5f7fa !important; }
+html::before, html::after, body::before, body::after {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
+  background: none !important;
+  animation: none !important;
+}
+body, body * {
+  font-family: "DM Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+#outer-wrapper, #center-container, .post-inner-area {
+  background: #f3f5f7 !important;
+}
+#adminPanel {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  background: #f3f5f7 !important;
+}
+#adminPanel .liquid-observe,
+#adminPanel .liquid-observe.liquid-in-view,
+#adminPanel .card.liquid-observe,
+#adminPanel .stat-card.liquid-observe,
+#adminPanel .table-container.liquid-observe,
+#adminPanel table.liquid-observe {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  filter: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+#adminPanel .card,
+#adminPanel .stat-card,
+#adminPanel .table-container,
+#adminPanel table {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
 
+/* Login */
 #loginScreen {
-  background:
-    radial-gradient(circle at 12% 10%, rgba(22,163,74,.09), transparent 30%),
-    radial-gradient(circle at 90% 85%, rgba(249,115,22,.08), transparent 28%),
-    #f5f7fa !important;
-  padding: 24px;
+  background: #f3f5f7 !important;
+  padding: 22px;
 }
 .login-wrap {
-  width: min(430px, 100%) !important;
-  padding: 40px !important;
+  width: min(420px, 100%) !important;
+  padding: 38px !important;
   background: #fff !important;
-  border: 1px solid #e6edf2 !important;
-  border-radius: 24px !important;
-  box-shadow: 0 24px 70px rgba(15, 23, 42, .10) !important;
+  border: 1px solid #e4e9ef !important;
+  border-radius: 18px !important;
+  box-shadow: 0 16px 42px rgba(15, 23, 42, .08) !important;
 }
-.login-wrap::before { display: none !important; }
+.login-wrap::before { display: none !important; content: none !important; }
 .login-logo {
-  width: 76px !important;
-  height: 76px !important;
+  width: 70px !important;
+  height: 70px !important;
   padding: 7px;
-  margin: 0 0 24px !important;
-  border-radius: 19px !important;
-  background: #f0fdf4 !important;
-  border: 1px solid #dcfce7;
-  box-shadow: 0 8px 22px rgba(22,163,74,.08);
+  margin: 0 0 22px !important;
+  border-radius: 15px !important;
+  background: #f7f9f7 !important;
+  border: 1px solid #e7ece8;
+  box-shadow: none !important;
 }
 .login-logo img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
 .login-wrap h2 {
-  color: #172033 !important;
-  font-family: "DM Sans", Inter, sans-serif !important;
-  font-size: 25px !important;
+  color: #1f2937 !important;
+  font-size: 24px !important;
   font-weight: 800 !important;
   letter-spacing: -.035em;
-  margin-bottom: 7px !important;
+  margin-bottom: 6px !important;
 }
-.login-wrap p { color: #64748b !important; font-size: 13px !important; margin-bottom: 27px !important; }
-.field label { color: #64748b !important; font-size: 11px !important; font-weight: 700 !important; }
+.login-wrap p { color: #64748b !important; font-size: 13px !important; margin-bottom: 25px !important; }
+.field label { color: #526176 !important; font-size: 11px !important; font-weight: 700 !important; }
 .field input {
-  min-height: 46px;
-  background: #f8fafc !important;
-  border: 1px solid #e2e8f0 !important;
-  border-radius: 11px !important;
-  color: #172033 !important;
+  min-height: 44px;
+  background: #fbfcfd !important;
+  border: 1px solid #dfe5eb !important;
+  border-radius: 9px !important;
+  color: #1f2937 !important;
 }
-.field input:focus { border-color: #22a05a !important; box-shadow: 0 0 0 3px rgba(22,163,74,.10); }
+.field input:focus { border-color: #6b9b7e !important; box-shadow: 0 0 0 3px rgba(23,107,69,.09); }
 .btn-primary {
-  min-height: 48px;
-  background: linear-gradient(135deg, #16803d, #1b9850) !important;
-  border-radius: 11px !important;
-  box-shadow: 0 8px 18px rgba(22,163,74,.18);
+  min-height: 46px;
+  background: #176b45 !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
   font-weight: 700 !important;
 }
 
-#adminPanel { background: #f5f7fa !important; }
+/* Sidebar */
 .sidebar {
   width: var(--sidebar-w) !important;
   background: #fff !important;
-  border-right: 1px solid #e8edf2 !important;
-  box-shadow: 8px 0 28px rgba(15,23,42,.025);
+  border-right: 1px solid #e5e9ef !important;
+  box-shadow: 3px 0 14px rgba(15,23,42,.025) !important;
 }
 .sidebar-brand {
-  height: 82px !important;
-  padding: 0 22px !important;
-  gap: 13px !important;
-  border-bottom: 1px solid #edf1f5 !important;
+  height: 76px !important;
+  padding: 0 19px !important;
+  gap: 11px !important;
+  border-bottom: 1px solid #edf0f3 !important;
 }
 .brand-icon {
-  width: 43px !important;
-  height: 43px !important;
-  padding: 5px;
-  border-radius: 13px !important;
-  background: #f0fdf4 !important;
-  border: 1px solid #dcfce7;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 4px;
+  border-radius: 11px !important;
+  background: #f7f9f7 !important;
+  border: 1px solid #e7ece8;
 }
 .brand-icon img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
 .brand-text {
-  color: #172033 !important;
-  font-family: "DM Sans", Inter, sans-serif !important;
-  font-size: 16px !important;
+  color: #1f2937 !important;
+  font-size: 15px !important;
   font-weight: 850 !important;
-  letter-spacing: .055em;
+  letter-spacing: .045em;
 }
-.brand-sub { color: #94a3b8 !important; font-size: 9px !important; font-weight: 700; letter-spacing: .13em !important; }
-
-.sidebar-nav { padding: 17px 13px !important; }
+.brand-sub { color: #8995a5 !important; font-size: 9px !important; font-weight: 700; letter-spacing: .11em !important; }
+.sidebar-nav { padding: 15px 12px !important; }
 .nav-section-label {
-  color: #9aa7b7 !important;
+  color: #9aa4b2 !important;
   font-size: 9px !important;
   font-weight: 800 !important;
-  letter-spacing: .13em !important;
-  padding: 15px 12px 7px !important;
+  letter-spacing: .12em !important;
+  padding: 14px 11px 7px !important;
+  text-transform: uppercase;
 }
 .nav-item {
-  min-height: 43px;
+  min-height: 41px;
   margin: 3px 0;
-  padding: 10px 13px !important;
+  padding: 9px 11px !important;
   border: 1px solid transparent !important;
-  border-radius: 11px !important;
-  color: #66758a !important;
-  font-size: 13px !important;
+  border-radius: 9px !important;
+  color: #596779 !important;
+  font-size: 12.5px !important;
   font-weight: 600 !important;
-  gap: 11px !important;
+  gap: 10px !important;
+  box-shadow: none !important;
 }
-.nav-item i { color: #93a1b2; font-size: 14px !important; }
+.nav-item i { color: #8995a5 !important; font-size: 13px !important; }
 .nav-item:hover {
-  background: #f7faf8 !important;
-  color: #1f2937 !important;
+  background: #f7f9f8 !important;
+  color: #263449 !important;
+  border-color: #edf1ee !important;
 }
 .nav-item.active {
-  color: #16763a !important;
-  background: #effaf2 !important;
-  border-color: #d9f1df !important;
-  box-shadow: inset 3px 0 0 #16a34a !important;
+  color: #176b45 !important;
+  background: #edf5ef !important;
+  border-color: #dcebe0 !important;
+  box-shadow: inset 3px 0 0 #176b45 !important;
 }
-.nav-item.active i { color: #16803d !important; }
-.nav-badge { background: #e05252 !important; box-shadow: none !important; }
-.sidebar-footer { border-top: 1px solid #edf1f5 !important; padding: 14px 12px !important; }
-.user-row { padding: 9px 10px !important; }
+.nav-item.active i { color: #176b45 !important; }
+.nav-badge { background: #c94b4b !important; box-shadow: none !important; }
+.sidebar-footer { border-top: 1px solid #edf0f3 !important; padding: 12px !important; }
+.user-row { padding: 8px 9px !important; }
 .user-avatar {
-  width: 35px !important;
-  height: 35px !important;
-  background: #effaf2 !important;
-  border: 1px solid #d9f1df !important;
-  color: #16763a !important;
+  width: 34px !important;
+  height: 34px !important;
+  background: #edf5ef !important;
+  border: 1px solid #dcebe0 !important;
+  color: #176b45 !important;
   font-size: 12px !important;
 }
 .user-email { color: #475569 !important; font-size: 11px !important; font-weight: 650; }
-.user-role { color: #9aa7b7 !important; font-size: 10px !important; }
-.btn-logout { color: #94a3b8 !important; }
-.btn-logout:hover { color: #dc4444 !important; background: #fff1f1 !important; }
+.user-role { color: #98a2b3 !important; font-size: 10px !important; }
+.btn-logout { color: #8995a5 !important; }
+.btn-logout:hover { color: #b42318 !important; background: #fff1f0 !important; }
 
+/* Main area and header */
 .main {
   min-width: 0;
   margin-left: var(--sidebar-w) !important;
-  background: #f5f7fa !important;
+  background: #f3f5f7 !important;
 }
 .topbar {
   height: var(--header-h) !important;
-  padding: 0 32px !important;
+  padding: 0 28px !important;
   border: 0 !important;
-  border-bottom: 1px solid #e8edf2 !important;
+  border-bottom: 1px solid #e5e9ef !important;
   border-radius: 0 !important;
-  background: rgba(255,255,255,.94) !important;
-  box-shadow: 0 3px 14px rgba(15,23,42,.025);
-  backdrop-filter: blur(16px);
+  background: #fff !important;
+  box-shadow: 0 2px 8px rgba(15,23,42,.025) !important;
+  backdrop-filter: none !important;
 }
 .topbar-title {
-  color: #172033 !important;
-  font-family: "DM Sans", Inter, sans-serif !important;
-  font-size: 16px !important;
+  color: #253247 !important;
+  font-size: 15px !important;
   font-weight: 750 !important;
   letter-spacing: -.015em;
 }
 .topbar-search input {
-  width: 255px !important;
-  min-height: 40px;
-  background: #f8fafc !important;
-  border: 1px solid #e3eaf1 !important;
-  border-radius: 11px !important;
+  width: 245px !important;
+  min-height: 38px;
+  background: #f8fafb !important;
+  border: 1px solid #e3e8ee !important;
+  border-radius: 9px !important;
   color: #334155 !important;
-  padding: 9px 13px 9px 36px !important;
+  padding: 8px 12px 8px 34px !important;
 }
-.topbar-search input::placeholder { color: #9aa7b7 !important; }
+.topbar-search input::placeholder { color: #9aa4b2 !important; }
 .topbar-search i { color: #94a3b8 !important; }
-.hamburger-btn { color: #334155 !important; border-radius: 10px !important; }
-.hamburger-btn:hover { background: #f1f5f9 !important; }
+.hamburger-btn { color: #334155 !important; border-radius: 9px !important; }
+.hamburger-btn:hover { background: #f1f5f7 !important; }
 
+/* Page hierarchy */
 .page {
   width: 100%;
-  max-width: 1660px;
+  max-width: 1640px;
   margin: 0 auto;
-  padding: 30px 32px 44px !important;
+  padding: 28px 30px 42px !important;
+  background: transparent !important;
 }
+.page.active { display: block !important; }
 .page-header {
   align-items: center !important;
-  gap: 18px !important;
-  margin-bottom: 24px !important;
+  gap: 16px !important;
+  margin-bottom: 22px !important;
 }
 .page-header-text h2 {
-  color: #172033 !important;
-  font-family: "DM Sans", Inter, sans-serif !important;
-  font-size: clamp(22px, 2vw, 26px) !important;
+  color: #1f2937 !important;
+  font-size: clamp(21px, 2vw, 25px) !important;
+  font-weight: 800 !important;
+  letter-spacing: -.035em;
+  margin-bottom: 4px !important;
+}
+.page-header-text p { color: #758195 !important; font-size: 12.5px !important; }
+.page-header-actions { gap: 8px !important; }
+
+/* KPI cards */
+.stats-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  margin-bottom: 22px !important;
+}
+.stat-card {
+  min-width: 0;
+  padding: 19px !important;
+  background: #fff !important;
+  border: 1px solid #e4e9ef !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 12px rgba(15,23,42,.025) !important;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.stat-card:hover {
+  transform: none !important;
+  border-color: #cfded3 !important;
+  box-shadow: 0 7px 18px rgba(15,23,42,.045) !important;
+}
+.stat-glow { display: none !important; }
+.stat-card-icon {
+  width: 38px !important;
+  height: 38px !important;
+  margin-bottom: 15px !important;
+  border-radius: 10px !important;
+  font-size: 15px !important;
+}
+.stat-card-icon.accent { background: #edf5ef !important; color: #176b45 !important; }
+.stat-card-icon.success { background: #edf7f0 !important; color: #15803d !important; }
+.stat-card-icon.warning { background: #fff7e8 !important; color: #a16207 !important; }
+.stat-card-icon.danger { background: #fff1f0 !important; color: #b42318 !important; }
+.stat-value {
+  color: #1f2937 !important;
+  font-size: 28px !important;
   font-weight: 800 !important;
   letter-spacing: -.04em;
   margin-bottom: 4px !important;
 }
-.page-header-text p { color: #718096 !important; font-size: 13px !important; }
-.page-header-actions { gap: 9px !important; }
+.stat-label { color: #758195 !important; font-size: 11.5px !important; font-weight: 600; }
 
-.stats-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 16px !important;
-  margin-bottom: 24px !important;
-}
-.stat-card {
-  min-width: 0;
-  padding: 22px !important;
-  background: #fff !important;
-  border: 1px solid #e7edf3 !important;
-  border-radius: 18px !important;
-  box-shadow: 0 5px 18px rgba(15,23,42,.035) !important;
-  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-}
-.stat-card:hover {
-  transform: translateY(-2px);
-  border-color: #d7e8dc !important;
-  box-shadow: 0 12px 28px rgba(15,23,42,.06) !important;
-}
-.stat-glow { opacity: .055 !important; }
-.stat-card-icon {
-  width: 42px !important;
-  height: 42px !important;
-  margin-bottom: 18px !important;
-  border-radius: 13px !important;
-  font-size: 16px !important;
-}
-.stat-card-icon.accent { background: #effaf2 !important; color: #16803d !important; }
-.stat-card-icon.success { background: #ecfdf3 !important; color: #15803d !important; }
-.stat-card-icon.warning { background: #fff8e8 !important; color: #b7791f !important; }
-.stat-card-icon.danger { background: #fff1f1 !important; color: #dc4444 !important; }
-.stat-value {
-  color: #172033 !important;
-  font-family: "DM Sans", Inter, sans-serif !important;
-  font-size: 30px !important;
-  font-weight: 800 !important;
-  letter-spacing: -.04em;
-  margin-bottom: 5px !important;
-}
-.stat-label { color: #718096 !important; font-size: 12px !important; font-weight: 600; }
-
+/* Panels and tables */
 .card {
-  margin: 0 0 24px !important;
-  overflow: hidden;
+  margin: 0 0 22px !important;
+  overflow: hidden !important;
   background: #fff !important;
-  border: 1px solid #e7edf3 !important;
-  border-radius: 18px !important;
-  box-shadow: 0 5px 18px rgba(15,23,42,.035) !important;
+  border: 1px solid #e4e9ef !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 12px rgba(15,23,42,.025) !important;
 }
 .card-header {
-  min-height: 66px;
-  padding: 17px 22px !important;
+  min-height: 60px;
+  padding: 14px 19px !important;
   background: #fff !important;
-  border-bottom: 1px solid #edf1f5 !important;
-  gap: 11px !important;
+  border-bottom: 1px solid #edf0f3 !important;
+  gap: 10px !important;
 }
 .card-header h3 {
-  color: #263449 !important;
-  font-family: "DM Sans", Inter, sans-serif !important;
-  font-size: 14px !important;
+  color: #2d3a4d !important;
+  font-size: 13px !important;
   font-weight: 750 !important;
 }
 .card-header-icon {
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 10px !important;
-  font-size: 13px !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
 }
-.card-header-icon.accent { background: #effaf2 !important; color: #16803d !important; }
-.card-header-icon.success { background: #ecfdf3 !important; color: #15803d !important; }
-.card-header-icon.warning { background: #fff8e8 !important; color: #b7791f !important; }
-.card-header-icon.danger { background: #fff1f1 !important; color: #dc4444 !important; }
-.card-body { padding: 23px !important; }
+.card-header-icon.accent { background: #edf5ef !important; color: #176b45 !important; }
+.card-header-icon.success { background: #edf7f0 !important; color: #15803d !important; }
+.card-header-icon.warning { background: #fff7e8 !important; color: #a16207 !important; }
+.card-header-icon.danger { background: #fff1f0 !important; color: #b42318 !important; }
+.card-header-icon.info { background: #eff6ff !important; color: #175cd3 !important; }
+.card-body { padding: 20px !important; }
 
 .table-container {
+  display: block !important;
   width: 100%;
+  max-width: 100% !important;
   overflow-x: auto !important;
-  overflow-y: hidden;
-  border-radius: 0 0 18px 18px;
+  overflow-y: visible !important;
+  padding: 0 !important;
+  border-radius: 0 0 14px 14px !important;
   background: #fff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: #cbd5e1 transparent;
 }
-.table-container::-webkit-scrollbar { height: 7px; }
+.table-container::-webkit-scrollbar { height: 6px; }
 .table-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 20px; }
-table {
+#adminPanel table {
+  display: table !important;
   width: 100% !important;
-  min-width: 780px;
+  min-width: 790px;
   border-collapse: separate !important;
   border-spacing: 0 !important;
   background: #fff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
 }
-thead th {
-  padding: 14px 16px !important;
-  background: #f8fafc !important;
-  color: #748297 !important;
-  border-bottom: 1px solid #e9eef4 !important;
-  font-size: 10px !important;
+#adminPanel thead { display: table-header-group !important; }
+#adminPanel tbody { display: table-row-group !important; }
+#adminPanel thead th {
+  padding: 12px 14px !important;
+  background: #f7f9fb !important;
+  color: #748195 !important;
+  border-bottom: 1px solid #e7ecf1 !important;
+  font-size: 9.5px !important;
   font-weight: 800 !important;
-  letter-spacing: .075em !important;
+  letter-spacing: .07em !important;
   white-space: nowrap;
 }
-tbody td {
-  padding: 14px 16px !important;
-  color: #58677b !important;
-  border-bottom: 1px solid #f0f3f7 !important;
-  font-size: 12.5px !important;
+#adminPanel tbody tr { display: table-row !important; }
+#adminPanel tbody td {
+  display: table-cell !important;
+  padding: 12px 14px !important;
+  color: #596779 !important;
+  background: #fff !important;
+  border-bottom: 1px solid #eef1f4 !important;
+  font-size: 12px !important;
   vertical-align: middle;
 }
-tbody tr:last-child td { border-bottom: 0 !important; }
-tbody tr { transition: background .15s ease; }
-tbody tr:hover td { background: #f8fbf9 !important; color: #273449 !important; }
-.td-email { color: #1e293b !important; font-weight: 700 !important; }
-.td-wa { color: #16803d !important; font-weight: 650; }
+#adminPanel tbody tr:last-child td { border-bottom: 0 !important; }
+#adminPanel tbody tr:hover td { background: #f8fbf9 !important; color: #263449 !important; }
+.td-email { color: #253247 !important; font-weight: 700 !important; }
+.td-wa { color: #176b45 !important; font-weight: 650; }
 .td-mono { color: #718096 !important; }
 
+/* Status labels */
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px !important;
-  border: 1px solid transparent;
+  gap: 5px;
+  padding: 4px 9px !important;
+  border: 1px solid transparent !important;
   border-radius: 999px !important;
-  font-size: 10.5px !important;
+  font-size: 10px !important;
   font-weight: 750 !important;
-  line-height: 1.2;
+  line-height: 1.25;
+  white-space: nowrap;
 }
-.badge-active { background: #ecfdf3 !important; color: #15803d !important; border-color: #ccefd8 !important; }
-.badge-active .badge-dot { background: #16a34a !important; }
-.badge-expired { background: #fff1f1 !important; color: #c24141 !important; border-color: #fbd5d5 !important; }
-.badge-expired .badge-dot { background: #dc4444 !important; }
-.badge-expiring { background: #fff8e8 !important; color: #a66b12 !important; border-color: #f7e4b7 !important; animation: none !important; }
-.badge-expiring .badge-dot { background: #d69e2e !important; }
-.badge-pending { background: #f1f5f9 !important; color: #64748b !important; border-color: #e2e8f0 !important; }
-.badge-contacted { background: #eff6ff !important; color: #2563eb !important; border-color: #dbeafe !important; }
+.badge-active { background: #edf7f0 !important; color: #187344 !important; border-color: #d8eadc !important; }
+.badge-active .badge-dot { background: #239653 !important; }
+.badge-expired { background: #fff1f0 !important; color: #b42318 !important; border-color: #f5d8d5 !important; }
+.badge-expired .badge-dot { background: #c24136 !important; }
+.badge-expiring { background: #fff7e8 !important; color: #946200 !important; border-color: #f1e2bf !important; animation: none !important; }
+.badge-expiring .badge-dot { background: #c18a20 !important; }
+.badge-pending { background: #f2f4f7 !important; color: #667085 !important; border-color: #e4e7ec !important; }
+.badge-contacted { background: #eff6ff !important; color: #175cd3 !important; border-color: #dbeafe !important; }
 
+/* Buttons */
 .btn {
-  min-height: 35px;
-  padding: 8px 13px !important;
-  border-radius: 10px !important;
-  font-size: 12px !important;
+  min-height: 34px;
+  padding: 7px 11px !important;
+  border-radius: 8px !important;
+  font-size: 11.5px !important;
   font-weight: 700 !important;
   box-shadow: none !important;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
-.btn-sm { min-height: 31px; padding: 6px 10px !important; font-size: 11px !important; }
+.btn-sm { min-height: 29px; padding: 5px 9px !important; font-size: 10.5px !important; }
 .btn-accent {
-  background: #16803d !important;
+  background: #176b45 !important;
   color: #fff !important;
-  border-color: #16803d !important;
+  border: 1px solid #176b45 !important;
 }
-.btn-accent:hover { background: #126b32 !important; border-color: #126b32 !important; }
+.btn-accent:hover { background: #145b3b !important; border-color: #145b3b !important; }
 .btn-ghost {
   background: #fff !important;
   color: #526176 !important;
-  border-color: #dfe7ee !important;
+  border: 1px solid #dfe5eb !important;
 }
-.btn-ghost:hover { background: #f8fafc !important; color: #172033 !important; border-color: #cbd5e1 !important; }
-.btn-success { background: #ecfdf3 !important; color: #15803d !important; border-color: #ccefd8 !important; }
-.btn-danger { background: #fff1f1 !important; color: #c24141 !important; border-color: #fbd5d5 !important; }
-.btn-warning { background: #fff8e8 !important; color: #a66b12 !important; border-color: #f7e4b7 !important; }
-.btn-wa { background: #ecfdf3 !important; color: #16803d !important; border-color: #ccefd8 !important; }
-.btn-info { background: #eff6ff !important; color: #2563eb !important; border-color: #dbeafe !important; }
-.btn-block { min-height: 44px; border-radius: 11px !important; }
-.actions-wrap { gap: 6px !important; }
+.btn-ghost:hover { background: #f7f9fa !important; color: #253247 !important; border-color: #cbd5df !important; }
+.btn-success { background: #edf7f0 !important; color: #187344 !important; border: 1px solid #d8eadc !important; }
+.btn-danger { background: #fff1f0 !important; color: #b42318 !important; border: 1px solid #f5d8d5 !important; }
+.btn-warning { background: #fff7e8 !important; color: #946200 !important; border: 1px solid #f1e2bf !important; }
+.btn-wa { background: #edf7f0 !important; color: #176b45 !important; border: 1px solid #d8eadc !important; }
+.btn-info { background: #eff6ff !important; color: #175cd3 !important; border: 1px solid #dbeafe !important; }
+.btn-block { min-height: 42px; border-radius: 9px !important; }
+.actions-wrap { gap: 5px !important; }
 
+/* Inputs */
 .form-group label {
   color: #526176 !important;
   font-size: 10.5px !important;
   font-weight: 800 !important;
-  letter-spacing: .055em !important;
+  letter-spacing: .045em !important;
 }
 .form-group input, .form-group select, .form-group textarea,
 .search-bar input, .topbar-search input {
   color: #263449 !important;
   background: #fbfcfd !important;
-  border: 1px solid #dfe7ee !important;
-  border-radius: 11px !important;
+  border: 1px solid #dfe5eb !important;
+  border-radius: 9px !important;
 }
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus,
 .search-bar input:focus {
-  border-color: #22a05a !important;
-  box-shadow: 0 0 0 3px rgba(22,163,74,.09) !important;
+  border-color: #6b9b7e !important;
+  box-shadow: 0 0 0 3px rgba(23,107,69,.08) !important;
   outline: none;
 }
 .form-group input::placeholder, .form-group textarea::placeholder,
-.search-bar input::placeholder { color: #a0acba !important; }
+.search-bar input::placeholder { color: #9aa4b2 !important; }
 .search-bar i { color: #94a3b8 !important; }
-.form-hint { color: #8b98a9 !important; }
+.form-hint { color: #8b97a6 !important; }
 .code-display, .email-preview-box, .wa-bubble, .link-display {
-  background: #f8fafc !important;
-  border: 1px solid #e5ebf1 !important;
-  border-radius: 12px !important;
+  background: #f8fafb !important;
+  border: 1px solid #e5e9ee !important;
+  border-radius: 10px !important;
   color: #526176 !important;
 }
-.code-display, .link-text { color: #16763a !important; }
+.code-display, .link-text { color: #176b45 !important; }
 .device-chip {
-  background: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-  border-radius: 8px !important;
+  background: #f8fafb !important;
+  border-color: #e2e8ee !important;
+  border-radius: 7px !important;
   color: #64748b !important;
 }
-.device-chip:hover { border-color: #b8dfc3 !important; color: #16763a !important; }
-.progress-bar { height: 5px !important; background: #edf2f6 !important; border-radius: 99px !important; }
+.device-chip:hover { border-color: #b8d5c1 !important; color: #176b45 !important; }
+.progress-bar { height: 5px !important; background: #edf0f3 !important; border-radius: 99px !important; }
 .progress-fill { border-radius: 99px !important; }
-.day-progress { color: #64748b !important; font-size: 11px !important; }
-.settings-label { color: #8a98aa !important; }
-.divider { background: #edf1f5 !important; }
-.empty-state i { color: #a5b2c1 !important; }
-.empty-state h4 { color: #334155 !important; }
-.empty-state p { color: #8492a5 !important; }
+.day-progress { color: #64748b !important; font-size: 10.5px !important; }
+.settings-label { color: #7d8998 !important; }
+.divider { background: #edf0f3 !important; }
+.empty-state { padding: 26px 16px !important; }
+.empty-state i { color: #a5afbc !important; }
+.empty-state h4 { color: #344054 !important; }
+.empty-state p { color: #8490a0 !important; }
 
-.modal-overlay { background: rgba(15,23,42,.48) !important; backdrop-filter: blur(5px); }
+/* Dialogs and alerts */
+.modal-overlay { background: rgba(15,23,42,.48) !important; backdrop-filter: blur(3px); }
 .modal-box {
   background: #fff !important;
-  border: 1px solid #e7edf3 !important;
-  border-radius: 20px !important;
-  box-shadow: 0 24px 70px rgba(15,23,42,.18) !important;
-  color: #172033 !important;
+  border: 1px solid #e4e9ef !important;
+  border-radius: 16px !important;
+  box-shadow: 0 18px 55px rgba(15,23,42,.16) !important;
+  color: #1f2937 !important;
 }
-.modal-title { color: #172033 !important; font-size: 16px !important; font-weight: 800 !important; }
+.modal-title { color: #1f2937 !important; font-size: 16px !important; font-weight: 800 !important; }
 .modal-sub { color: #718096 !important; }
 .wa-bubble { color: #526176 !important; }
-.alert-info { background: #eff6ff !important; color: #2563eb !important; border-color: #dbeafe !important; }
-.alert-warning { background: #fff8e8 !important; color: #a66b12 !important; border-color: #f7e4b7 !important; }
-.loading-row td { color: #8b98a9 !important; }
+.alert-info { background: #eff6ff !important; color: #175cd3 !important; border-color: #dbeafe !important; }
+.alert-warning { background: #fff7e8 !important; color: #946200 !important; border-color: #f1e2bf !important; }
+.loading-row td { color: #8b97a6 !important; }
 
-#generateTokenBtn {
-  background: #effaf2 !important;
-  color: #16763a !important;
-  border-color: #ccefd8 !important;
+/* Email sender layout */
+#page-emailsend > div[style*="grid-template-columns"] {
+  align-items: start;
 }
-#page-emailsend > div[style*="grid-template-columns"] { align-items: start; }
+#generateTokenBtn {
+  background: #edf5ef !important;
+  color: #176b45 !important;
+  border-color: #d8eadc !important;
+}
 
+/* Responsive */
 @media (max-width: 1100px) {
   .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
-  .page { padding-left: 24px !important; padding-right: 24px !important; }
+  .page { padding-left: 23px !important; padding-right: 23px !important; }
 }
 @media (max-width: 768px) {
   .sidebar {
     width: 0 !important;
     overflow: hidden !important;
-    box-shadow: 14px 0 40px rgba(15,23,42,.14);
+    box-shadow: 10px 0 28px rgba(15,23,42,.13) !important;
   }
   .sidebar.open-mobile { width: var(--sidebar-w) !important; }
-  .sidebar-overlay { background: rgba(15,23,42,.42) !important; backdrop-filter: blur(3px); }
+  .sidebar-overlay { background: rgba(15,23,42,.38) !important; backdrop-filter: blur(2px); }
   .main { margin-left: 0 !important; }
-  .topbar { height: 64px !important; padding: 0 17px !important; }
-  .topbar-search input { width: min(42vw, 190px) !important; }
-  .page { padding: 23px 17px 34px !important; }
+  .topbar { height: 62px !important; padding: 0 16px !important; }
+  .topbar-search input { width: min(42vw, 185px) !important; }
+  .page { padding: 22px 17px 32px !important; }
   .page-header { align-items: flex-start !important; }
-  .page-header-actions { margin: 3px 0 0 !important; flex-wrap: wrap; }
-  #page-emailsend > div[style*="grid-template-columns"] { grid-template-columns: 1fr !important; gap: 15px !important; }
-  .card-header { padding: 15px 17px !important; }
-  .card-body { padding: 18px !important; }
-  .table-container { border-radius: 0 0 16px 16px; }
+  .page-header-actions { margin: 2px 0 0 !important; flex-wrap: wrap; }
+  #page-emailsend > div[style*="grid-template-columns"] { grid-template-columns: 1fr !important; gap: 14px !important; }
+  .card-header { padding: 13px 16px !important; }
+  .card-body { padding: 17px !important; }
 }
 @media (max-width: 560px) {
-  .login-wrap { padding: 31px 24px !important; }
-  .page { padding: 19px 13px 28px !important; }
-  .page-header { flex-direction: column !important; gap: 10px !important; }
-  .page-header-text h2 { font-size: 22px !important; }
+  .login-wrap { padding: 30px 23px !important; }
+  .page { padding: 18px 13px 26px !important; }
+  .page-header { flex-direction: column !important; gap: 9px !important; }
+  .page-header-text h2 { font-size: 21px !important; }
   .page-header-actions { width: 100%; }
-  .stats-grid { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
-  .stat-card { padding: 16px !important; border-radius: 15px !important; }
-  .stat-card-icon { width: 36px !important; height: 36px !important; margin-bottom: 13px !important; }
-  .stat-value { font-size: 25px !important; }
-  .stat-label { font-size: 10.5px !important; }
-  .card { border-radius: 15px !important; }
-  .card-header h3 { font-size: 13px !important; }
-  .topbar-search input { width: min(39vw, 155px) !important; }
-  .modal-box { width: calc(100% - 26px) !important; padding: 22px !important; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 10px !important; }
+  .stat-card { padding: 15px !important; border-radius: 12px !important; }
+  .stat-card-icon { width: 34px !important; height: 34px !important; margin-bottom: 12px !important; }
+  .stat-value { font-size: 24px !important; }
+  .stat-label { font-size: 10px !important; }
+  .card { border-radius: 12px !important; }
+  .card-header h3 { font-size: 12px !important; }
+  .topbar-search input { width: min(39vw, 150px) !important; }
+  .modal-box { width: calc(100% - 24px) !important; padding: 20px !important; }
+  #adminPanel table { min-width: 760px; }
 }
 @media (max-width: 380px) {
   .stats-grid { grid-template-columns: 1fr !important; }
-  .topbar { gap: 8px !important; }
   .topbar-search input { width: 125px !important; }
 }
+
+#adminPanel .table-error {
+  padding: 22px 16px !important;
+  text-align: center !important;
+  color: #9b3c32 !important;
+  background: #fff8f7 !important;
+  font-size: 12px !important;
+}
+
+/* Higher-specificity overrides for theme.js accent styles (keeps this page consistent). */
+#adminPanel .sidebar .nav-item.active {
+  color: #176b45 !important;
+  background: #edf5ef !important;
+  border: 1px solid #dcebe0 !important;
+  box-shadow: inset 3px 0 0 #176b45 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#adminPanel .sidebar .nav-item.active i { color: #176b45 !important; }
+#adminPanel .btn-accent {
+  color: #fff !important;
+  background: #176b45 !important;
+  border-color: #176b45 !important;
+}
+#adminPanel .btn-accent:hover { background: #145b3b !important; border-color: #145b3b !important; }
+#adminPanel .badge-active { background: #edf7f0 !important; color: #187344 !important; border-color: #d8eadc !important; }
+#adminPanel .badge-expired { background: #fff1f0 !important; color: #b42318 !important; border-color: #f5d8d5 !important; }
+#adminPanel .badge-expiring { background: #fff7e8 !important; color: #946200 !important; border-color: #f1e2bf !important; }
+#adminPanel .badge-pending { background: #f2f4f7 !important; color: #667085 !important; border-color: #e4e7ec !important; }
+#adminPanel .badge-contacted { background: #eff6ff !important; color: #175cd3 !important; border-color: #dbeafe !important; }
+#adminPanel .stat-card-icon.accent { background: #edf5ef !important; color: #176b45 !important; }
+#adminPanel .stat-card-icon.success { background: #edf7f0 !important; color: #15803d !important; }
+#adminPanel .stat-card-icon.warning { background: #fff7e8 !important; color: #a16207 !important; }
+#adminPanel .stat-card-icon.danger { background: #fff1f0 !important; color: #b42318 !important; }
+
+#adminPanel .table-error {
+  padding: 22px 16px !important;
+  text-align: center !important;
+  color: #9b3c32 !important;
+  background: #fff8f7 !important;
+  font-size: 12px !important;
+}
+
+#loginScreen .btn-primary {
+  background: #176b45 !important;
+  border-color: #176b45 !important;
+  box-shadow: none !important;
+}
+#adminPanel tbody tr:nth-child(even) td { background: #fcfdfd !important; }
+#adminPanel tbody tr:hover td { background: #f3f8f4 !important; }
 </style>
 
 </head>
@@ -1585,10 +1698,10 @@ tbody tr:hover td { background: #f8fbf9 !important; color: #273449 !important; }
 <div id="loginScreen">
     <div class="login-wrap">
         <div class="login-logo">
-    <img src="/muja.svg?v=20261210-admin-refresh" alt="Logo MUJAPRIME" style="width:100%;height:100%;object-fit:contain;">
+    <img src="/muja.svg?v=20261210-admin-v2" alt="Logo MUJAPRIME" style="width:100%;height:100%;object-fit:contain;">
 </div>
         <h2>MUJAPRIME Admin</h2>
-        <p>Masuk untuk mengelola pengguna dan masa aktif akun VIP.</p>
+        <p>Masuk untuk mengelola pengguna dan masa aktif akun.</p>
         <div class="field">
             <label>Email</label>
             <input type="email" id="loginEmail" placeholder="admin@example.com" autocomplete="email">
@@ -1613,7 +1726,7 @@ tbody tr:hover td { background: #f8fbf9 !important; color: #273449 !important; }
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
            <div class="brand-icon">
-    <img src="/muja.svg?v=20261210-admin-refresh" alt="Logo MUJAPRIME">
+    <img src="/muja.svg?v=20261210-admin-v2" alt="Logo MUJAPRIME">
 </div>
             <div>
                 <div class="brand-text">MUJAPRIME</div>
@@ -2385,20 +2498,28 @@ firebase.initializeApp(firebaseConfig);
 
     // ==================== PAGE SWITCHING ====================
     function switchPage(name) {
+        const targetPage = document.getElementById('page-' + name);
+        if (!targetPage) {
+            console.warn('Halaman admin tidak ditemukan:', name);
+            return;
+        }
+
         currentPage = name;
         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
         document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-        document.getElementById('page-' + name).classList.add('active');
+        targetPage.classList.add('active');
 
         const titles = {
             dashboard: 'Dashboard', emails: 'Semua Email', expiring: 'Akan Kadaluarsa',
             contacted: 'Sudah Dihubungi', add: 'Tambah Email', generate: 'Generate Link',
             emailsend: 'Kirim Email', settings: 'Pengaturan'
         };
-        document.getElementById('topbarTitle').textContent = titles[name] || name;
+        const titleEl = document.getElementById('topbarTitle');
+        if (titleEl) titleEl.textContent = titles[name] || name;
 
         const searchPages = ['emails', 'expiring', 'contacted'];
-        document.getElementById('topbarSearchWrap').style.display = searchPages.includes(name) ? 'flex' : 'none';
+        const searchWrap = document.getElementById('topbarSearchWrap');
+        if (searchWrap) searchWrap.style.display = searchPages.includes(name) ? 'flex' : 'none';
 
         document.querySelectorAll('.nav-item').forEach(btn => {
             const btnText = btn.textContent.toLowerCase().trim();
@@ -2414,16 +2535,26 @@ firebase.initializeApp(firebaseConfig);
             }
         });
 
+        /* Each page is rendered when opened, not only during initial authentication. */
+        if (name === 'dashboard') renderDashboard();
+        if (name === 'emails') renderAllTable(emails);
         if (name === 'expiring') renderExpiringPage();
         if (name === 'contacted') renderContactedPage();
-        if (name === 'emailsend') updateEmailPreview();
-        
-        // Tutup sidebar mobile setelah klik menu
+        if (name === 'emailsend') {
+            populateSingleEmailSelector();
+            updateEmailPreview();
+        }
+
+        /* Fix: do not carry the previous page's scroll position into the next page. */
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+
         if (window.innerWidth <= 768) {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlay');
-            sidebar.classList.remove('open-mobile');
-            overlay.classList.remove('active');
+            if (sidebar) sidebar.classList.remove('open-mobile');
+            if (overlay) overlay.classList.remove('active');
             document.body.style.overflow = '';
         }
     }
@@ -2452,64 +2583,145 @@ firebase.initializeApp(firebaseConfig);
         });
     };
 
-    // ==================== DATE UTILS ====================
+    // ==================== DATE & DISPLAY UTILS ====================
+    function asText(value) {
+        if (value === null || value === undefined) return '';
+        if (typeof value === 'string') return value;
+        if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+        if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
+        if (value && typeof value.toDate === 'function') {
+            try { return value.toDate().toISOString(); } catch (_) { return ''; }
+        }
+        return '';
+    }
+
+    function escapeHtml(value) {
+        return asText(value).replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[ch]);
+    }
+
+    function jsArg(value) {
+        if (typeof value === 'number') return Number.isFinite(value) ? String(value) : 'Infinity';
+        if (typeof value === 'boolean') return value ? 'true' : 'false';
+        return JSON.stringify(asText(value))
+            .replace(/&/g, '\\u0026')
+            .replace(/</g, '\\u003c')
+            .replace(/>/g, '\\u003e')
+            .replace(/'/g, '\\u0027');
+    }
+
+    function parseDateValue(value) {
+        if (!value) return null;
+        try {
+            if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+            if (value && typeof value.toDate === 'function') {
+                const converted = value.toDate();
+                return converted instanceof Date && !Number.isNaN(converted.getTime()) ? converted : null;
+            }
+            if (value && typeof value === 'object' && typeof value.seconds === 'number') {
+                const converted = new Date(value.seconds * 1000);
+                return Number.isNaN(converted.getTime()) ? null : converted;
+            }
+            const converted = new Date(value);
+            return Number.isNaN(converted.getTime()) ? null : converted;
+        } catch (_) {
+            return null;
+        }
+    }
+
     function calcStatus(exp) {
         if (!exp) return 'active';
-        return new Date() <= new Date(exp) ? 'active' : 'expired';
+        const date = parseDateValue(exp);
+        return date && Date.now() <= date.getTime() ? 'active' : 'expired';
     }
     function calcDaysLeft(exp) {
         if (!exp) return Infinity;
-        const d = Math.ceil((new Date(exp) - new Date()) / 86400000);
-        return d > 0 ? d : 0;
+        const date = parseDateValue(exp);
+        if (!date) return 0;
+        const days = Math.ceil((date.getTime() - Date.now()) / 86400000);
+        return days > 0 ? days : 0;
     }
     function calcDaysPassed(start) {
-        if (!start) return 0;
-        return Math.max(0, Math.floor((new Date() - new Date(start)) / 86400000));
+        const date = parseDateValue(start);
+        if (!date) return 0;
+        return Math.max(0, Math.floor((Date.now() - date.getTime()) / 86400000));
     }
     function calcTotalDays(start, exp) {
-        if (!start || !exp) return 0;
-        return Math.max(0, Math.ceil((new Date(exp) - new Date(start)) / 86400000));
+        const startDate = parseDateValue(start);
+        const expiryDate = parseDateValue(exp);
+        if (!startDate || !expiryDate) return 0;
+        return Math.max(0, Math.ceil((expiryDate.getTime() - startDate.getTime()) / 86400000));
     }
     function calcOverdue(exp) {
         if (!exp || calcStatus(exp) === 'active') return 0;
-        return Math.max(0, Math.floor((new Date() - new Date(exp)) / 86400000));
+        const date = parseDateValue(exp);
+        if (!date) return 0;
+        return Math.max(0, Math.floor((Date.now() - date.getTime()) / 86400000));
     }
-    function formatDate(d) {
-        if (!d) return '—';
-        return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    function formatDate(value) {
+        const date = parseDateValue(value);
+        if (!date) return '—';
+        return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
     }
-
-    function formatDateTime(d) {
-        if (!d) return '—';
-        return new Date(d).toLocaleString('id-ID', {
+    function formatDateTime(value) {
+        const date = parseDateValue(value);
+        if (!date) return '—';
+        return date.toLocaleString('id-ID', {
             day: 'numeric', month: 'short', year: 'numeric',
             hour: '2-digit', minute: '2-digit'
         });
     }
-
     function isSameLocalDay(dateValue, compareDate = new Date()) {
-        if (!dateValue) return false;
-        const d = new Date(dateValue);
-        return d.getFullYear() === compareDate.getFullYear() &&
-               d.getMonth() === compareDate.getMonth() &&
-               d.getDate() === compareDate.getDate();
+        const date = parseDateValue(dateValue);
+        if (!date) return false;
+        return date.getFullYear() === compareDate.getFullYear() &&
+               date.getMonth() === compareDate.getMonth() &&
+               date.getDate() === compareDate.getDate();
     }
 
     // ==================== LOAD DATA ====================
     async function loadEmails() {
+        const allBody = document.getElementById('allEmailBody');
+        if (allBody && emails.length === 0) {
+            allBody.innerHTML = '<tr class="loading-row"><td colspan="8">Memuat data pengguna...</td></tr>';
+        }
         try {
             const snap = await db.collection('registered_emails').orderBy('created_at', 'desc').get();
-            emails = snap.docs.map(doc => ({
-                id: doc.id, ...doc.data(),
-                status: calcStatus(doc.data().expiry_date)
-            }));
-            renderDashboard();
-            renderAllTable(emails);
-            renderContactedPage();
-            updateBadge();
-            populateSingleEmailSelector();
+            emails = snap.docs.map(doc => {
+                const data = doc.data() || {};
+                return {
+                    ...data,
+                    id: doc.id,
+                    email: asText(data.email).trim(),
+                    whatsapp: asText(data.whatsapp !== undefined && data.whatsapp !== null ? data.whatsapp : data.name).trim(),
+                    name: asText(data.name).trim(),
+                    device_id: asText(data.device_id).trim(),
+                    device_info: asText(data.device_info).trim(),
+                    status: calcStatus(data.expiry_date)
+                };
+            });
+
+            /* Render independently so one bad record cannot blank every admin section. */
+            try { renderDashboard(); } catch (renderError) { console.error('Dashboard render:', renderError); }
+            try { renderAllTable(emails); } catch (renderError) {
+                console.error('All email table render:', renderError);
+                if (allBody) allBody.innerHTML = '<tr><td colspan="8" class="table-error">Sebagian data tidak dapat ditampilkan. Periksa format data pengguna.</td></tr>';
+            }
+            try { renderExpiringPage(); } catch (renderError) { console.error('Expiring render:', renderError); }
+            try { renderContactedPage(); } catch (renderError) { console.error('Contacted render:', renderError); }
+            try { updateBadge(); } catch (renderError) { console.error('Badge update:', renderError); }
+            try { populateSingleEmailSelector(); } catch (renderError) { console.error('Email selector:', renderError); }
         } catch (e) {
-            console.error(e);
+            console.error('Gagal memuat email dari Firestore:', e);
+            const errorRow = '<tr><td colspan="8" class="table-error">Data belum dapat dimuat. Periksa koneksi dan izin akses, lalu tekan Refresh.</td></tr>';
+            if (allBody) allBody.innerHTML = errorRow;
+            const dashBody = document.getElementById('dashRecentBody');
+            if (dashBody) dashBody.innerHTML = '<tr><td colspan="5" class="table-error">Gagal memuat data. Silakan coba lagi.</td></tr>';
+            const expBody = document.getElementById('expiringBody');
+            if (expBody) expBody.innerHTML = '<tr><td colspan="7" class="table-error">Gagal memuat data. Silakan coba lagi.</td></tr>';
+            const contactedBody = document.getElementById('contactedBody');
+            if (contactedBody) contactedBody.innerHTML = '<tr><td colspan="7" class="table-error">Gagal memuat data. Silakan coba lagi.</td></tr>';
         }
     }
 
@@ -2522,27 +2734,33 @@ firebase.initializeApp(firebaseConfig);
         }).length;
         const expired = emails.filter(e => e.status === 'expired').length;
 
-        document.getElementById('dashTotal').textContent = emails.length;
-        document.getElementById('dashActive').textContent = active;
-        document.getElementById('dashExpiring').textContent = expiring;
-        document.getElementById('dashExpired').textContent = expired;
+        const setText = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        };
+        setText('dashTotal', emails.length);
+        setText('dashActive', active);
+        setText('dashExpiring', expiring);
+        setText('dashExpired', expired);
 
-        // Recent 10
         const recent = emails.slice(0, 10);
         const tbody = document.getElementById('dashRecentBody');
+        if (!tbody) return;
         if (recent.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text-muted);">Belum ada data</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><h4>Belum ada data</h4><p>Belum ada pengguna yang terdaftar.</p></div></td></tr>';
             return;
         }
         tbody.innerHTML = recent.map(e => {
             const dl = calcDaysLeft(e.expiry_date);
             const badge = getBadge(e);
+            const email = escapeHtml(e.email);
+            const wa = escapeHtml(e.whatsapp);
             return `<tr>
-                <td class="td-email">${e.email}</td>
-                <td class="td-wa">${e.whatsapp ? '<i class="fab fa-whatsapp"></i> ' + e.whatsapp : '<span style="color:var(--text-muted)">—</span>'}</td>
+                <td class="td-email">${email || '—'}</td>
+                <td class="td-wa">${wa ? '<i class="fab fa-whatsapp"></i> ' + wa : '—'}</td>
                 <td>${formatDate(e.expiry_date)}</td>
                 <td>${badge}</td>
-                <td style="color:${dl <= 2 ? 'var(--danger)' : 'var(--text-secondary)'}; font-weight:${dl <= 2 ? '600' : '400'}">
+                <td style="font-weight:600">
                     ${e.status === 'expired' ? '<span style="color:var(--danger)">Kadaluarsa</span>' : (dl === Infinity ? '∞' : dl + ' hari')}
                 </td>
             </tr>`;
@@ -2569,113 +2787,134 @@ firebase.initializeApp(firebaseConfig);
 
     // ==================== ALL EMAIL TABLE ====================
     function renderAllTable(list) {
-        document.getElementById('emailCount').textContent = list.length;
+        const safeList = Array.isArray(list) ? list : [];
+        const countEl = document.getElementById('emailCount');
         const tbody = document.getElementById('allEmailBody');
-        if (list.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-inbox"></i><h4>Tidak ada email</h4><p>Belum ada email yang cocok dengan pencarian</p></div></td></tr>`;
+        if (countEl) countEl.textContent = safeList.length;
+        if (!tbody) return;
+
+        if (safeList.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><i class="fas fa-inbox"></i><h4>Tidak ada email</h4><p>Belum ada email yang cocok dengan pencarian.</p></div></td></tr>';
             return;
         }
-        tbody.innerHTML = list.map((e, i) => {
+
+        tbody.innerHTML = safeList.map((e, i) => {
+            const id = asText(e.id);
+            const email = asText(e.email);
+            const whatsapp = asText(e.whatsapp || e.name);
+            const deviceId = asText(e.device_id);
+            const deviceInfo = asText(e.device_info);
             const dl = calcDaysLeft(e.expiry_date);
             const dp = calcDaysPassed(e.created_at);
             const total = calcTotalDays(e.created_at, e.expiry_date);
             const pct = total > 0 ? Math.min(100, Math.round((dp / total) * 100)) : 0;
             const badge = getBadge(e);
-            const device = e.device_id
-                ? `<span class="device-chip" onclick="showDeviceModal('${e.id}','${e.email}','${e.device_id || ''}','${(e.device_info||'').replace(/'/g,"\\'")}')"><i class="fas fa-mobile-alt"></i>${e.device_id.substring(0,8)}…</span>`
-                : `<span class="badge badge-pending"><i class="fas fa-user-clock"></i> Pending</span>`;
-            const waNum = (e.whatsapp || e.name || '').replace(/\D/g,'');
+            const device = deviceId
+                ? `<span class="device-chip" role="button" tabindex="0" onclick='showDeviceModal(${jsArg(id)},${jsArg(email)},${jsArg(deviceId)},${jsArg(deviceInfo)})'><i class="fas fa-mobile-alt"></i>${escapeHtml(deviceId.substring(0, 8))}…</span>`
+                : '<span class="badge badge-pending"><i class="fas fa-user-clock"></i> Pending</span>';
+            const waNum = whatsapp.replace(/\D/g, '');
             const progressColor = dl <= 1 ? 'danger' : dl <= 5 ? 'warning' : '';
+            const expiry = formatDate(e.expiry_date);
 
             return `<tr>
-                <td style="color:var(--text-muted)">${i+1}</td>
-                <td class="td-email">${e.email}</td>
-                <td>${e.whatsapp ? `<span class="td-wa"><i class="fab fa-whatsapp"></i> ${e.whatsapp}</span>` : '<span style="color:var(--text-muted)">—</span>'}</td>
-                <td style="color:var(--text-secondary)">${formatDate(e.expiry_date)}</td>
+                <td class="td-mono">${i + 1}</td>
+                <td class="td-email">${escapeHtml(email) || '—'}</td>
+                <td>${whatsapp ? `<span class="td-wa"><i class="fab fa-whatsapp"></i> ${escapeHtml(whatsapp)}</span>` : '—'}</td>
+                <td>${escapeHtml(expiry)}</td>
                 <td>${badge}</td>
                 <td>${device}</td>
-                <td style="min-width:100px;">
+                <td style="min-width:110px;">
                     <div class="day-progress">
-                        ${e.status === 'expired' ? `<span style="color:var(--danger)">+${calcOverdue(e.expiry_date)}h terlambat</span>` : `${dp}/${total}h (${pct}%)`}
+                        ${e.status === 'expired' ? `<span style="color:var(--danger)">+${calcOverdue(e.expiry_date)} hari</span>` : `${dp}/${total || '—'} hari (${pct}%)`}
                     </div>
                     <div class="progress-bar"><div class="progress-fill ${progressColor}" style="width:${pct}%"></div></div>
                 </td>
                 <td>
                     <div class="actions-wrap">
-    <button class="btn btn-info btn-sm" onclick="openEditModal('${e.id}')"><i class="fas fa-edit"></i></button>
-    ${e.status === 'active' ? `
-        <button class="btn btn-success btn-sm" onclick="confirmExtend('${e.id}','${e.email}','${formatDate(e.expiry_date)}',${dp},${dl})"><i class="fas fa-calendar-plus"></i></button>
-        <button class="btn btn-warning btn-sm" onclick="confirmEndNow('${e.id}','${e.email}','${formatDate(e.expiry_date)}')"><i class="fas fa-stop-circle"></i></button>
-    ` : `
-        <button class="btn btn-success btn-sm" onclick="confirmExtend('${e.id}','${e.email}','${formatDate(e.expiry_date)}',${dp},0)"><i class="fas fa-calendar-plus"></i> Perpanjang</button>
-    `}
-    ${e.device_id ? `<button class="btn btn-info btn-sm" onclick="resetDeviceDirect('${e.id}','${e.email}')" title="Reset Device" style="background:rgba(255,165,0,0.15);color:#ffa500;border-color:rgba(255,165,0,0.3);"><i class="fas fa-mobile-alt"></i></button>` : ''}
-    ${waNum ? `<button class="btn btn-wa btn-sm" onclick="openChat('${e.id}')"><i class="fab fa-whatsapp"></i></button>` : ''}
-    <button class="btn btn-danger btn-sm" onclick="confirmDelete('${e.id}','${e.email}')"><i class="fas fa-trash"></i></button>
-</div>
+                        <button class="btn btn-info btn-sm" onclick='openEditModal(${jsArg(id)})' title="Edit"><i class="fas fa-edit"></i></button>
+                        ${e.status === 'active' ? `
+                            <button class="btn btn-success btn-sm" onclick='confirmExtend(${jsArg(id)},${jsArg(email)},${jsArg(expiry)},${dp},${jsArg(dl)})' title="Perpanjang"><i class="fas fa-calendar-plus"></i></button>
+                            <button class="btn btn-warning btn-sm" onclick='confirmEndNow(${jsArg(id)},${jsArg(email)},${jsArg(expiry)})' title="Akhiri sekarang"><i class="fas fa-stop-circle"></i></button>
+                        ` : `
+                            <button class="btn btn-success btn-sm" onclick='confirmExtend(${jsArg(id)},${jsArg(email)},${jsArg(expiry)},${dp},0)' title="Perpanjang"><i class="fas fa-calendar-plus"></i></button>
+                        `}
+                        ${deviceId ? `<button class="btn btn-info btn-sm" onclick='resetDeviceDirect(${jsArg(id)},${jsArg(email)})' title="Reset Device"><i class="fas fa-mobile-alt"></i></button>` : ''}
+                        ${waNum ? `<button class="btn btn-wa btn-sm" onclick='openChat(${jsArg(id)})' title="WhatsApp"><i class="fab fa-whatsapp"></i></button>` : ''}
+                        <button class="btn btn-danger btn-sm" onclick='confirmDelete(${jsArg(id)},${jsArg(email)})' title="Hapus"><i class="fas fa-trash"></i></button>
+                    </div>
                 </td>
             </tr>`;
         }).join('');
     }
 
     function filterAllEmails() {
-        const q = document.getElementById('searchAll').value.toLowerCase();
-        const f = emails.filter(e =>
-            e.email.toLowerCase().includes(q) ||
-            (e.whatsapp || '').toLowerCase().includes(q) ||
-            (e.device_id || '').toLowerCase().includes(q)
+        const input = document.getElementById('searchAll');
+        const q = asText(input && input.value).toLowerCase().trim();
+        const filtered = emails.filter(e =>
+            asText(e.email).toLowerCase().includes(q) ||
+            asText(e.whatsapp || e.name).toLowerCase().includes(q) ||
+            asText(e.device_id).toLowerCase().includes(q)
         );
-        renderAllTable(f);
+        renderAllTable(filtered);
     }
 
     // ==================== EXPIRING PAGE ====================
     function renderExpiringPage() {
         const list = emails.filter(e => {
-            const d = calcDaysLeft(e.expiry_date);
-            return !e.contacted && (d <= 2 || e.status === 'expired');
+            const days = calcDaysLeft(e.expiry_date);
+            return !e.contacted && (days <= 2 || e.status === 'expired');
         });
-        const sorted = [...list].sort((a,b) => {
+        const sorted = [...list].sort((a, b) => {
             if (a.status === 'expired' && b.status !== 'expired') return -1;
             if (a.status !== 'expired' && b.status === 'expired') return 1;
             return calcDaysLeft(a.expiry_date) - calcDaysLeft(b.expiry_date);
         });
 
-        document.getElementById('exp2Days').textContent = list.filter(e => calcDaysLeft(e.expiry_date) === 2 && e.status === 'active').length;
-        document.getElementById('exp1Day').textContent = list.filter(e => calcDaysLeft(e.expiry_date) <= 1 && e.status === 'active').length;
-        document.getElementById('expTotal').textContent = list.filter(e => e.status === 'expired').length;
-
+        const setText = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        };
+        setText('exp2Days', list.filter(e => calcDaysLeft(e.expiry_date) === 2 && e.status === 'active').length);
+        setText('exp1Day', list.filter(e => calcDaysLeft(e.expiry_date) <= 1 && e.status === 'active').length);
+        setText('expTotal', list.filter(e => e.status === 'expired').length);
         renderExpiringTable(sorted);
     }
 
     function renderExpiringTable(list) {
         const tbody = document.getElementById('expiringBody');
-        if (list.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="fas fa-check-circle" style="color:var(--success)"></i><h4>Semua aman!</h4><p>Tidak ada email yang butuh perhatian</p></div></td></tr>`;
+        if (!tbody) return;
+        const safeList = Array.isArray(list) ? list : [];
+        if (safeList.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-check-circle" style="color:var(--success)"></i><h4>Semua aman!</h4><p>Tidak ada email yang butuh perhatian.</p></div></td></tr>';
             return;
         }
-        tbody.innerHTML = list.map((e, i) => {
+        tbody.innerHTML = safeList.map((e, i) => {
+            const id = asText(e.id);
+            const email = asText(e.email);
+            const whatsapp = asText(e.whatsapp || e.name);
             const dl = calcDaysLeft(e.expiry_date);
-            const ov = calcOverdue(e.expiry_date);
+            const overdue = calcOverdue(e.expiry_date);
             const badge = getBadge(e);
-            const waNum = (e.whatsapp || '').replace(/\D/g,'');
+            const waNum = whatsapp.replace(/\D/g, '');
             let urgency = '';
-            if (e.status === 'expired') urgency = `<span style="color:var(--danger);font-weight:600">⏰ +${ov} hari</span>`;
-            else if (dl <= 1) urgency = `<span style="color:var(--danger);font-weight:700;animation:badge-blink 1s infinite">🔴 Sisa ${dl}h!</span>`;
-            else urgency = `<span style="color:var(--warning);font-weight:600">🟡 Sisa ${dl} hari</span>`;
+            if (e.status === 'expired') urgency = `<span style="color:var(--danger);font-weight:650">Terlambat ${overdue} hari</span>`;
+            else if (dl <= 1) urgency = `<span style="color:var(--danger);font-weight:700">Sisa ${dl} hari</span>`;
+            else urgency = `<span style="color:var(--warning);font-weight:650">Sisa ${dl} hari</span>`;
+            const expiry = formatDate(e.expiry_date);
 
             return `<tr>
-                <td style="color:var(--text-muted)">${i+1}</td>
-                <td class="td-email">${e.email}</td>
-                <td>${e.whatsapp ? `<span class="td-wa"><i class="fab fa-whatsapp"></i> ${e.whatsapp}</span>` : '—'}</td>
-                <td>${formatDate(e.expiry_date)}</td>
+                <td class="td-mono">${i + 1}</td>
+                <td class="td-email">${escapeHtml(email) || '—'}</td>
+                <td>${whatsapp ? `<span class="td-wa"><i class="fab fa-whatsapp"></i> ${escapeHtml(whatsapp)}</span>` : '—'}</td>
+                <td>${escapeHtml(expiry)}</td>
                 <td>${badge}</td>
                 <td>${urgency}</td>
                 <td>
                     <div class="actions-wrap">
-                        <button class="btn btn-success btn-sm" onclick="confirmExtend('${e.id}','${e.email}','${formatDate(e.expiry_date)}',0,${dl})"><i class="fas fa-calendar-plus"></i></button>
-                        ${waNum ? `<button class="btn btn-wa btn-sm" onclick="openChat('${e.id}')" title="Buka WhatsApp"><i class="fab fa-whatsapp"></i></button>` : ''}
-                        <button class="btn btn-accent btn-sm" onclick="moveToContacted('${e.id}','${e.email}')" title="Pindahkan ke Sudah Dihubungi"><i class="fas fa-arrow-right"></i> Pindahkan</button>
-                        <button class="btn btn-info btn-sm" onclick="openEditModal('${e.id}')"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-success btn-sm" onclick='confirmExtend(${jsArg(id)},${jsArg(email)},${jsArg(expiry)},0,${jsArg(dl)})' title="Perpanjang"><i class="fas fa-calendar-plus"></i></button>
+                        ${waNum ? `<button class="btn btn-wa btn-sm" onclick='openChat(${jsArg(id)})' title="Buka WhatsApp"><i class="fab fa-whatsapp"></i></button>` : ''}
+                        <button class="btn btn-accent btn-sm" onclick='moveToContacted(${jsArg(id)},${jsArg(email)})' title="Pindahkan ke Sudah Dihubungi"><i class="fas fa-arrow-right"></i> Pindahkan</button>
+                        <button class="btn btn-info btn-sm" onclick='openEditModal(${jsArg(id)})' title="Edit"><i class="fas fa-edit"></i></button>
                     </div>
                 </td>
             </tr>`;
@@ -2683,72 +2922,83 @@ firebase.initializeApp(firebaseConfig);
     }
 
     function filterExpiringEmails() {
-        const q = document.getElementById('searchExp').value.toLowerCase();
+        const input = document.getElementById('searchExp');
+        const q = asText(input && input.value).toLowerCase().trim();
         const list = emails.filter(e => {
-            const d = calcDaysLeft(e.expiry_date);
-            return !e.contacted && (d <= 2 || e.status === 'expired') && (
-                e.email.toLowerCase().includes(q) ||
-                (e.whatsapp || '').toLowerCase().includes(q)
+            const days = calcDaysLeft(e.expiry_date);
+            return !e.contacted && (days <= 2 || e.status === 'expired') && (
+                asText(e.email).toLowerCase().includes(q) ||
+                asText(e.whatsapp || e.name).toLowerCase().includes(q)
             );
         });
         renderExpiringTable(list);
     }
 
-
     // ==================== CONTACTED USERS ====================
     function getContactedUsers() {
         return emails
             .filter(e => e.contacted === true)
-            .sort((a, b) => new Date(b.contacted_at || 0) - new Date(a.contacted_at || 0));
+            .sort((a, b) => {
+                const aDate = parseDateValue(a.contacted_at);
+                const bDate = parseDateValue(b.contacted_at);
+                return (bDate ? bDate.getTime() : 0) - (aDate ? aDate.getTime() : 0);
+            });
     }
 
     function renderContactedPage() {
         const body = document.getElementById('contactedBody');
         if (!body) return;
-
         const list = getContactedUsers();
-        document.getElementById('contactedTotal').textContent = list.length;
-        document.getElementById('contactedToday').textContent = list.filter(e => isSameLocalDay(e.contacted_at)).length;
-        document.getElementById('contactedExpired').textContent = list.filter(e => e.status === 'expired').length;
+        const setText = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        };
+        setText('contactedTotal', list.length);
+        setText('contactedToday', list.filter(e => isSameLocalDay(e.contacted_at)).length);
+        setText('contactedExpired', list.filter(e => e.status === 'expired').length);
         renderContactedTable(list);
     }
 
     function renderContactedTable(list) {
         const tbody = document.getElementById('contactedBody');
         if (!tbody) return;
-        document.getElementById('contactedCount').textContent = list.length;
+        const safeList = Array.isArray(list) ? list : [];
+        const countEl = document.getElementById('contactedCount');
+        if (countEl) countEl.textContent = safeList.length;
 
-        if (list.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="fas fa-user-check" style="color:var(--info)"></i><h4>Belum ada user dipindahkan</h4><p>User yang sudah dihubungi akan tampil di sini</p></div></td></tr>`;
+        if (safeList.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-user-check" style="color:var(--info)"></i><h4>Belum ada user dipindahkan</h4><p>User yang sudah dihubungi akan tampil di sini.</p></div></td></tr>';
             return;
         }
 
-        tbody.innerHTML = list.map((e, i) => {
+        tbody.innerHTML = safeList.map((e, i) => {
+            const id = asText(e.id);
+            const email = asText(e.email);
+            const whatsapp = asText(e.whatsapp || e.name);
             const dl = calcDaysLeft(e.expiry_date);
-            const waNum = (e.whatsapp || '').replace(/\D/g,'');
+            const waNum = whatsapp.replace(/\D/g, '');
             let statusText = getBadge(e);
-            if (e.status === 'active' && dl <= 2) {
-                statusText += ` <span class="badge badge-contacted"><span class="badge-dot"></span>Sudah dihubungi</span>`;
-            } else {
-                statusText += ` <span class="badge badge-contacted"><span class="badge-dot"></span>Dihubungi</span>`;
-            }
+            statusText += ` <span class="badge badge-contacted"><span class="badge-dot"></span>Sudah dihubungi</span>`;
+            const expiry = formatDate(e.expiry_date);
+            const contactedAt = formatDateTime(e.contacted_at);
+            const contactedBy = escapeHtml(asText(e.contacted_by) || 'Admin');
 
             return `<tr>
-                <td style="color:var(--text-muted)">${i + 1}</td>
-                <td class="td-email">${e.email}</td>
-                <td>${e.whatsapp ? `<span class="td-wa"><i class="fab fa-whatsapp"></i> ${e.whatsapp}</span>` : '—'}</td>
-                <td>${formatDate(e.expiry_date)}</td>
+                <td class="td-mono">${i + 1}</td>
+                <td class="td-email">${escapeHtml(email) || '—'}</td>
+                <td>${whatsapp ? `<span class="td-wa"><i class="fab fa-whatsapp"></i> ${escapeHtml(whatsapp)}</span>` : '—'}</td>
+                <td>${escapeHtml(expiry)}</td>
                 <td>${statusText}</td>
                 <td>
-                    <div>${formatDateTime(e.contacted_at)}</div>
-                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${e.contacted_by || 'Admin'}</div>
+                    <div>${escapeHtml(contactedAt)}</div>
+                    <div style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">${contactedBy}</div>
                 </td>
                 <td>
                     <div class="actions-wrap">
-                        ${waNum ? `<button class="btn btn-wa btn-sm" onclick="openChat('${e.id}')" title="Hubungi lagi"><i class="fab fa-whatsapp"></i></button>` : ''}
-                        <button class="btn btn-success btn-sm" onclick="confirmExtend('${e.id}','${e.email}','${formatDate(e.expiry_date)}',0,${dl})" title="Perpanjang"><i class="fas fa-calendar-plus"></i></button>
-                        <button class="btn btn-info btn-sm" onclick="openEditModal('${e.id}')" title="Edit"><i class="fas fa-edit"></i></button>
-                        <button class="btn btn-ghost btn-sm" onclick="restoreFromContacted('${e.id}','${e.email}')" title="Kembalikan ke daftar Akan Kadaluarsa"><i class="fas fa-undo"></i> Kembalikan</button>
+                        ${waNum ? `<button class="btn btn-wa btn-sm" onclick='openChat(${jsArg(id)})' title="Hubungi lagi"><i class="fab fa-whatsapp"></i></button>` : ''}
+                        <button class="btn btn-success btn-sm" onclick='confirmExtend(${jsArg(id)},${jsArg(email)},${jsArg(expiry)},0,${jsArg(dl)})' title="Perpanjang"><i class="fas fa-calendar-plus"></i></button>
+                        <button class="btn btn-info btn-sm" onclick='openEditModal(${jsArg(id)})' title="Edit"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-ghost btn-sm" onclick='restoreFromContacted(${jsArg(id)},${jsArg(email)})' title="Kembalikan ke daftar Akan Kadaluarsa"><i class="fas fa-undo"></i> Kembalikan</button>
                     </div>
                 </td>
             </tr>`;
@@ -2756,10 +3006,11 @@ firebase.initializeApp(firebaseConfig);
     }
 
     function filterContactedEmails() {
-        const q = document.getElementById('searchContacted').value.toLowerCase();
+        const input = document.getElementById('searchContacted');
+        const q = asText(input && input.value).toLowerCase().trim();
         const list = getContactedUsers().filter(e =>
-            e.email.toLowerCase().includes(q) ||
-            (e.whatsapp || '').toLowerCase().includes(q)
+            asText(e.email).toLowerCase().includes(q) ||
+            asText(e.whatsapp || e.name).toLowerCase().includes(q)
         );
         renderContactedTable(list);
     }
@@ -3116,7 +3367,7 @@ firebase.initializeApp(firebaseConfig);
             if (found) sample = found;
         }
 
-        document.getElementById('previewSubject').innerHTML = `<i class="fas fa-tag"></i> ${subj || '(Tanpa subjek)'}`;
+        document.getElementById('previewSubject').innerHTML = `<i class="fas fa-tag"></i> ${escapeHtml(subj || '(Tanpa subjek)')}`;
         document.getElementById('previewBody').textContent = msg ? replaceVars(msg, sample) : 'Preview muncul di sini...';
     }
 
