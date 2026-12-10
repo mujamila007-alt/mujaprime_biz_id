@@ -9,7 +9,7 @@
     <script>
     // Cache tidak lagi dihapus pada setiap halaman. Static assets boleh memakai cache browser/SW.
     (function() {
-        var MUJA_BUILD = '20260908-performance-payment-v1';
+        var MUJA_BUILD = '20261211-darknavy-admin-v4';
         window.MUJA_BUILD = MUJA_BUILD;
     })();
     </script>
@@ -568,6 +568,588 @@ a { color:inherit; }
 }
 </style>
 
+
+<style id="mujaprime-darknavy-v4">
+:root {
+  --mj-bg: #061329;
+  --mj-bg-2: #091a35;
+  --mj-panel: rgba(13, 31, 59, .92);
+  --mj-card: rgba(19, 43, 78, .86);
+  --mj-card-2: rgba(14, 34, 64, .94);
+  --mj-line: rgba(126, 165, 222, .15);
+  --mj-line-strong: rgba(105, 157, 239, .28);
+  --mj-text: #edf4ff;
+  --mj-muted: #91a7c6;
+  --mj-blue: #3478ff;
+  --mj-blue-2: #5a9bff;
+  --mj-blue-soft: rgba(52, 120, 255, .15);
+  --mj-green: #42c995;
+  --mj-red: #f07885;
+}
+
+html, body {
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse at 80% -5%, rgba(32, 96, 226, .27), transparent 34%),
+    radial-gradient(ellipse at 5% 65%, rgba(17, 64, 135, .22), transparent 38%),
+    linear-gradient(145deg, #061329 0%, #081a36 48%, #061329 100%) !important;
+  color: var(--mj-text) !important;
+  font-family: "Outfit", Inter, system-ui, sans-serif !important;
+}
+body { background-attachment: fixed !important; }
+#outer-wrapper, #center-container, .post-inner-area { background: transparent !important; }
+
+/* Login uses the same visual language as the admin workspace. */
+#loginScreen, .login-screen {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 75% 12%, rgba(44, 112, 255, .24), transparent 32%),
+    radial-gradient(circle at 12% 82%, rgba(24, 79, 164, .18), transparent 30%),
+    #061329 !important;
+  color: var(--mj-text) !important;
+}
+.login-screen .login-box, .login-screen .login-card, .login-screen > div {
+  color: var(--mj-text);
+}
+.login-screen h1, .login-screen h2, #loginScreen h1, #loginScreen h2 {
+  color: #f2f7ff !important;
+}
+.login-screen input, #loginScreen input {
+  color: #eef5ff !important;
+  background: rgba(13, 32, 61, .9) !important;
+  border: 1px solid var(--mj-line-strong) !important;
+  border-radius: 12px !important;
+}
+.login-screen input::placeholder, #loginScreen input::placeholder { color: #8097b8 !important; }
+.login-screen button, #loginScreen button {
+  color: #fff !important;
+  background: linear-gradient(135deg, #2767ee, #438bff) !important;
+  border: 1px solid rgba(119, 169, 255, .35) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 9px 24px rgba(31, 99, 239, .25) !important;
+}
+.login-screen .hint, #loginScreen .hint { color: #8299b9 !important; }
+
+/* App shell: narrow icon rail + top bar + content workspace. */
+#mainPanel.main-panel[style*="display: grid"] {
+  display: grid !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 15px clamp(12px, 1.8vw, 25px) 30px !important;
+  grid-template-columns: 82px minmax(0, 1fr) !important;
+  grid-template-rows: 70px minmax(0, 1fr) !important;
+  grid-template-areas: "nav header" "nav content" !important;
+  align-items: start !important;
+  column-gap: 16px !important;
+  row-gap: 14px !important;
+  transition: grid-template-columns .24s ease;
+}
+#mainPanel.main-panel.nav-expanded[style*="display: grid"] {
+  grid-template-columns: 246px minmax(0, 1fr) !important;
+}
+.admin-container { max-width: none !important; }
+
+/* Icon navigation rail. */
+.admin-sidebar {
+  grid-area: nav !important;
+  grid-row: 1 / span 2 !important;
+  align-self: stretch !important;
+  position: sticky !important;
+  top: 15px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  height: calc(100vh - 30px) !important;
+  max-height: calc(100vh - 30px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 12px 10px 11px !important;
+  background:
+    linear-gradient(180deg, rgba(15, 37, 72, .97), rgba(7, 22, 45, .98)) !important;
+  border: 1px solid rgba(116, 159, 224, .18) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .28), inset 0 1px rgba(255,255,255,.035) !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(119, 160, 221, .35) transparent;
+  z-index: 20;
+}
+.admin-sidebar-brand {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 54px;
+  margin: 0 0 14px !important;
+  padding: 5px !important;
+  border: 0 !important;
+  border-radius: 15px !important;
+  color: #fff !important;
+  background: transparent !important;
+  cursor: pointer;
+}
+.admin-sidebar-brand:hover { background: rgba(255,255,255,.055) !important; }
+.admin-sidebar-brand img {
+  display: block;
+  flex: 0 0 43px;
+  width: 43px;
+  height: 43px;
+  padding: 4px;
+  object-fit: contain;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #102c55, #0a1b36);
+  border: 1px solid rgba(117, 167, 255, .2);
+  box-shadow: 0 6px 18px rgba(0,0,0,.2);
+}
+.rail-brand-label {
+  display: none;
+  flex: 1;
+  color: #eff5ff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-align: left;
+  white-space: nowrap;
+}
+.rail-toggle-mark {
+  display: none;
+  color: #7f9fc9;
+  font-size: 24px;
+  line-height: 1;
+  transition: transform .2s ease;
+}
+.admin-sidebar-label {
+  display: none !important;
+  padding: 6px 12px 9px !important;
+  color: #718db5 !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  letter-spacing: .16em !important;
+}
+.admin-sidebar .tabs {
+  display: flex !important;
+  flex: 1 1 auto;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start;
+  gap: 8px !important;
+  width: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  flex-wrap: nowrap !important;
+}
+.admin-sidebar .tab {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 13px !important;
+  width: 100% !important;
+  min-width: 0;
+  min-height: 48px !important;
+  padding: 8px !important;
+  overflow: hidden;
+  border: 1px solid transparent !important;
+  border-radius: 15px !important;
+  background: transparent !important;
+  color: #9bb0cf !important;
+  font-size: 0 !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  text-align: left !important;
+  box-shadow: none !important;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease !important;
+}
+.admin-sidebar .tab:hover:not(.active) {
+  color: #e6f0ff !important;
+  background: rgba(104, 153, 235, .09) !important;
+  border-color: rgba(116, 165, 243, .08) !important;
+}
+.admin-sidebar .tab.active {
+  color: #fff !important;
+  background: linear-gradient(135deg, #2464e9, #347eff) !important;
+  border-color: rgba(142, 183, 255, .35) !important;
+  box-shadow: 0 7px 20px rgba(35, 105, 244, .28), inset 0 1px rgba(255,255,255,.2) !important;
+}
+.admin-sidebar .nav-icon {
+  display: inline-flex;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  color: #c1d5f6;
+  font-family: "Outfit", sans-serif;
+  font-size: 20px !important;
+  line-height: 1;
+  filter: grayscale(1) brightness(1.5);
+  opacity: .9;
+}
+.admin-sidebar .tab.active .nav-icon {
+  filter: grayscale(1) brightness(2.2);
+  opacity: 1;
+}
+.admin-sidebar .nav-label {
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  font-size: 12px !important;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-sidebar-footer {
+  display: flex !important;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0 !important;
+  min-height: 44px;
+  margin: 12px 2px 0 !important;
+  padding: 10px 3px 2px !important;
+  border-top: 1px solid rgba(132, 167, 219, .14) !important;
+  color: #7f98bd !important;
+  font-size: 0 !important;
+}
+.sidebar-status-dot {
+  display: inline-block;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50%;
+  background: #3ed4a0 !important;
+  box-shadow: 0 0 0 5px rgba(62,212,160,.1) !important;
+}
+
+/* Expanded state, matching the slide-out navigation shown in the reference. */
+#mainPanel.nav-expanded .admin-sidebar-brand { justify-content: flex-start; padding: 5px 8px !important; }
+#mainPanel.nav-expanded .rail-brand-label,
+#mainPanel.nav-expanded .rail-toggle-mark { display: inline-flex; }
+#mainPanel.nav-expanded .rail-toggle-mark { margin-left: auto; transform: rotate(180deg); }
+#mainPanel.nav-expanded .admin-sidebar-label { display: block !important; }
+#mainPanel.nav-expanded .admin-sidebar .tab {
+  justify-content: flex-start !important;
+  padding: 10px 12px !important;
+  font-size: 12px !important;
+}
+#mainPanel.nav-expanded .admin-sidebar .nav-label { display: inline-block; }
+#mainPanel.nav-expanded .admin-sidebar-footer {
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  padding-left: 9px !important;
+  font-size: 10px !important;
+}
+#mainPanel.nav-expanded .admin-sidebar-footer .sidebar-status-dot { flex: 0 0 8px; }
+
+/* Top bar. */
+.panel-header {
+  grid-area: header !important;
+  min-width: 0;
+  min-height: 70px !important;
+  margin: 0 !important;
+  padding: 11px 19px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px;
+  background: rgba(11, 29, 56, .78) !important;
+  border: 1px solid var(--mj-line) !important;
+  border-radius: 19px !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.035) !important;
+  backdrop-filter: blur(18px);
+}
+.panel-header::before { display: none !important; }
+.panel-brand { gap: 0 !important; }
+.panel-brand img { display: none !important; }
+.panel-brand strong {
+  color: #f1f6ff !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: .1em !important;
+}
+.panel-brand span {
+  color: #7ea8ed !important;
+  font-size: 9px !important;
+  font-weight: 750 !important;
+  letter-spacing: .17em !important;
+}
+.panel-header .btn {
+  min-height: 39px !important;
+  padding: 9px 13px !important;
+  border-radius: 11px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+
+/* Main content surface and section hierarchy. */
+#mainPanel > .section-container {
+  grid-area: content !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: clamp(16px, 2vw, 25px) !important;
+  color: var(--mj-text) !important;
+  background:
+    linear-gradient(145deg, rgba(13, 32, 61, .94), rgba(7, 23, 47, .96)) !important;
+  border: 1px solid rgba(126, 165, 222, .16) !important;
+  border-radius: 21px !important;
+  box-shadow: 0 18px 48px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.025) !important;
+  backdrop-filter: blur(18px);
+}
+#mainPanel .section-container { color: var(--mj-text) !important; }
+#mainPanel .section-container .section-container,
+#mainPanel .section-container .card,
+#mainPanel .section-container .panel,
+#mainPanel .section-container .sub-card {
+  color: var(--mj-text) !important;
+  background: rgba(15, 36, 68, .78) !important;
+  border-color: var(--mj-line) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.025) !important;
+}
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px !important;
+  margin-bottom: 18px !important;
+}
+.section-header h2 {
+  color: #eef5ff !important;
+  font-size: clamp(16px, 1.4vw, 20px) !important;
+  font-weight: 750 !important;
+  letter-spacing: -.02em;
+}
+.section-header h2::before {
+  width: 3px !important;
+  background: linear-gradient(180deg, #5ba1ff, #2867ed) !important;
+  border-radius: 5px;
+}
+#mainPanel h3, #mainPanel h4, #mainPanel strong { color: #e5efff; }
+#mainPanel p, #mainPanel small { color: #91a7c6; }
+
+/* Metric cards. */
+.stats-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 13px !important;
+  margin-bottom: 15px !important;
+}
+.stat-card {
+  min-width: 0;
+  padding: 17px !important;
+  background: linear-gradient(145deg, rgba(26, 52, 91, .88), rgba(13, 33, 63, .92)) !important;
+  border: 1px solid rgba(123, 164, 228, .15) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 9px 25px rgba(0,0,0,.12), inset 0 1px rgba(255,255,255,.035) !important;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(86, 148, 255, .38) !important;
+  box-shadow: 0 13px 28px rgba(0,0,0,.18), 0 0 18px rgba(44,111,240,.08) !important;
+}
+.stat-card h3 {
+  color: #91a9ca !important;
+  font-size: 10px !important;
+  font-weight: 650 !important;
+  letter-spacing: .04em;
+}
+.stat-card .value {
+  color: #edf5ff !important;
+  background: none !important;
+  -webkit-text-fill-color: initial !important;
+  font-size: clamp(22px, 2vw, 29px) !important;
+  font-weight: 800 !important;
+  letter-spacing: -.035em;
+}
+.stat-card .icon, .stat-card i { color: #6fa6ff !important; }
+
+/* Tables. */
+.table-wrapper {
+  overflow-x: auto !important;
+  background: rgba(10, 27, 52, .8) !important;
+  border: 1px solid var(--mj-line) !important;
+  border-radius: 14px !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(105,153,225,.4) transparent;
+}
+.table-wrapper table {
+  min-width: 650px;
+  width: 100%;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  background: transparent !important;
+}
+.table-wrapper thead, .table-wrapper thead tr { background: rgba(24, 49, 85, .92) !important; }
+.table-wrapper th {
+  padding: 13px 14px !important;
+  color: #91a9ca !important;
+  background: rgba(24, 49, 85, .92) !important;
+  border-bottom: 1px solid rgba(126,165,222,.15) !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .07em;
+  white-space: nowrap;
+}
+.table-wrapper td {
+  padding: 12px 14px !important;
+  color: #bdcce1 !important;
+  background: transparent !important;
+  border-bottom: 1px solid rgba(126,165,222,.09) !important;
+  font-size: 12px !important;
+}
+.table-wrapper tbody tr { background: transparent !important; }
+.table-wrapper tbody tr:hover { background: rgba(52,120,255,.09) !important; }
+.table-wrapper tbody tr:last-child td { border-bottom: 0 !important; }
+
+/* Inputs and search. */
+#mainPanel input:not([type="checkbox"]):not([type="radio"]),
+#mainPanel select,
+#mainPanel textarea,
+#mainPanel .search-box input {
+  color: #e6f0ff !important;
+  background: rgba(7, 23, 46, .82) !important;
+  border: 1px solid rgba(119, 157, 213, .2) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.12) !important;
+}
+#mainPanel input::placeholder, #mainPanel textarea::placeholder { color: #6f86a8 !important; }
+#mainPanel input:focus, #mainPanel select:focus, #mainPanel textarea:focus {
+  outline: none !important;
+  border-color: rgba(70, 137, 255, .72) !important;
+  box-shadow: 0 0 0 3px rgba(52,120,255,.14) !important;
+}
+#mainPanel label, #mainPanel .form-group label { color: #9db1cf !important; }
+#mainPanel .search-box { background: transparent !important; }
+
+/* Buttons. */
+#mainPanel .btn-primary, #mainPanel button.btn-primary,
+#mainPanel .search-box button {
+  color: #fff !important;
+  background: linear-gradient(135deg, #2868ee, #438cff) !important;
+  border: 1px solid rgba(132, 177, 255, .3) !important;
+  border-radius: 11px !important;
+  box-shadow: 0 7px 18px rgba(33, 101, 235, .2) !important;
+}
+#mainPanel .btn-primary:hover, #mainPanel button.btn-primary:hover {
+  background: linear-gradient(135deg, #1f5bdc, #347df4) !important;
+}
+#mainPanel .btn-secondary {
+  color: #c5d7f1 !important;
+  background: rgba(29, 55, 91, .72) !important;
+  border: 1px solid rgba(125, 164, 224, .18) !important;
+  border-radius: 11px !important;
+}
+#mainPanel .btn-secondary:hover {
+  color: #fff !important;
+  background: rgba(47, 83, 135, .72) !important;
+  border-color: rgba(117, 168, 247, .34) !important;
+}
+#mainPanel .btn-danger {
+  color: #ffdce0 !important;
+  background: rgba(153, 54, 72, .24) !important;
+  border: 1px solid rgba(235, 104, 126, .25) !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+}
+#mainPanel .btn-danger:hover { background: rgba(180, 58, 78, .38) !important; }
+
+/* Modals, notifications and small components. */
+#mainPanel .modal { background: rgba(2, 9, 22, .72) !important; backdrop-filter: blur(7px); }
+#mainPanel .modal-content {
+  color: #eaf2ff !important;
+  background: linear-gradient(145deg, #122b50, #091b36) !important;
+  border: 1px solid rgba(126,165,222,.2) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.42) !important;
+}
+#mainPanel .modal-content::before { background: linear-gradient(90deg,#3478ff,#5ba1ff) !important; }
+#mainPanel .modal-header h2 { color: #eff5ff !important; }
+#mainPanel .modal-content .form-group label { color: #9db1cf !important; }
+#mainPanel .modal-content .btn-secondary { color: #c5d7f1 !important; }
+#mainPanel .badge, #mainPanel .status-badge { border-radius: 999px !important; }
+#mainPanel hr { border-color: rgba(126,165,222,.13) !important; }
+#mainPanel .quick-actions { gap: 8px !important; }
+#mainPanel .empty-state { color: #8fa5c5 !important; }
+#mainPanel .empty-state h3, #mainPanel .empty-state h4 { color: #dbe8fb !important; }
+
+/* Desktop and tablet. */
+@media (max-width: 1100px) {
+  #mainPanel.main-panel[style*="display: grid"] {
+    grid-template-columns: 74px minmax(0, 1fr) !important;
+    column-gap: 12px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  #mainPanel.main-panel.nav-expanded[style*="display: grid"] {
+    grid-template-columns: 230px minmax(0, 1fr) !important;
+  }
+  .admin-sidebar { padding-left: 8px !important; padding-right: 8px !important; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 760px) {
+  #mainPanel.main-panel[style*="display: grid"] {
+    grid-template-columns: 66px minmax(0, 1fr) !important;
+    grid-template-rows: 62px minmax(0, 1fr) !important;
+    padding: 10px !important;
+    gap: 10px !important;
+  }
+  #mainPanel.main-panel.nav-expanded[style*="display: grid"] {
+    grid-template-columns: 66px minmax(0, 1fr) !important;
+  }
+  .admin-sidebar {
+    top: 10px !important;
+    height: calc(100vh - 20px) !important;
+    max-height: calc(100vh - 20px) !important;
+    padding: 9px 6px !important;
+    border-radius: 17px !important;
+  }
+  #mainPanel.nav-expanded .admin-sidebar {
+    position: fixed !important;
+    left: 10px !important;
+    top: 10px !important;
+    width: 238px !important;
+    height: calc(100vh - 20px) !important;
+    max-height: calc(100vh - 20px) !important;
+    z-index: 9999 !important;
+    padding: 12px 10px !important;
+  }
+  .panel-header {
+    min-height: 62px !important;
+    padding: 8px 11px !important;
+    border-radius: 15px !important;
+  }
+  .panel-brand strong { font-size: 12px !important; }
+  .panel-brand span { font-size: 8px !important; }
+  .panel-header .btn { min-height: 34px !important; padding: 7px 9px !important; font-size: 10px !important; }
+  #mainPanel > .section-container {
+    padding: 13px !important;
+    border-radius: 16px !important;
+  }
+  .section-header { align-items: flex-start !important; }
+  .section-header h2 { font-size: 15px !important; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 9px !important; }
+  .stat-card { padding: 12px !important; border-radius: 13px !important; }
+  .stat-card .value { font-size: 21px !important; }
+  .table-wrapper { max-width: 100%; }
+}
+@media (max-width: 420px) {
+  .panel-header { gap: 6px !important; }
+  .panel-header > div:last-child { gap: 5px !important; }
+  .panel-header .btn { padding: 6px 7px !important; font-size: 9px !important; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+}
+</style>
+
 </head>
 
 <body>
@@ -580,28 +1162,34 @@ a { color:inherit; }
     
     <div class="admin-container main-panel" id="mainPanel">
         <div class="panel-header">
-            <div class="panel-brand"><img src="/muja.svg?v=20261210-brand-v3" alt="Logo MUJAPRIME"><div><strong>MUJAPRIME</strong><span>ADMIN CONSOLE</span></div></div>
+            <div class="panel-brand"><img src="/muja.svg?v=20261210-brand-v3" alt="Logo MUJAPRIME"><div><strong>MUJAPRIME</strong><span>CONTROL CENTER</span></div></div>
             <div style="display:flex;gap:8px;">
                 <a href="/" class="btn btn-secondary" style="text-decoration:none;">🏠 Beranda</a>
                 <button class="btn btn-danger" onclick="logout()">🚪 Logout</button>
             </div>
         </div>
         
-        <aside class="admin-sidebar" aria-label="Navigasi admin"><div class="admin-sidebar-label">MENU ADMIN</div><div class="tabs">
-            <button class="tab active" onclick="switchTab('dashboard')">📊 Dashboard</button>
-            <button class="tab" onclick="switchTab('products')">📦 Produk</button>
-            <button class="tab" onclick="switchTab('sections')">📋 Section Header</button>
-            <button class="tab" onclick="switchTab('registrations')">👥 Pendaftar</button>
-            <button class="tab" onclick="switchTab('manualMembers')">🧾 Member Canva</button>
-            <button class="tab" onclick="switchTab('capcutMembers')">🎬 Member CapCut</button>
-            <button class="tab" onclick="switchTab('leaderboard')">🏆 Top Pembeli</button>
-            <button class="tab" onclick="switchTab('poinProducts')">🎁 Tukar Poin</button>
-            <button class="tab" onclick="switchTab('poinRedeems')">👤 User Tukar Poin</button>
-            <button class="tab" onclick="switchTab('collectionItems')">📁 Item Koleksi</button>
-            <button class="tab" onclick="switchTab('orders')">📋 Pesanan</button>
-            <button class="tab" onclick="switchTab('userPoinLogs')">⭐ Log Poin</button>
-            <button class="tab" onclick="switchTab('appInstalls')">📱 Install APK</button>
-            <button class="tab" onclick="switchTab('aiChats')">💬 Chat AI</button>
+        <aside class="admin-sidebar" aria-label="Navigasi admin">
+            <button type="button" class="admin-sidebar-brand" onclick="toggleAdminSidebar()" aria-label="Perluas atau ciutkan menu" aria-expanded="false" title="Perluas atau ciutkan menu">
+                <img src="/muja.svg?v=20261211-darknavy" alt="MUJAPRIME">
+                <span class="rail-brand-label">MUJAPRIME</span>
+                <span class="rail-toggle-mark" aria-hidden="true">›</span>
+            </button>
+            <div class="admin-sidebar-label">WORKSPACE</div><div class="tabs">
+            <button class="tab active" data-tab="dashboard" aria-label="Dashboard" title="Dashboard" onclick="switchTab('dashboard')"><span class="nav-icon" aria-hidden="true">📊</span><span class="nav-label">Dashboard</span></button>
+            <button class="tab" data-tab="products" aria-label="Produk" title="Produk" onclick="switchTab('products')"><span class="nav-icon" aria-hidden="true">📦</span><span class="nav-label">Produk</span></button>
+            <button class="tab" data-tab="sections" aria-label="Section Header" title="Section Header" onclick="switchTab('sections')"><span class="nav-icon" aria-hidden="true">📋</span><span class="nav-label">Section Header</span></button>
+            <button class="tab" data-tab="registrations" aria-label="Pendaftar" title="Pendaftar" onclick="switchTab('registrations')"><span class="nav-icon" aria-hidden="true">👥</span><span class="nav-label">Pendaftar</span></button>
+            <button class="tab" data-tab="manualMembers" aria-label="Member Canva" title="Member Canva" onclick="switchTab('manualMembers')"><span class="nav-icon" aria-hidden="true">🧾</span><span class="nav-label">Member Canva</span></button>
+            <button class="tab" data-tab="capcutMembers" aria-label="Member CapCut" title="Member CapCut" onclick="switchTab('capcutMembers')"><span class="nav-icon" aria-hidden="true">🎬</span><span class="nav-label">Member CapCut</span></button>
+            <button class="tab" data-tab="leaderboard" aria-label="Top Pembeli" title="Top Pembeli" onclick="switchTab('leaderboard')"><span class="nav-icon" aria-hidden="true">🏆</span><span class="nav-label">Top Pembeli</span></button>
+            <button class="tab" data-tab="poinProducts" aria-label="Tukar Poin" title="Tukar Poin" onclick="switchTab('poinProducts')"><span class="nav-icon" aria-hidden="true">🎁</span><span class="nav-label">Tukar Poin</span></button>
+            <button class="tab" data-tab="poinRedeems" aria-label="User Tukar Poin" title="User Tukar Poin" onclick="switchTab('poinRedeems')"><span class="nav-icon" aria-hidden="true">👤</span><span class="nav-label">User Tukar Poin</span></button>
+            <button class="tab" data-tab="collectionItems" aria-label="Item Koleksi" title="Item Koleksi" onclick="switchTab('collectionItems')"><span class="nav-icon" aria-hidden="true">📁</span><span class="nav-label">Item Koleksi</span></button>
+            <button class="tab" data-tab="orders" aria-label="Pesanan" title="Pesanan" onclick="switchTab('orders')"><span class="nav-icon" aria-hidden="true">📋</span><span class="nav-label">Pesanan</span></button>
+            <button class="tab" data-tab="userPoinLogs" aria-label="Log Poin" title="Log Poin" onclick="switchTab('userPoinLogs')"><span class="nav-icon" aria-hidden="true">⭐</span><span class="nav-label">Log Poin</span></button>
+            <button class="tab" data-tab="appInstalls" aria-label="Install APK" title="Install APK" onclick="switchTab('appInstalls')"><span class="nav-icon" aria-hidden="true">📱</span><span class="nav-label">Install APK</span></button>
+            <button class="tab" data-tab="aiChats" aria-label="Chat AI" title="Chat AI" onclick="switchTab('aiChats')"><span class="nav-icon" aria-hidden="true">💬</span><span class="nav-label">Chat AI</span></button>
         </div><div class="admin-sidebar-footer"><span class="sidebar-status-dot"></span> Sistem administrasi MUJAPRIME</div></aside>
         
 
@@ -3301,5 +3889,39 @@ window.saveManualMember=saveManualMember;window.addManualMemberMonth=addManualMe
     document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeModal();closeLeaderboardModal();closeEditPoinModal();closePreviewBukti();closeSectionModal();closePoinProductModal();closeCollectionItemModal();closeManualMemberModal();closeAiChatDetail();}});
 </script>
     <script src="/liquid-icons.js?v=20260603-theme-chat-global-v3" defer></script>
+
+
+<script id="mujaprime-sidebar-toggle-v4">
+function setAdminSidebarExpanded(expanded) {
+    var panel = document.getElementById('mainPanel');
+    var sidebar = panel && panel.querySelector('.admin-sidebar');
+    if (!panel || !sidebar) return;
+    panel.classList.toggle('nav-expanded', !!expanded);
+    var trigger = sidebar.querySelector('.admin-sidebar-brand');
+    if (trigger) {
+        trigger.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        trigger.setAttribute('aria-label', expanded ? 'Ciutkan menu' : 'Perluas menu');
+        trigger.setAttribute('title', expanded ? 'Ciutkan menu' : 'Perluas menu');
+    }
+}
+function toggleAdminSidebar() {
+    var panel = document.getElementById('mainPanel');
+    if (!panel) return;
+    setAdminSidebarExpanded(!panel.classList.contains('nav-expanded'));
+}
+(function () {
+    document.addEventListener('click', function (event) {
+        var panel = document.getElementById('mainPanel');
+        if (!panel || !panel.classList.contains('nav-expanded') || window.innerWidth > 760) return;
+        if (event.target.closest('.admin-sidebar .tab')) {
+            setAdminSidebarExpanded(false);
+            return;
+        }
+        if (!event.target.closest('.admin-sidebar')) setAdminSidebarExpanded(false);
+    });
+})();
+</script>
+
+
 </body>
 </html>
