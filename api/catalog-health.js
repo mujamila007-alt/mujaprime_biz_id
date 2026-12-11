@@ -3,31 +3,115 @@ import { Pool } from '@neondatabase/serverless';
 let pool;
 
 function getPool() {
-  const connectionString = process.env.DATABASE_URL || process.env.DATABASE_POSTGRES_URL || process.env.DATABASE_POSTGRES_PRISMA_URL;
-  if (!connectionString) return null;
+  // Match the connection used by the original Neon-to-Firestore migration.
+  const connectionSource = process.env.DATABASE_URL
+    ? 'DATABASE_URL'
+    : process.env.DATABASE_POSTGRES_URL
+      ? 'DATABASE_POSTGRES_URL'
+      : process.env.DATABASE_POSTGRES_PRISMA_URL
+        ? 'DATABASE_POSTGRES_PRISMA_URL'
+        : null;
+  const connectionString = connectionSource === 'DATABASE_URL'
+    ? process.env.DATABASE_URL
+    : connectionSource === 'DATABASE_POSTGRES_URL'
+      ? process.env.DATABASE_POSTGRES_URL
+      : process.env.DATABASE_POSTGRES_PRISMA_URL;
+  if (!connectionString) return { pool: null, connectionSource: null };
   if (!pool) pool = new Pool({ connectionString, max: 1 });
-  return pool;
+  return { pool, connectionSource };
 }
 
-// Read-only health endpoint: reports only public catalog row counts.
+function parseData(value) {
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value); } catch (_) { return {}; }
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
+function hasImage(data) {
+  return ['image','imageUrl','imageURL','photo','photoUrl','photoURL','thumbnail','thumbnailUrl']
+    .some(key => typeof data?.[key] === 'string' && data[key].length > 0);
+}
+
+// Read-only diagnostic for the catalog source. No member, order, or account data is returned.
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
-  const db = getPool();
-  if (!db) return res.status(503).json({ ok: false, error: 'Neon connection is not configured for this environment.' });
+  const { pool: db, connectionSource } = getPool();
+  if (!db) return res.status(503).json({ ok: false, error: 'Neon connection is not configured.' });
 
   try {
-    const { rows } = await db.query(
+    const { rows: countRows } = await db.query(
       'SELECT collection_name, COUNT(*)::int AS count FROM muja_documents WHERE collection_name = ANY($1::text[]) GROUP BY collection_name',
       [['products', 'collection_items']]
     );
     const counts = { products: 0, collection_items: 0 };
-    for (const row of rows) {
+    for (const row of countRows) {
       if (Object.prototype.hasOwnProperty.call(counts, row.collection_name)) {
         counts[row.collection_name] = Number(row.count) || 0;
       }
     }
-    return res.status(200).json({ ok: true, source: 'neon', counts });
+
+    const { rows: productRows } = await db.query(
+      'SELECT document_id, data FROM muja_documents WHERE collection_name=$1',
+      ['products']
+    );
+    const products = productRows.map(row => ({ id: String(row.document_id), data: parseData(row.data) }));
+    const activeProducts = products.filter(item => item.data.status === 'active').length;
+
+    const { rows: itemRows } = await db.query(
+      'SELECT document_id, data FROM muja_documents WHERE collection_name=$1',
+      ['collection_items']
+    );
+    const items = itemRows.map(row => ({ id: String(row.document_id), data: parseData(row.data) }));
+    const productIds = new Set(products.map(item => item.id));
+    const orphanedCollectionItems = items.filter(item => item.data.groupId && !productIds.has(String(item.data.groupId))).length;
+
+    let imageCounts = { products: 0, collection_items: 0 };
+    let imageTableAvailable = false;
+    const { rows: tableRows } = await db.query("SELECT to_regclass('public.muja_images') AS table_name");
+    if (tableRows[0]?.table_name) {
+      imageTableAvailable = true;
+      const { rows } = await db.query(
+        'SELECT collection_name, COUNT(DISTINCT document_id)::int AS documents FROM muja_images WHERE collection_name = ANY($1::text[]) GROUP BY collection_name',
+        [['products', 'collection_items']]
+      );
+      for (const row of rows) {
+        if (Object.prototype.hasOwnProperty.call(imageCounts, row.collection_name)) {
+          imageCounts[row.collection_name] = Number(row.documents) || 0;
+        }
+      }
+    }
+
+    const imageIds = new Set();
+    if (imageTableAvailable) {
+      const { rows } = await db.query(
+        'SELECT DISTINCT document_id FROM muja_images WHERE collection_name=$1',
+        ['products']
+      );
+      for (const row of rows) imageIds.add(String(row.document_id));
+    }
+
+    const sampleProducts = products.slice(0, 5).map(item => ({
+      id: item.id,
+      name: String(item.data.name || ''),
+      price: Number(item.data.price || 0),
+      stock: Number(item.data.stock || 0),
+      status: String(item.data.status || ''),
+      hasImage: hasImage(item.data) || imageIds.has(item.id)
+    }));
+
+    return res.status(200).json({
+      ok: true,
+      source: 'neon',
+      connectionSource,
+      counts,
+      activeProducts,
+      orphanedCollectionItems,
+      imageTableAvailable,
+      imageCounts,
+      sampleProducts
+    });
   } catch (error) {
     console.error('Catalog health check failed:', error);
     return res.status(503).json({ ok: false, error: 'Neon catalog snapshot is not available.' });
