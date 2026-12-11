@@ -42,6 +42,9 @@ export default async function handler(req, res) {
   if (!db) return res.status(503).json({ ok: false, error: 'Neon connection is not configured.' });
 
   try {
+    const { rows: documentColumns } = await db.query(
+      "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND table_name='muja_documents' ORDER BY ordinal_position"
+    );
     const diagnosticCollections = [
       'products', 'collection_items', 'registrations', 'registered_emails',
       'orders', 'access_tokens', 'user_poins', 'poin_redeems',
@@ -145,6 +148,7 @@ export default async function handler(req, res) {
       catalogSource: process.env.CATALOG_SOURCE || 'firestore',
       counts,
       criticalCollectionCounts,
+      documentTableColumns: documentColumns,
       activeProducts,
       orphanedCollectionItems,
       imageTableAvailable,
