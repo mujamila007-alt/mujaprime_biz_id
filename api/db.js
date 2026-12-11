@@ -304,6 +304,17 @@ export default async function handler(req,res) {
     if (action === 'getDoc') { validateCollection(payload.collection); validateId(payload.id); if (!isAdmin && !publicReadAllowed(action,payload.collection,payload)) return res.status(403).json({error:'Data ini memerlukan login admin.'}); const snap=await db.collection(payload.collection).doc(payload.id).get(); if (!snap.exists) return res.status(200).json({doc:{id:payload.id,exists:false}}); return res.status(200).json({doc:(await hydrateDocs(payload.collection,[snap]))[0]}); }
     if (action === 'query') return res.status(200).json({docs:await runQuery(db,payload,isAdmin)});
     if (action === 'multiQuery') { if (!isAdmin) return res.status(403).json({error:'Multi query memerlukan login admin.'}); const queries=Array.isArray(payload.queries)?payload.queries.slice(0,12):[]; const results=await Promise.all(queries.map(q=>runQuery(db,q,true))); return res.status(200).json({results:results.map(docs=>({docs}))}); }
+    // Prevent product edits from diverging between the Neon snapshot and Firestore.
+    // Re-enable these writes only after the Firestore catalog has been restored.
+    if (process.env.CATALOG_SOURCE === 'neon') {
+      const catalogWrite = ['add','set','update','delete'].includes(action) &&
+        ['products','collection_items'].includes(String(payload.collection || ''));
+      const batchTouchesCatalog = action === 'batch' && Array.isArray(payload.ops) &&
+        payload.ops.some(op => ['products','collection_items'].includes(String(op?.collection || '')));
+      if (catalogWrite || batchTouchesCatalog) {
+        return res.status(503).json({error:'Katalog sementara hanya-baca. Perubahan produk dibuka kembali setelah Firestore dipulihkan.'});
+      }
+    }
     if (['add','set','update','delete'].includes(action)) return res.status(200).json({ok:true,...await singleWrite(db,{type:action,collection:payload.collection,id:payload.id,data:payload.data,merge:payload.merge,expectedVersion:payload.expectedVersion},isAdmin)});
     if (action === 'batch') { const ops=Array.isArray(payload.ops)?payload.ops:[]; if (!ops.length||ops.length>500) return res.status(400).json({error:'Batch kosong atau terlalu besar.'}); return res.status(200).json({ok:true,results:await batchWrite(db,ops,isAdmin)}); }
     return res.status(400).json({error:'Action database tidak dikenal.'});
