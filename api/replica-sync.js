@@ -40,6 +40,8 @@ export default async function handler(req,res) {
     if(body.action==='start') {
       const generation=crypto.randomUUID();
       await pool.query("UPDATE muja_replica_meta SET status='syncing',generation=$1,last_sync_at=NULL,sync_error_count=0,details=$2::jsonb,updated_at=NOW() WHERE id='global'",[generation,JSON.stringify({completedCollections:[],counts:{}})]);
+      // The old generation is never served while status=syncing. Clear it so stale versions cannot block the new snapshot.
+      await pool.query('DELETE FROM muja_document_replica');
       return res.status(200).json({ok:true,status:'syncing',generation,collections:COLLECTIONS});
     }
     const meta=await pool.query("SELECT generation,status,details FROM muja_replica_meta WHERE id='global' LIMIT 1");
@@ -66,7 +68,7 @@ export default async function handler(req,res) {
           }
           const version=Math.max(1,doc.updateTime?doc.updateTime.toMillis():Date.now());
           await client.query(
-            'INSERT INTO muja_document_replica(collection_name,document_id,data,version,generation,deleted_at,synced_at) VALUES($1,$2,$3::jsonb,$4,$5,NULL,NOW()) ON CONFLICT(collection_name,document_id) DO UPDATE SET data=EXCLUDED.data,version=EXCLUDED.version,generation=EXCLUDED.generation,deleted_at=NULL,synced_at=NOW() WHERE muja_document_replica.generation<>EXCLUDED.generation OR EXCLUDED.version>=muja_document_replica.version',
+            'INSERT INTO muja_document_replica(collection_name,document_id,data,version,generation,deleted_at,synced_at) VALUES($1,$2,$3::jsonb,$4,$5,NULL,NOW()) ON CONFLICT(collection_name,document_id) DO UPDATE SET data=EXCLUDED.data,version=EXCLUDED.version,generation=EXCLUDED.generation,deleted_at=NULL,synced_at=NOW() WHERE EXCLUDED.version>=muja_document_replica.version',
             [collection,doc.id,JSON.stringify(data),version,generation]
           );
         }
