@@ -95,7 +95,7 @@ export async function getReplicaDocument(collection, id) {
   const pool = await ensureReplicaSchema();
   if (!pool) throw new Error('Neon belum dikonfigurasi.');
   const result = await pool.query(
-    'SELECT document_id,data,version,deleted_at FROM muja_document_replica WHERE collection_name=$1 AND document_id=$2 LIMIT 1',
+    'SELECT document_id,data,version,deleted_at FROM muja_document_replica WHERE collection_name=$1 AND document_id=$2 AND generation=(SELECT generation FROM muja_replica_meta WHERE id='global' AND status='ready') LIMIT 1',
     [collection, id]
   );
   return result.rows[0] || null;
@@ -105,7 +105,7 @@ export async function queryReplica(collection, payload, maxLimit) {
   const pool = await ensureReplicaSchema();
   if (!pool) throw new Error('Neon belum dikonfigurasi.');
   const values = [collection];
-  const conditions = ['collection_name=$1', 'deleted_at IS NULL'];
+  const conditions = ['collection_name=$1', 'deleted_at IS NULL', "generation=(SELECT generation FROM muja_replica_meta WHERE id='global' AND status='ready')"];
   for (const filter of (payload.filters || [])) {
     if (!filter || filter.op !== '==' || !filter.field || IMAGE_FIELDS.has(filter.field)) continue;
     values.push(String(filter.field).split('.'));
