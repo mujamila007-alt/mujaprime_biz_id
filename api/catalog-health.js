@@ -42,46 +42,16 @@ export default async function handler(req, res) {
   if (!db) return res.status(503).json({ ok: false, error: 'Neon connection is not configured.' });
 
   try {
-    const { rows: documentColumns } = await db.query(
-      "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND table_name='muja_documents' ORDER BY ordinal_position"
-    );
-    const diagnosticCollections = [
-      'products', 'collection_items', 'registrations', 'registered_emails',
-      'orders', 'access_tokens', 'user_poins', 'poin_redeems',
-      'deleted_accounts', 'manual_members', 'capcut_members', 'settings'
-    ];
-    const { rows: freshnessRows } = await db.query(
-      'SELECT collection_name, MAX(updated_at) AS last_updated_at, COUNT(*)::int AS count FROM muja_documents WHERE collection_name = ANY($1::text[]) GROUP BY collection_name',
-      [diagnosticCollections]
-    );
-    const snapshotFreshness = Object.fromEntries(diagnosticCollections.map(name => [name, null]));
     const { rows: countRows } = await db.query(
       'SELECT collection_name, COUNT(*)::int AS count FROM muja_documents WHERE collection_name = ANY($1::text[]) GROUP BY collection_name',
-      [diagnosticCollections]
+      [['products', 'collection_items']]
     );
-    for (const row of freshnessRows) {
-      if (Object.prototype.hasOwnProperty.call(snapshotFreshness, row.collection_name)) {
-        snapshotFreshness[row.collection_name] = row.last_updated_at ? new Date(row.last_updated_at).toISOString() : null;
-      }
-    }
-    const collectionCounts = Object.fromEntries(diagnosticCollections.map(name => [name, 0]));
+    const counts = { products: 0, collection_items: 0 };
     for (const row of countRows) {
-      if (Object.prototype.hasOwnProperty.call(collectionCounts, row.collection_name)) {
-        collectionCounts[row.collection_name] = Number(row.count) || 0;
+      if (Object.prototype.hasOwnProperty.call(counts, row.collection_name)) {
+        counts[row.collection_name] = Number(row.count) || 0;
       }
     }
-    const counts = {
-      products: collectionCounts.products,
-      collection_items: collectionCounts.collection_items
-    };
-    const criticalCollectionCounts = {
-      registrations: collectionCounts.registrations,
-      registered_emails: collectionCounts.registered_emails,
-      orders: collectionCounts.orders,
-      access_tokens: collectionCounts.access_tokens,
-      user_poins: collectionCounts.user_poins,
-      poin_redeems: collectionCounts.poin_redeems
-    };
 
     const { rows: productRows } = await db.query(
       'SELECT document_id, data FROM muja_documents WHERE collection_name=$1',
@@ -157,9 +127,6 @@ export default async function handler(req, res) {
       connectionSource,
       catalogSource: process.env.CATALOG_SOURCE || 'firestore',
       counts,
-      criticalCollectionCounts,
-      documentTableColumns: documentColumns,
-      snapshotFreshness,
       activeProducts,
       orphanedCollectionItems,
       imageTableAvailable,
