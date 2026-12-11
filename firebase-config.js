@@ -75,7 +75,7 @@
   function cacheTtlFor(collection) {
     return READ_CACHE_TTL_BY_COLLECTION[collection] || DEFAULT_READ_CACHE_TTL;
   }
-  const CACHE_PREFIX = 'muja_db_v2_';
+  const CACHE_PREFIX = 'muja_db_v3_';
 
   function hashText(text) {
     let h = 2166136261;
