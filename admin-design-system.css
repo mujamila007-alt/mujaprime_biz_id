@@ -4,18 +4,21 @@
    and orange-to-gold gradients, consistent across every admin page. */
 
 :root {
-  --mj-bg: #071426;
-  --mj-bg-2: #0a1a31;
-  --mj-panel: #0e223d;
-  --mj-card: #102744;
-  --mj-card-2: #122c4c;
-  --mj-line: rgba(143, 174, 219, .16);
-  --mj-line-strong: rgba(143, 174, 219, .27);
-  --mj-text: #f2f6fc;
-  --mj-muted: #a2b4ce;
-  --mj-blue: #4385ff;
+  --mj-bg: #100d0b;
+  --mj-bg-2: #17120f;
+  --mj-panel: #1d1713;
+  --mj-card: #241b15;
+  --mj-card-2: #2c211a;
+  --mj-line: rgba(255, 174, 128, .15);
+  --mj-line-strong: rgba(255, 174, 128, .27);
+  --mj-text: #fff7f0;
+  --mj-muted: #c4ad9d;
+  --mj-orange: #ff6b2b;
+  --mj-orange-deep: #e55520;
+  --mj-gold: #f5c842;
+  --mj-blue: #ff6b2b;
   --mj-green: #43c99b;
-  --mj-amber: #f2bd69;
+  --mj-amber: #f5c842;
   --mj-red: #f07885;
 }
 
