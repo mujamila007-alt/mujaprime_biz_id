@@ -1,4 +1,5 @@
 import { Pool } from '@neondatabase/serverless';
+import dbHandler from './db.js';
 
 let pool;
 
@@ -101,16 +102,49 @@ export default async function handler(req, res) {
       hasImage: hasImage(item.data) || imageIds.has(item.id)
     }));
 
+    // Exercise the exact public /api/db handler for both catalog collections.
+    // This is a read-only smoke test and returns only counts plus public product names.
+    async function smokeRead(payload) {
+      let statusCode = 200;
+      let body = null;
+      const fakeReq = { method: 'POST', body: payload, headers: {} };
+      const fakeRes = {
+        status(code) { statusCode = code; return this; },
+        json(value) { body = value; return this; }
+      };
+      await dbHandler(fakeReq, fakeRes);
+      return { status: statusCode, body };
+    }
+
+    const [productSmoke, itemSmoke] = await Promise.all([
+      smokeRead({ action: 'query', collection: 'products', filters: [{ field: 'status', op: '==', value: 'active' }], limit: 5 }),
+      smokeRead({ action: 'query', collection: 'collection_items', limit: 5 })
+    ]);
+
     return res.status(200).json({
       ok: true,
       source: 'neon',
       connectionSource,
+      catalogSource: process.env.CATALOG_SOURCE || 'firestore',
       counts,
       activeProducts,
       orphanedCollectionItems,
       imageTableAvailable,
       imageCounts,
-      sampleProducts
+      sampleProducts,
+      apiSmoke: {
+        products: {
+          ok: productSmoke.status === 200,
+          status: productSmoke.status,
+          returned: Array.isArray(productSmoke.body?.docs) ? productSmoke.body.docs.length : 0,
+          sampleNames: (productSmoke.body?.docs || []).slice(0, 3).map(doc => String(doc.data?.name || ''))
+        },
+        collection_items: {
+          ok: itemSmoke.status === 200,
+          status: itemSmoke.status,
+          returned: Array.isArray(itemSmoke.body?.docs) ? itemSmoke.body.docs.length : 0
+        }
+      }
     });
   } catch (error) {
     console.error('Catalog health check failed:', error);
