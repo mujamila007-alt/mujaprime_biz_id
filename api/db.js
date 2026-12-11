@@ -228,7 +228,7 @@ export default async function handler(req,res) {
       }
       const snap=await db.collection(payload.collection).doc(payload.id).get();
       if (!snap.exists) return res.status(200).json({doc:{id:payload.id,exists:false}});
-      return res.status(200).json({doc:(await hydrateDocs(payload.collection,[snap]))[0]};
+      return res.status(200).json({doc:(await hydrateDocs(payload.collection,[snap]))[0]});
     }
     if (action === 'query') return res.status(200).json({docs:await runQuery(db,payload,isAdmin)});
     if (action === 'multiQuery') { if (!isAdmin) return res.status(403).json({error:'Multi query memerlukan login admin.'}); const queries=Array.isArray(payload.queries)?payload.queries.slice(0,12):[]; const results=await Promise.all(queries.map(q=>runQuery(db,q,true))); return res.status(200).json({results:results.map(docs=>({docs}))}); }
