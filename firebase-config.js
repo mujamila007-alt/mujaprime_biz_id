@@ -60,7 +60,21 @@
   const CACHEABLE_COLLECTIONS = new Set(['products','collection_items','settings','sections','leaderboard','poin_products']);
   const memoryReadCache = new Map();
   const inflightReads = new Map();
-  const READ_CACHE_TTL = 45000;
+  // Cache publik lebih lama untuk menghindari pembacaan Firestore berulang.
+  // Stok poin dan leaderboard tetap diperbarui lebih sering daripada katalog.
+  const DEFAULT_READ_CACHE_TTL = 120000;
+  const READ_CACHE_TTL_BY_COLLECTION = Object.freeze({
+    products: 180000,
+    collection_items: 300000,
+    settings: 300000,
+    sections: 300000,
+    leaderboard: 30000,
+    poin_products: 60000
+  });
+
+  function cacheTtlFor(collection) {
+    return READ_CACHE_TTL_BY_COLLECTION[collection] || DEFAULT_READ_CACHE_TTL;
+  }
   const CACHE_PREFIX = 'muja_db_v2_';
 
   function hashText(text) {
@@ -96,8 +110,8 @@
     } catch (_) { return null; }
   }
 
-  function writeStored(key, data) {
-    const item = { expires: Date.now() + READ_CACHE_TTL, data };
+  function writeStored(key, data, ttl = DEFAULT_READ_CACHE_TTL) {
+    const item = { expires: Date.now() + ttl, data };
     memoryReadCache.set(key, item);
     try { sessionStorage.setItem(key, JSON.stringify(item)); } catch (_) {}
   }
@@ -113,12 +127,13 @@
 
   function cacheRead(payload, data) {
     if (!isCacheableRead(payload) || !data) return;
-    writeStored(cacheKeyFor(payload), data);
+    const ttl = cacheTtlFor(payload.collection);
+    writeStored(cacheKeyFor(payload), data, ttl);
     if (payload.action === 'getDoc' && data.doc && data.doc.id) {
-      writeStored(docCacheKey(payload.collection, data.doc.id), data.doc);
+      writeStored(docCacheKey(payload.collection, data.doc.id), data.doc, ttl);
     }
     if (payload.action === 'query' && Array.isArray(data.docs)) {
-      data.docs.forEach(doc => { if (doc && doc.id) writeStored(docCacheKey(payload.collection, doc.id), doc); });
+      data.docs.forEach(doc => { if (doc && doc.id) writeStored(docCacheKey(payload.collection, doc.id), doc, ttl); });
     }
   }
 
@@ -136,6 +151,7 @@
 
   async function api(payload) {
     const isSafeRead = payload && (payload.action === 'query' || payload.action === 'getDoc');
+    const isWrite = payload && ['add', 'set', 'update', 'delete', 'batch'].includes(payload.action);
     const cacheable = isCacheableRead(payload);
     const cached = cacheable ? getCachedRead(payload) : null;
     if (cached) return cached;
@@ -173,7 +189,12 @@
           }
           const result = data || {};
           if (cacheable) cacheRead(payload, result);
-          if (!isSafeRead) clearReadCache();
+          if (isWrite) {
+            const changedCollections = payload.action === 'batch'
+              ? (payload.ops || []).map(op => op && op.collection)
+              : [payload.collection];
+            if (changedCollections.some(name => CACHEABLE_COLLECTIONS.has(name))) clearReadCache();
+          }
           return result;
         } catch (err) {
           lastError = err;
@@ -283,7 +304,7 @@
         }
       };
       run();
-      const timer = setInterval(run, 5000);
+      const timer = setInterval(run, 30000);
       return function unsubscribe() { stopped = true; clearInterval(timer); };
     }
   }
