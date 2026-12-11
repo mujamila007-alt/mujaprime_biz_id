@@ -1127,3 +1127,45 @@ body.light-mode #adminPanel .modal-box {
 }
 body.light-mode #adminPanel .modal-title { color: #35251c !important; }
 body.light-mode #adminPanel .modal-sub { color: #806c5f !important; }
+
+
+/* Warm-neutral finishing details: remove leftover blue-grey secondary accents. */
+#adminPanel .nav-section-label { color: #b3927b !important; }
+#adminPanel .sidebar .user-avatar {
+  color: #ffbd91 !important;
+  background: rgba(255, 107, 43, .15) !important;
+  border-color: rgba(255, 174, 128, .22) !important;
+}
+#adminPanel .sidebar .user-email { color: #f0dccc !important; }
+#adminPanel .sidebar .user-role { color: #b3927b !important; }
+#adminPanel .sidebar .btn-logout { color: #c4a58f !important; }
+#adminPanel .sidebar .btn-logout:hover {
+  color: #ff9a62 !important;
+  background: rgba(255, 107, 43, .12) !important;
+}
+#adminPanel .sidebar-footer { border-top-color: rgba(255, 174, 128, .13) !important; }
+
+#adminPanel .page:not(#page-expiring) .badge-pending,
+#adminPanel #page-expiring .badge-pending {
+  color: #c8b8ac !important;
+  background: rgba(196, 173, 157, .10) !important;
+  border-color: rgba(196, 173, 157, .16) !important;
+}
+#adminPanel .page:not(#page-expiring) .progress-bar,
+#adminPanel #page-expiring .progress-bar {
+  background: rgba(255, 210, 184, .12) !important;
+}
+#adminPanel #page-expiring .card-header-icon.info,
+#adminPanel .page:not(#page-expiring) .card-header-icon.info {
+  color: #ffad7d !important;
+  background: rgba(255, 107, 43, .16) !important;
+}
+
+body.light-mode #adminPanel .sidebar .user-email { color: #f0dccc !important; }
+body.light-mode #adminPanel .sidebar .user-role { color: #b3927b !important; }
+body.light-mode #adminPanel .page:not(#page-expiring) .badge-pending,
+body.light-mode #adminPanel #page-expiring .badge-pending {
+  color: #78695f !important;
+  background: #f5eee8 !important;
+  border-color: #e9ddd3 !important;
+}
