@@ -1,7 +1,7 @@
-/* MUJAPRIME Admin Unified Design System v7
+/* MUJAPRIME Admin Unified Design System v8
    Shared presentation layer for every page in /adminuser-aktif/.
-   The expiry page keeps its approved v6 layout; this file aligns the
-   remaining pages to the same navy/blue/Inter component language. */
+   Orange Premium brand theme: warm charcoal surfaces, orange actions,
+   and orange-to-gold gradients, consistent across every admin page. */
 
 :root {
   --mj-bg: #071426;
@@ -629,3 +629,498 @@
   #adminPanel .page:not(#page-expiring) .btn { min-height: 36px !important; }
   #adminPanel .brand-icon { width: 44px !important; height: 44px !important; }
 }
+
+
+/* ========================================================================
+   MUJAPRIME ORANGE PREMIUM THEME v8
+   Brand accents: orange #FF6B2B, deep orange #E55520, gold #F5C842.
+   Dark surfaces are warm charcoal rather than blue-tinted navy.
+   Success, warning, danger and WhatsApp retain their semantic colors.
+   ======================================================================== */
+
+:root {
+  --mj-bg: #100d0b;
+  --mj-bg-2: #17120f;
+  --mj-panel: #1d1713;
+  --mj-card: #241b15;
+  --mj-card-2: #2c211a;
+  --mj-line: rgba(255, 174, 128, .15);
+  --mj-line-strong: rgba(255, 174, 128, .27);
+  --mj-text: #fff7f0;
+  --mj-muted: #c4ad9d;
+  --mj-orange: #ff6b2b;
+  --mj-orange-deep: #e55520;
+  --mj-gold: #f5c842;
+  --mj-blue: #ff6b2b; /* legacy token alias */
+  --mj-green: #43c99b;
+  --mj-amber: #f5c842;
+  --mj-red: #f07885;
+
+  --bg: #100d0b;
+  --bg-surface: #17120f;
+  --bg-card: #211914;
+  --bg-elevated: #2a2019;
+  --border: rgba(255, 210, 184, .10);
+  --border-hover: rgba(255, 174, 128, .22);
+  --border-accent: rgba(255, 107, 43, .38);
+  --text-primary: #fff7f0;
+  --text-secondary: #c4ad9d;
+  --text-muted: #8e796c;
+  --accent: #ff6b2b;
+  --accent-glow: rgba(255, 107, 43, .16);
+  --accent-hover: #ff9a62;
+  --info: #ff9a62;
+  --info-bg: rgba(255, 107, 43, .12);
+}
+
+body {
+  background: #100d0b !important;
+  color: #fff7f0 !important;
+  color-scheme: dark;
+}
+
+#adminPanel {
+  --bg: #100d0b;
+  --bg-surface: #17120f;
+  --bg-card: #211914;
+  --bg-elevated: #2a2019;
+  --border: rgba(255, 210, 184, .10);
+  --border-hover: rgba(255, 174, 128, .22);
+  --border-accent: rgba(255, 107, 43, .38);
+  --text-primary: #fff7f0;
+  --text-secondary: #c4ad9d;
+  --text-muted: #8e796c;
+  --accent: #ff6b2b;
+  --accent-glow: rgba(255, 107, 43, .16);
+  --accent-hover: #ff9a62;
+  --info: #ff9a62;
+  --info-bg: rgba(255, 107, 43, .12);
+  color-scheme: dark;
+  background: transparent !important;
+}
+
+/* Login: warm orange ambient glow, without changing the logo asset. */
+#loginScreen {
+  background:
+    radial-gradient(circle at 82% 12%, rgba(255, 107, 43, .22), transparent 34%),
+    radial-gradient(circle at 10% 88%, rgba(245, 200, 66, .12), transparent 31%),
+    #100d0b !important;
+}
+#loginScreen .login-wrap {
+  color: #fff7f0 !important;
+  background: linear-gradient(145deg, rgba(43, 29, 21, .98), rgba(24, 17, 13, .99)) !important;
+  border-color: rgba(255, 174, 128, .22) !important;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .42), 0 0 36px rgba(255, 107, 43, .06) !important;
+}
+#loginScreen .login-wrap h2 { color: #fff7f0 !important; }
+#loginScreen .login-wrap p { color: #c4ad9d !important; }
+#loginScreen .field label { color: #d7bba8 !important; }
+#loginScreen .field input {
+  color: #fff7f0 !important;
+  background: rgba(15, 11, 9, .82) !important;
+  border-color: rgba(255, 174, 128, .2) !important;
+}
+#loginScreen .field input:focus {
+  border-color: #ff8c55 !important;
+  box-shadow: 0 0 0 3px rgba(255, 107, 43, .16) !important;
+}
+#loginScreen .field input::placeholder { color: #8e796c !important; }
+#loginScreen .btn-primary {
+  color: #fff !important;
+  background: linear-gradient(135deg, #e55520 0%, #ff6b2b 62%, #f5a33c 100%) !important;
+  border: 1px solid rgba(255, 194, 135, .3) !important;
+  box-shadow: 0 8px 22px rgba(229, 85, 32, .25) !important;
+}
+#loginScreen .btn-primary:hover { filter: brightness(1.06); }
+
+/* Sidebar and navigation. */
+#adminPanel .sidebar {
+  background: linear-gradient(180deg, #2b1c14 0%, #1d1510 52%, #15100d 100%) !important;
+  border-color: rgba(255, 174, 128, .18) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .34), inset 0 1px rgba(255,255,255,.035) !important;
+  scrollbar-color: rgba(255, 139, 82, .42) transparent !important;
+}
+#adminPanel .sidebar-brand:hover { background: rgba(255, 145, 88, .09) !important; }
+#adminPanel .brand-sub { color: #c49b80 !important; }
+#adminPanel .rail-toggle { color: #ffad7d !important; }
+#adminPanel .sidebar .nav-item {
+  color: #d8c5b7 !important;
+}
+#adminPanel .sidebar .nav-item i { color: #b89a85 !important; }
+#adminPanel .sidebar .nav-item:hover {
+  color: #fff7f0 !important;
+  background: rgba(255, 107, 43, .10) !important;
+  border-color: rgba(255, 174, 128, .12) !important;
+}
+#adminPanel .sidebar .nav-item.active {
+  color: #fff !important;
+  background: linear-gradient(135deg, #e55520 0%, #ff6b2b 58%, #f0a33c 100%) !important;
+  border: 1px solid rgba(255, 203, 158, .35) !important;
+  box-shadow: 0 7px 20px rgba(229, 85, 32, .24), inset 0 1px rgba(255,255,255,.18) !important;
+}
+#adminPanel .sidebar .nav-item.active i { color: #fff !important; }
+#adminPanel .sidebar .nav-item:focus-visible {
+  outline: 2px solid #ff9a62 !important;
+  outline-offset: 2px !important;
+}
+#adminPanel .sidebar .nav-badge { background: #e55520 !important; color: #fff !important; }
+
+/* Header, search and page titles. */
+#adminPanel .topbar {
+  color: #fff7f0 !important;
+  background: rgba(24, 18, 14, .94) !important;
+  border-bottom: 1px solid rgba(255, 174, 128, .13) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .16) !important;
+}
+#adminPanel .topbar-title { color: #fff4eb !important; }
+#adminPanel .hamburger-btn { color: #e8cbb8 !important; }
+#adminPanel .hamburger-btn:hover {
+  color: #fff !important;
+  background: rgba(255, 107, 43, .14) !important;
+}
+#adminPanel .topbar-search input,
+#adminPanel .search-bar input {
+  color: #fff7f0 !important;
+  background: rgba(15, 11, 9, .82) !important;
+  border-color: rgba(255, 174, 128, .18) !important;
+}
+#adminPanel .topbar-search input::placeholder,
+#adminPanel .search-bar input::placeholder { color: #9c8372 !important; }
+#adminPanel .topbar-search input:focus,
+#adminPanel .search-bar input:focus {
+  border-color: rgba(255, 139, 82, .82) !important;
+  box-shadow: 0 0 0 3px rgba(255, 107, 43, .14) !important;
+}
+#adminPanel .topbar-search i,
+#adminPanel .search-bar i { color: #c18a68 !important; }
+#adminPanel .page-header-text h2 { color: #fff7f0 !important; }
+#adminPanel .page-header-text p { color: #b49b89 !important; }
+
+/* KPI cards and shared panels, including the expiry page. */
+#adminPanel .page:not(#page-expiring) .stat-card,
+#adminPanel #page-expiring .stat-card {
+  color: #fff7f0 !important;
+  background: linear-gradient(145deg, rgba(48, 31, 21, .97), rgba(28, 20, 15, .99)) !important;
+  border-color: rgba(255, 174, 128, .16) !important;
+}
+#adminPanel .page:not(#page-expiring) .stat-card:hover,
+#adminPanel #page-expiring .stat-card:hover,
+#adminPanel .page:not(#page-expiring) .card:hover {
+  border-color: rgba(255, 174, 128, .3) !important;
+}
+#adminPanel .page:not(#page-expiring) .stat-card-icon.accent,
+#adminPanel #page-expiring .stat-card-icon.accent,
+#adminPanel .page:not(#page-expiring) .card-header-icon.accent,
+#adminPanel #page-expiring .card-header-icon.accent,
+#adminPanel .page:not(#page-expiring) .card-header-icon.info {
+  color: #ffad7d !important;
+  background: rgba(255, 107, 43, .16) !important;
+}
+#adminPanel .page:not(#page-expiring) .stat-value,
+#adminPanel #page-expiring .stat-value { color: #fff7f0 !important; }
+#adminPanel .page:not(#page-expiring) .stat-label,
+#adminPanel #page-expiring .stat-label { color: #c4ad9d !important; }
+
+#adminPanel .page:not(#page-expiring) .card,
+#adminPanel #page-expiring .card {
+  color: #f8eee6 !important;
+  background: linear-gradient(155deg, rgba(39, 27, 20, .99), rgba(25, 18, 14, .99)) !important;
+  border-color: rgba(255, 174, 128, .15) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .2) !important;
+}
+#adminPanel .page:not(#page-expiring) .card-header,
+#adminPanel #page-expiring .card-header {
+  background: rgba(58, 36, 24, .62) !important;
+  border-bottom-color: rgba(255, 174, 128, .12) !important;
+}
+#adminPanel .page:not(#page-expiring) .card-header h3,
+#adminPanel #page-expiring .card-header h3 { color: #fff2e8 !important; }
+#adminPanel .page:not(#page-expiring) .card-body { color: #d5c1b2 !important; }
+
+/* Tables and row interaction. */
+#adminPanel .page:not(#page-expiring) .table-container,
+#adminPanel #page-expiring .table-container {
+  background: rgba(15, 11, 9, .38) !important;
+  border-color: rgba(255, 174, 128, .13) !important;
+  scrollbar-color: rgba(255, 139, 82, .4) transparent !important;
+}
+#adminPanel .page:not(#page-expiring) thead th,
+#adminPanel #page-expiring thead th {
+  color: #d1b6a2 !important;
+  background: rgba(58, 37, 25, .9) !important;
+  border-bottom-color: rgba(255, 174, 128, .14) !important;
+}
+#adminPanel .page:not(#page-expiring) tbody td,
+#adminPanel #page-expiring tbody td {
+  color: #d6c4b7 !important;
+  border-bottom-color: rgba(255, 210, 184, .08) !important;
+}
+#adminPanel .page:not(#page-expiring) tbody tr:nth-child(even) td,
+#adminPanel #page-expiring tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, .018) !important;
+}
+#adminPanel .page:not(#page-expiring) tbody tr:hover td,
+#adminPanel #page-expiring tbody tr:hover td {
+  color: #fff7f0 !important;
+  background: rgba(255, 107, 43, .09) !important;
+}
+#adminPanel .page:not(#page-expiring) .td-email,
+#adminPanel #page-expiring .td-email { color: #fff0e5 !important; }
+#adminPanel .page:not(#page-expiring) .td-mono,
+#adminPanel #page-expiring .td-mono { color: #b99c88 !important; }
+
+/* Form fields and controls. */
+#adminPanel .page:not(#page-expiring) .form-group label { color: #d1b6a2 !important; }
+#adminPanel .page:not(#page-expiring) .form-group input,
+#adminPanel .page:not(#page-expiring) .form-group select,
+#adminPanel .page:not(#page-expiring) .form-group textarea {
+  color: #fff7f0 !important;
+  background: rgba(15, 11, 9, .82) !important;
+  border-color: rgba(255, 174, 128, .18) !important;
+}
+#adminPanel .page:not(#page-expiring) .form-group input::placeholder,
+#adminPanel .page:not(#page-expiring) .form-group textarea::placeholder { color: #9c8372 !important; }
+#adminPanel .page:not(#page-expiring) .form-group input:focus,
+#adminPanel .page:not(#page-expiring) .form-group select:focus,
+#adminPanel .page:not(#page-expiring) .form-group textarea:focus,
+#adminPanel .page:not(#page-expiring) .search-bar input:focus,
+#adminPanel #page-expiring .search-bar input:focus {
+  border-color: rgba(255, 139, 82, .82) !important;
+  box-shadow: 0 0 0 3px rgba(255, 107, 43, .14) !important;
+}
+#adminPanel .page:not(#page-expiring) .form-hint,
+#adminPanel .page:not(#page-expiring) .settings-label,
+#adminPanel .page:not(#page-expiring) .day-progress { color: #ad927e !important; }
+#adminPanel .page:not(#page-expiring) .divider { background: rgba(255, 174, 128, .13) !important; }
+
+/* Primary actions and information states use the logo palette. */
+#adminPanel .page:not(#page-expiring) .btn-accent,
+#adminPanel #page-expiring .btn-accent,
+#adminPanel .btn-accent,
+#loginScreen .btn-primary {
+  color: #fff !important;
+  background: linear-gradient(135deg, #e55520 0%, #ff6b2b 62%, #f09b3d 100%) !important;
+  border: 1px solid rgba(255, 194, 135, .32) !important;
+  box-shadow: 0 5px 15px rgba(229, 85, 32, .2) !important;
+}
+#adminPanel .page:not(#page-expiring) .btn-accent:hover,
+#adminPanel #page-expiring .btn-accent:hover,
+#adminPanel .btn-accent:hover,
+#loginScreen .btn-primary:hover {
+  background: linear-gradient(135deg, #cf481b 0%, #f26025 62%, #e88c31 100%) !important;
+}
+#adminPanel .page:not(#page-expiring) .btn-ghost,
+#adminPanel #page-expiring .btn-ghost,
+#adminPanel .btn-ghost {
+  color: #ead5c6 !important;
+  background: rgba(67, 43, 29, .58) !important;
+  border-color: rgba(255, 174, 128, .18) !important;
+}
+#adminPanel .page:not(#page-expiring) .btn-ghost:hover,
+#adminPanel #page-expiring .btn-ghost:hover {
+  color: #fff7f0 !important;
+  background: rgba(255, 107, 43, .13) !important;
+  border-color: rgba(255, 174, 128, .3) !important;
+}
+#adminPanel .page:not(#page-expiring) .btn-info,
+#adminPanel #page-expiring .btn-info,
+#adminPanel .btn-info,
+#adminPanel .badge-contacted,
+#adminPanel .alert-info {
+  color: #ffb184 !important;
+  background: rgba(255, 107, 43, .12) !important;
+  border-color: rgba(255, 139, 82, .23) !important;
+}
+#adminPanel .page:not(#page-expiring) .badge-contacted,
+#adminPanel #page-expiring .badge-contacted { color: #ffb184 !important; }
+#adminPanel .page:not(#page-expiring) .code-display,
+#adminPanel .page:not(#page-expiring) .link-text,
+#adminPanel #page-expiring .code-display,
+#adminPanel #page-expiring .link-text { color: #ffad7d !important; }
+#adminPanel .page:not(#page-expiring) .progress-fill,
+#adminPanel #page-expiring .progress-fill {
+  background: linear-gradient(90deg, #e55520 0%, #ff6b2b 58%, #f5c842 100%) !important;
+}
+#adminPanel .page:not(#page-expiring) button:focus-visible,
+#adminPanel .page:not(#page-expiring) input:focus-visible,
+#adminPanel .page:not(#page-expiring) select:focus-visible,
+#adminPanel .page:not(#page-expiring) textarea:focus-visible,
+#adminPanel #page-expiring button:focus-visible,
+#adminPanel #page-expiring input:focus-visible,
+#adminPanel #page-expiring select:focus-visible,
+#adminPanel #page-expiring textarea:focus-visible {
+  outline: 2px solid rgba(255, 154, 98, .9) !important;
+  outline-offset: 2px !important;
+}
+
+/* Modal and notices. */
+#adminPanel .modal-overlay { background: rgba(9, 6, 4, .78) !important; }
+#adminPanel .modal-box {
+  color: #fff2e8 !important;
+  background: linear-gradient(145deg, #2b1e16, #19120e) !important;
+  border-color: rgba(255, 174, 128, .18) !important;
+}
+#adminPanel .modal-title { color: #fff7f0 !important; }
+#adminPanel .modal-sub { color: #c4ad9d !important; }
+#adminPanel .alert-info {
+  color: #ffb184 !important;
+  background: rgba(255, 107, 43, .12) !important;
+  border-color: rgba(255, 139, 82, .23) !important;
+}
+
+/* Light mode remains warm-neutral with orange brand accents. */
+body.light-mode {
+  --bg: #f7f3ef;
+  --bg-surface: #fffaf6;
+  --bg-card: #ffffff;
+  --bg-elevated: #fff2e8;
+  --border: #eadfd6;
+  --border-hover: #e5cbbb;
+  --border-accent: rgba(229, 85, 32, .24);
+  --text-primary: #2b211b;
+  --text-secondary: #715e52;
+  --text-muted: #9a897e;
+  --accent: #e55520;
+  --accent-glow: rgba(255, 107, 43, .10);
+  --accent-hover: #c8491b;
+  --info: #c8491b;
+  --info-bg: #fff0e6;
+  background: #f7f3ef !important;
+  color: #2b211b !important;
+  color-scheme: light;
+}
+body.light-mode #loginScreen {
+  background:
+    radial-gradient(circle at 82% 12%, rgba(255, 107, 43, .15), transparent 34%),
+    radial-gradient(circle at 10% 88%, rgba(245, 200, 66, .12), transparent 31%),
+    #f7f3ef !important;
+}
+body.light-mode #loginScreen .login-wrap {
+  color: #2b211b !important;
+  background: linear-gradient(145deg, #fffaf6, #fff1e6) !important;
+  border-color: #ead6c8 !important;
+}
+body.light-mode #loginScreen .login-wrap h2 { color: #2b211b !important; }
+body.light-mode #loginScreen .login-wrap p,
+body.light-mode #loginScreen .field label { color: #715e52 !important; }
+body.light-mode #loginScreen .field input {
+  color: #2b211b !important;
+  background: #fff !important;
+  border-color: #eadfd6 !important;
+}
+body.light-mode #adminPanel {
+  --bg: #f7f3ef;
+  --bg-surface: #fffaf6;
+  --bg-card: #fff;
+  --bg-elevated: #fff2e8;
+  --border: #eadfd6;
+  --border-hover: #e5cbbb;
+  --border-accent: rgba(229, 85, 32, .24);
+  --text-primary: #2b211b;
+  --text-secondary: #715e52;
+  --text-muted: #9a897e;
+  --accent: #e55520;
+  --accent-glow: rgba(255, 107, 43, .10);
+  --accent-hover: #c8491b;
+  --info: #c8491b;
+  --info-bg: #fff0e6;
+  background: #f7f3ef !important;
+  color: #2b211b !important;
+  color-scheme: light;
+}
+body.light-mode #adminPanel .sidebar {
+  background: linear-gradient(180deg, #342116, #211711 62%, #19120e) !important;
+  border-color: rgba(229, 85, 32, .22) !important;
+}
+body.light-mode #adminPanel .sidebar .nav-item { color: #e9d5c7 !important; }
+body.light-mode #adminPanel .sidebar .nav-item i { color: #c79d82 !important; }
+body.light-mode #adminPanel .sidebar .nav-item.active {
+  color: #fff !important;
+  background: linear-gradient(135deg, #e55520, #ff6b2b 62%, #f0a33c) !important;
+}
+body.light-mode #adminPanel .topbar {
+  color: #2b211b !important;
+  background: rgba(255, 250, 246, .96) !important;
+  border-bottom-color: #eadfd6 !important;
+}
+body.light-mode #adminPanel .topbar-title,
+body.light-mode #adminPanel .page-header-text h2 { color: #2b211b !important; }
+body.light-mode #adminPanel .page-header-text p { color: #806c5f !important; }
+body.light-mode #adminPanel .hamburger-btn { color: #715e52 !important; }
+body.light-mode #adminPanel .page:not(#page-expiring) .stat-card,
+body.light-mode #adminPanel #page-expiring .stat-card,
+body.light-mode #adminPanel .page:not(#page-expiring) .card,
+body.light-mode #adminPanel #page-expiring .card {
+  color: #3a2b22 !important;
+  background: linear-gradient(145deg, #fffdfa, #fff5ed) !important;
+  border-color: #eadfd6 !important;
+  box-shadow: 0 8px 24px rgba(83, 47, 25, .06) !important;
+}
+body.light-mode #adminPanel .page:not(#page-expiring) .card-header,
+body.light-mode #adminPanel #page-expiring .card-header {
+  background: #fff4eb !important;
+  border-bottom-color: #f0e2d7 !important;
+}
+body.light-mode #adminPanel .page:not(#page-expiring) .card-header h3,
+body.light-mode #adminPanel #page-expiring .card-header h3,
+body.light-mode #adminPanel .page:not(#page-expiring) .stat-value,
+body.light-mode #adminPanel #page-expiring .stat-value { color: #35251c !important; }
+body.light-mode #adminPanel .page:not(#page-expiring) .stat-label,
+body.light-mode #adminPanel #page-expiring .stat-label,
+body.light-mode #adminPanel .page:not(#page-expiring) .card-body { color: #806c5f !important; }
+body.light-mode #adminPanel .page:not(#page-expiring) .table-container,
+body.light-mode #adminPanel #page-expiring .table-container { background: #fffaf6 !important; }
+body.light-mode #adminPanel .page:not(#page-expiring) thead th,
+body.light-mode #adminPanel #page-expiring thead th {
+  color: #806c5f !important;
+  background: #fff1e6 !important;
+  border-bottom-color: #f0e2d7 !important;
+}
+body.light-mode #adminPanel .page:not(#page-expiring) tbody td,
+body.light-mode #adminPanel #page-expiring tbody td {
+  color: #59463a !important;
+  border-bottom-color: #f1e7df !important;
+}
+body.light-mode #adminPanel .page:not(#page-expiring) tbody tr:hover td,
+body.light-mode #adminPanel #page-expiring tbody tr:hover td {
+  color: #35251c !important;
+  background: #fff1e6 !important;
+}
+body.light-mode #adminPanel .topbar-search input,
+body.light-mode #adminPanel .search-bar input,
+body.light-mode #adminPanel .page:not(#page-expiring) .form-group input,
+body.light-mode #adminPanel .page:not(#page-expiring) .form-group select,
+body.light-mode #adminPanel .page:not(#page-expiring) .form-group textarea {
+  color: #35251c !important;
+  background: #fff !important;
+  border-color: #eadfd6 !important;
+}
+body.light-mode #adminPanel .topbar-search input:focus,
+body.light-mode #adminPanel .search-bar input:focus,
+body.light-mode #adminPanel .page:not(#page-expiring) .form-group input:focus,
+body.light-mode #adminPanel .page:not(#page-expiring) .form-group select:focus,
+body.light-mode #adminPanel .page:not(#page-expiring) .form-group textarea:focus {
+  border-color: #e55520 !important;
+  box-shadow: 0 0 0 3px rgba(255, 107, 43, .12) !important;
+}
+body.light-mode #adminPanel .page:not(#page-expiring) .btn-ghost,
+body.light-mode #adminPanel #page-expiring .btn-ghost {
+  color: #755b4b !important;
+  background: #fffaf6 !important;
+  border-color: #eadfd6 !important;
+}
+body.light-mode #adminPanel .page:not(#page-expiring) .btn-info,
+body.light-mode #adminPanel #page-expiring .btn-info,
+body.light-mode #adminPanel .badge-contacted,
+body.light-mode #adminPanel .alert-info {
+  color: #b7471c !important;
+  background: #fff0e6 !important;
+  border-color: #f2d2bf !important;
+}
+body.light-mode #adminPanel .modal-box {
+  color: #35251c !important;
+  background: #fffaf6 !important;
+  border-color: #eadfd6 !important;
+}
+body.light-mode #adminPanel .modal-title { color: #35251c !important; }
+body.light-mode #adminPanel .modal-sub { color: #806c5f !important; }
