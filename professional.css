@@ -575,7 +575,6 @@ body.light-mode #searchBarDesktop input,
 body.light-mode .search-bar input { color: #28231f !important; }
 
 /* Navigation: quiet surfaces, clear active state, no competing neon accents */
-.mu ja-sidebar { background: #191919 !important; }
 .muja-sidebar {
   color: #eee5db !important;
   background: #191919 !important;
