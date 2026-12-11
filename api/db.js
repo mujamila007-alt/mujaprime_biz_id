@@ -14,8 +14,11 @@ let neonPool;
 let imageSchemaReady;
 
 function getNeonPool() {
-  if (!process.env.DATABASE_URL) return null;
-  if (!neonPool) neonPool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
+  // Production keeps using the existing DATABASE_URL. Preview deployments can
+  // use the Vercel Neon integration variables without exposing production secrets.
+  const connectionString = process.env.DATABASE_URL || process.env.DATABASE_POSTGRES_URL || process.env.DATABASE_POSTGRES_PRISMA_URL;
+  if (!connectionString) return null;
+  if (!neonPool) neonPool = new Pool({ connectionString, max: 3 });
   return neonPool;
 }
 
@@ -89,6 +92,118 @@ async function loadImages(collection, ids, excluded = []) {
   const map = new Map();
   for (const row of rows) { if (excluded.includes(row.field_name)) continue; if (!map.has(row.document_id)) map.set(row.document_id, {}); map.get(row.document_id)[row.field_name] = row.value; }
   return map;
+}
+
+function parseNeonDocumentData(value) {
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value); } catch (_) { return {}; }
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
+function catalogFieldValue(data, field) {
+  return String(field || '').split('.').reduce((value, key) => value == null ? undefined : value[key], data);
+}
+
+function catalogValuesEqual(a, b) {
+  if (a === b) return true;
+  if (a == null || b == null) return a === b;
+  if (typeof a === 'object' || typeof b === 'object') {
+    try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return false; }
+  }
+  return false;
+}
+
+function catalogSortValue(value) {
+  if (value && typeof value === 'object' && value.__mujaType === 'timestamp') {
+    const time = Date.parse(value.iso);
+    return Number.isNaN(time) ? 0 : time;
+  }
+  return value;
+}
+
+function compareCatalogValues(a, b) {
+  const left = catalogSortValue(a);
+  const right = catalogSortValue(b);
+  if (left == null) return right == null ? 0 : -1;
+  if (right == null) return 1;
+  if (typeof left === 'number' && typeof right === 'number') return left - right;
+  return String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: 'base' });
+}
+
+// Read-only catalog fallback. It deliberately handles only public product
+// collections; all writes and all member/order data continue through Firestore.
+async function runNeonCatalogRead(payload, isAdmin) {
+  const action = String(payload.action || '');
+  const collection = String(payload.collection || '');
+  validateCollection(collection);
+
+  if (!['products', 'collection_items'].includes(collection) || !['getDoc', 'query'].includes(action)) {
+    throw Object.assign(new Error('Permintaan bukan pembacaan katalog.'), { status: 400 });
+  }
+  if (!isAdmin && !publicReadAllowed(action, collection, payload)) {
+    throw Object.assign(new Error('Data katalog ini memerlukan login admin.'), { status: 403 });
+  }
+
+  const pool = getNeonPool();
+  if (!pool) throw Object.assign(new Error('Koneksi Neon untuk katalog belum dikonfigurasi.'), { status: 503 });
+
+  const excluded = Array.isArray(payload.excludeFields) ? payload.excludeFields.map(String) : [];
+
+  if (action === 'getDoc') {
+    validateId(payload.id);
+    const { rows } = await pool.query(
+      'SELECT document_id, data FROM muja_documents WHERE collection_name=$1 AND document_id=$2 LIMIT 1',
+      [collection, String(payload.id)]
+    );
+    if (!rows.length) return { doc: { id: String(payload.id), exists: false } };
+
+    const id = String(rows[0].document_id);
+    const data = parseNeonDocumentData(rows[0].data);
+    for (const field of excluded) delete data[field];
+    const images = await loadImages(collection, [id], excluded);
+    return { doc: { id, data: { ...data, ...(images.get(id) || {}) }, version: null, exists: true } };
+  }
+
+  const { rows } = await pool.query(
+    'SELECT document_id, data FROM muja_documents WHERE collection_name=$1',
+    [collection]
+  );
+  let docs = rows.map(row => ({
+    id: String(row.document_id),
+    data: parseNeonDocumentData(row.data)
+  }));
+
+  for (const filter of (Array.isArray(payload.filters) ? payload.filters : [])) {
+    if (filter?.op !== '==' || !filter.field) continue;
+    docs = docs.filter(doc => catalogValuesEqual(catalogFieldValue(doc.data, filter.field), filter.value));
+  }
+
+  if (payload.orderBy?.field && !IMAGE_FIELDS.has(payload.orderBy.field)) {
+    const direction = payload.orderBy.direction === 'desc' ? -1 : 1;
+    docs.sort((a, b) => direction * compareCatalogValues(
+      catalogFieldValue(a.data, payload.orderBy.field),
+      catalogFieldValue(b.data, payload.orderBy.field)
+    ));
+  }
+
+  const max = isAdmin ? 5000 : 500;
+  const limit = Math.min(Math.max(Number(payload.limit) || max, 1), max);
+  docs = docs.slice(0, limit);
+
+  const images = await loadImages(collection, docs.map(doc => doc.id), excluded);
+  return {
+    docs: docs.map(doc => {
+      const data = { ...doc.data };
+      for (const field of excluded) delete data[field];
+      return {
+        id: doc.id,
+        data: { ...data, ...(images.get(doc.id) || {}) },
+        version: null,
+        exists: true
+      };
+    })
+  };
 }
 
 async function hydrateDocs(collection, snapshots, excluded = []) {
@@ -176,7 +291,16 @@ async function batchWrite(db, ops, isAdmin) {
 export default async function handler(req,res) {
   if (req.method !== 'POST') return res.status(405).json({error:'Method not allowed'});
   try {
-    const db=getFirestore(), payload=jsonBody(req), action=String(payload.action||''), isAdmin=!!readAdminSession(req);
+    const payload=jsonBody(req), action=String(payload.action||''), isAdmin=!!readAdminSession(req);
+    // Switch only public catalog reads to Neon on the staged branch. Writes,
+    // member records, orders, points, and every other collection stay unchanged.
+    if (process.env.CATALOG_SOURCE === 'neon' &&
+        ['products', 'collection_items'].includes(String(payload.collection || '')) &&
+        ['getDoc', 'query'].includes(action)) {
+      const result = await runNeonCatalogRead(payload, isAdmin);
+      return res.status(200).json(result);
+    }
+    const db=getFirestore();
     if (action === 'getDoc') { validateCollection(payload.collection); validateId(payload.id); if (!isAdmin && !publicReadAllowed(action,payload.collection,payload)) return res.status(403).json({error:'Data ini memerlukan login admin.'}); const snap=await db.collection(payload.collection).doc(payload.id).get(); if (!snap.exists) return res.status(200).json({doc:{id:payload.id,exists:false}}); return res.status(200).json({doc:(await hydrateDocs(payload.collection,[snap]))[0]}); }
     if (action === 'query') return res.status(200).json({docs:await runQuery(db,payload,isAdmin)});
     if (action === 'multiQuery') { if (!isAdmin) return res.status(403).json({error:'Multi query memerlukan login admin.'}); const queries=Array.isArray(payload.queries)?payload.queries.slice(0,12):[]; const results=await Promise.all(queries.map(q=>runQuery(db,q,true))); return res.status(200).json({results:results.map(docs=>({docs}))}); }
