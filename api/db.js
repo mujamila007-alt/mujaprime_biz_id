@@ -183,5 +183,9 @@ export default async function handler(req,res) {
     if (['add','set','update','delete'].includes(action)) return res.status(200).json({ok:true,...await singleWrite(db,{type:action,collection:payload.collection,id:payload.id,data:payload.data,merge:payload.merge,expectedVersion:payload.expectedVersion},isAdmin)});
     if (action === 'batch') { const ops=Array.isArray(payload.ops)?payload.ops:[]; if (!ops.length||ops.length>500) return res.status(400).json({error:'Batch kosong atau terlalu besar.'}); return res.status(200).json({ok:true,results:await batchWrite(db,ops,isAdmin)}); }
     return res.status(400).json({error:'Action database tidak dikenal.'});
-  } catch(e) { console.error(e); return res.status(e.status||500).json({error:e.message||'Database error.',code:e.code||undefined}); }
+  } catch(e) {
+    // Penolakan akses 4xx adalah respons keamanan yang diharapkan, bukan error server.
+    if (!e.status || e.status >= 500) console.error(e);
+    return res.status(e.status||500).json({error:e.message||'Database error.',code:e.code||undefined});
+  }
 }
