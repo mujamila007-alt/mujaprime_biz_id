@@ -50,10 +50,20 @@ export default async function handler(req, res) {
       'orders', 'access_tokens', 'user_poins', 'poin_redeems',
       'deleted_accounts', 'manual_members', 'capcut_members', 'settings'
     ];
+    const { rows: freshnessRows } = await db.query(
+      'SELECT collection_name, MAX(updated_at) AS last_updated_at, COUNT(*)::int AS count FROM muja_documents WHERE collection_name = ANY($1::text[]) GROUP BY collection_name',
+      [diagnosticCollections]
+    );
+    const snapshotFreshness = Object.fromEntries(diagnosticCollections.map(name => [name, null]));
     const { rows: countRows } = await db.query(
       'SELECT collection_name, COUNT(*)::int AS count FROM muja_documents WHERE collection_name = ANY($1::text[]) GROUP BY collection_name',
       [diagnosticCollections]
     );
+    for (const row of freshnessRows) {
+      if (Object.prototype.hasOwnProperty.call(snapshotFreshness, row.collection_name)) {
+        snapshotFreshness[row.collection_name] = row.last_updated_at ? new Date(row.last_updated_at).toISOString() : null;
+      }
+    }
     const collectionCounts = Object.fromEntries(diagnosticCollections.map(name => [name, 0]));
     for (const row of countRows) {
       if (Object.prototype.hasOwnProperty.call(collectionCounts, row.collection_name)) {
@@ -149,6 +159,7 @@ export default async function handler(req, res) {
       counts,
       criticalCollectionCounts,
       documentTableColumns: documentColumns,
+      snapshotFreshness,
       activeProducts,
       orphanedCollectionItems,
       imageTableAvailable,
