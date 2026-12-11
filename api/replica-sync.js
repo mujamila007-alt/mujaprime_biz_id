@@ -1,4 +1,5 @@
 import admin from 'firebase-admin';
+import crypto from 'node:crypto';
 import { readAdminSession } from './_auth.js';
 import { ensureReplicaSchema, getNeonPool } from './_replica.js';
 
@@ -55,7 +56,14 @@ export default async function handler(req,res) {
       try {
         await client.query('BEGIN');
         for(const doc of snapshot.docs) {
-          const data=stripImages(encode(doc.data()));
+          const rawData=encode(doc.data());
+          const data=stripImages(rawData);
+          for(const [field,value] of Object.entries(rawData)) {
+            if(IMAGE_FIELDS.has(field)&&typeof value==='string') {
+              if(value) await client.query('INSERT INTO muja_images(collection_name,document_id,field_name,value,updated_at) VALUES($1,$2,$3,$4,NOW()) ON CONFLICT(collection_name,document_id,field_name) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()',[collection,doc.id,field,value]);
+              else await client.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2 AND field_name=$3',[collection,doc.id,field]);
+            }
+          }
           const version=Math.max(1,doc.updateTime?doc.updateTime.toMillis():Date.now());
           await client.query(
             'INSERT INTO muja_document_replica(collection_name,document_id,data,version,generation,deleted_at,synced_at) VALUES($1,$2,$3::jsonb,$4,$5,NULL,NOW()) ON CONFLICT(collection_name,document_id) DO UPDATE SET data=EXCLUDED.data,version=EXCLUDED.version,generation=EXCLUDED.generation,deleted_at=NULL,synced_at=NOW() WHERE muja_document_replica.generation<>EXCLUDED.generation OR EXCLUDED.version>=muja_document_replica.version',
