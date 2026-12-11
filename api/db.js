@@ -1,6 +1,7 @@
 import admin from 'firebase-admin';
 import { Pool } from '@neondatabase/serverless';
 import { readAdminSession } from './_auth.js';
+import { getReplicaState, shouldReadFromReplica, queryReplica, getReplicaDocument, buildReplicaDocument, mirrorReplicaDocument, markReplicaStale } from './_replica.js';
 
 const COLLECTIONS = new Set(['access_tokens','ai_chat_logs','app_installs','app_stats','collection_items','deleted_accounts','email_logs','leaderboard','manual_members','capcut_members','orders','poin_products','poin_redeems','products','registered_emails','registrations','sections','settings','user_poins']);
 const PUBLIC_READ_ALL = new Set(['products','collection_items','settings','sections','leaderboard','poin_products']);
@@ -129,10 +130,27 @@ if (op.collection === 'access_tokens') {
 async function runQuery(db, payload, isAdmin) {
   validateCollection(payload.collection);
   if (!isAdmin && !publicReadAllowed('query',payload.collection,payload)) throw Object.assign(new Error('Query ini memerlukan login admin.'), {status:403});
+  const max = isAdmin ? 5000 : 500;
+  const state = await getReplicaState().catch(() => null);
+  if (shouldReadFromReplica(state)) {
+    try {
+      const rows = await queryReplica(payload.collection, payload, max);
+      const excluded = payload.excludeFields || [];
+      const images = await loadImages(payload.collection, rows.map(row => row.id), excluded);
+      return rows.map(row => {
+        const data = { ...(row.data || {}), ...(images.get(row.id) || {}) };
+        for (const field of excluded) delete data[field];
+        return { id: row.id, data, version: row.version, exists: true };
+      });
+    } catch (error) {
+      await markReplicaStale(error);
+      console.error('[replica] query fallback to Firestore:', error.message);
+    }
+  }
   let query = db.collection(payload.collection);
   for (const f of (payload.filters || [])) if (f?.op === '==' && f.field && !IMAGE_FIELDS.has(f.field)) query = query.where(f.field,'==',decode(f.value));
   if (payload.orderBy?.field && !IMAGE_FIELDS.has(payload.orderBy.field)) query = query.orderBy(payload.orderBy.field,payload.orderBy.direction === 'desc' ? 'desc':'asc');
-  const max = isAdmin ? 5000 : 500; query = query.limit(Math.min(Math.max(Number(payload.limit)||max,1),max));
+  query = query.limit(Math.min(Math.max(Number(payload.limit)||max,1),max));
   return hydrateDocs(payload.collection,(await query.get()).docs,payload.excludeFields || []);
 }
 
@@ -147,10 +165,18 @@ async function authorizeWrite(db, op, isAdmin, current) {
 async function singleWrite(db, op, isAdmin) {
   validateCollection(op.collection); validateId(op.id); const ref = db.collection(op.collection).doc(op.id); const current = await ref.get();
   await authorizeWrite(db,op,isAdmin,current); const {document,images} = splitImages(op.data || {});
-  if (op.type === 'delete') { await ref.delete(); const pool = await ensureImageSchema(); if (pool) await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2',[op.collection,op.id]); return {id:op.id,deleted:true}; }
+  if (op.type === 'delete') {
+    await ref.delete();
+    const pool = await ensureImageSchema(); if (pool) await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2',[op.collection,op.id]);
+    await mirrorReplicaDocument({collection:op.collection,id:op.id,data:{},version:Date.now(),deleted:true});
+    return {id:op.id,deleted:true};
+  }
+  const replicaData = buildReplicaDocument(current.exists ? current.data() : {}, op);
   const decoded = decodeWrite(document);
   if (op.type === 'update') await ref.update(decoded); else await ref.set(decoded,{merge:op.type === 'set' && !!op.merge});
-  await saveImages(op.collection,op.id,images); return {id:op.id};
+  await saveImages(op.collection,op.id,images);
+  await mirrorReplicaDocument({collection:op.collection,id:op.id,data:replicaData,version:Date.now()});
+  return {id:op.id};
 }
 
 async function batchWrite(db, ops, isAdmin) {
@@ -167,8 +193,14 @@ async function batchWrite(db, ops, isAdmin) {
     return items.map(({op,images}) => ({collection:op.collection,id:op.id,deleted:op.type==='delete',images}));
   });
   for (const item of prepared) {
-    if (item.deleted) { const pool=await ensureImageSchema(); if (pool) await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2',[item.collection,item.id]); }
-    else await saveImages(item.collection,item.id,item.images);
+    if (item.deleted) {
+      const pool=await ensureImageSchema(); if (pool) await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2',[item.collection,item.id]);
+      await mirrorReplicaDocument({collection:item.collection,id:item.id,data:{},version:Date.now(),deleted:true});
+    } else {
+      await saveImages(item.collection,item.id,item.images);
+      const replicaData = buildReplicaDocument(item.current.exists ? item.current.data() : {}, item.op);
+      await mirrorReplicaDocument({collection:item.collection,id:item.id,data:replicaData,version:Date.now()});
+    }
   }
   return prepared.map(x => ({id:x.id,deleted:x.deleted||undefined}));
 }
@@ -177,7 +209,27 @@ export default async function handler(req,res) {
   if (req.method !== 'POST') return res.status(405).json({error:'Method not allowed'});
   try {
     const db=getFirestore(), payload=jsonBody(req), action=String(payload.action||''), isAdmin=!!readAdminSession(req);
-    if (action === 'getDoc') { validateCollection(payload.collection); validateId(payload.id); if (!isAdmin && !publicReadAllowed(action,payload.collection,payload)) return res.status(403).json({error:'Data ini memerlukan login admin.'}); const snap=await db.collection(payload.collection).doc(payload.id).get(); if (!snap.exists) return res.status(200).json({doc:{id:payload.id,exists:false}}); return res.status(200).json({doc:(await hydrateDocs(payload.collection,[snap]))[0]}); }
+    if (action === 'getDoc') {
+      validateCollection(payload.collection); validateId(payload.id);
+      if (!isAdmin && !publicReadAllowed(action,payload.collection,payload)) return res.status(403).json({error:'Data ini memerlukan login admin.'});
+      const state = await getReplicaState().catch(() => null);
+      if (shouldReadFromReplica(state)) {
+        try {
+          const row = await getReplicaDocument(payload.collection,payload.id);
+          if (row) {
+            if (row.deleted_at) return res.status(200).json({doc:{id:payload.id,exists:false}});
+            const images = await loadImages(payload.collection,[payload.id]);
+            return res.status(200).json({doc:{id:payload.id,data:{...(row.data||{}),...(images.get(payload.id)||{})},version:Number(row.version)||null,exists:true}});
+          }
+        } catch (error) {
+          await markReplicaStale(error);
+          console.error('[replica] getDoc fallback to Firestore:', error.message);
+        }
+      }
+      const snap=await db.collection(payload.collection).doc(payload.id).get();
+      if (!snap.exists) return res.status(200).json({doc:{id:payload.id,exists:false}});
+      return res.status(200).json({doc:(await hydrateDocs(payload.collection,[snap]))[0]};
+    }
     if (action === 'query') return res.status(200).json({docs:await runQuery(db,payload,isAdmin)});
     if (action === 'multiQuery') { if (!isAdmin) return res.status(403).json({error:'Multi query memerlukan login admin.'}); const queries=Array.isArray(payload.queries)?payload.queries.slice(0,12):[]; const results=await Promise.all(queries.map(q=>runQuery(db,q,true))); return res.status(200).json({results:results.map(docs=>({docs}))}); }
     if (['add','set','update','delete'].includes(action)) return res.status(200).json({ok:true,...await singleWrite(db,{type:action,collection:payload.collection,id:payload.id,data:payload.data,merge:payload.merge,expectedVersion:payload.expectedVersion},isAdmin)});
