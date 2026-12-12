@@ -53,7 +53,7 @@
       popup.setAttribute('role','dialog');
       popup.setAttribute('aria-label','Chat AI Muja Prime');
       popup.setAttribute('aria-hidden','true');
-      popup.innerHTML='<div class="ai-chat-header"><h3>AI Muja Prime</h3><button type="button" class="ai-chat-close" onclick="toggleChat()" aria-label="Tutup chat">✕</button></div><div class="ai-chat-body" id="aiBody"><div class="ai-msg bot">Halo! Saya AI Muja Prime. Ada yang bisa dibantu?</div></div><div class="ai-typing" id="aiTyping">AI mengetik...</div><div class="ai-input-wrap"><input class="ai-input" id="aiInput" aria-label="Pesan untuk AI Muja Prime" placeholder="Tanya sesuatu..." onkeydown="if(event.key===\'Enter\')sendChat()"><button type="button" class="ai-send" onclick="sendChat()" aria-label="Kirim pesan"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l-15 2-15 2z"/></svg></button></div>';
+      popup.innerHTML='<div class="ai-chat-header"><h3>AI Muja Prime</h3><button type="button" class="ai-chat-close" onclick="toggleChat()" aria-label="Tutup chat">✕</button></div><div class="ai-chat-body" id="aiBody"><div class="ai-msg bot">Halo! Saya AI Muja Prime. Ada yang bisa dibantu?</div></div><div class="ai-typing" id="aiTyping">AI mengetik...</div><div class="ai-input-wrap"><input class="ai-input" id="aiInput" aria-label="Pesan untuk AI Muja Prime" placeholder="Tanya sesuatu..." onkeydown="if(event.key===\'Enter\')sendChat()"><button type="button" class="ai-send" onclick="sendChat()" aria-label="Kirim pesan"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button></div>';
       document.body.appendChild(popup);
     }else{
       popup.setAttribute('role','dialog');
