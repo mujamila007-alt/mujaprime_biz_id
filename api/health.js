@@ -1,4 +1,5 @@
 import { getFirebaseBackendInfo, getFirestore } from './_firebase.js';
+import { Pool } from '@neondatabase/serverless';
 
 export default async function handler(req,res) {
   try {
@@ -6,9 +7,9 @@ export default async function handler(req,res) {
     const db = getFirestore();
     await db.collection('settings').limit(1).get();
 
-    // Preview-only, non-sensitive data-presence check for the temporary backup.
-    // Never return document contents or run this diagnostic in production.
+    // Preview-only diagnostics: aggregate counts only, never return document data.
     let dataPresence;
+    let neonSource;
     if (backend.backend === 'temporary' && process.env.VERCEL_ENV === 'preview') {
       const names = ['registered_emails','registrations','orders','user_poins','access_tokens','manual_members','capcut_members','settings','products','collection_items','poin_products'];
       const checks = await Promise.all(names.map(async name => {
@@ -16,6 +17,25 @@ export default async function handler(req,res) {
         return [name, !snapshot.empty];
       }));
       dataPresence = Object.fromEntries(checks);
+
+      if (process.env.DATABASE_URL) {
+        const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+        try {
+          const { rows } = await pool.query('SELECT collection_name, COUNT(*)::int AS total FROM muja_documents GROUP BY collection_name');
+          const counts = Object.fromEntries(rows.map(row => [String(row.collection_name), Number(row.total)]));
+          neonSource = {
+            connected:true,
+            totalDocuments:Object.values(counts).reduce((sum,n) => sum+n,0),
+            collections:Object.fromEntries(names.map(name => [name, counts[name] || 0]))
+          };
+        } catch (_) {
+          neonSource = { connected:false, reason:'Neon source table could not be queried.' };
+        } finally {
+          await pool.end();
+        }
+      } else {
+        neonSource = { connected:false, reason:'DATABASE_URL is not available in this preview.' };
+      }
     }
 
     return res.status(200).json({
@@ -24,7 +44,8 @@ export default async function handler(req,res) {
       backend:backend.backend,
       projectId:backend.projectId,
       imageStorage:process.env.DATABASE_URL?'neon':'not_configured',
-      ...(dataPresence ? {dataPresence} : {})
+      ...(dataPresence ? {dataPresence} : {}),
+      ...(neonSource ? {neonSource} : {})
     });
   } catch(error) {
     return res.status(503).json({ok:false,database:'firestore',message:error.message});
