@@ -1,4 +1,5 @@
 import admin from 'firebase-admin';
+import { getFirestore } from './_firebase.js';
 import { Pool } from '@neondatabase/serverless';
 import { readAdminSession } from './_auth.js';
 
@@ -30,18 +31,6 @@ async function ensureImageSchema() {
   return pool;
 }
 
-function firebaseCredential() {
-  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) return admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON));
-  if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
-    return admin.credential.cert({ projectId: process.env.FIREBASE_PROJECT_ID, clientEmail: process.env.FIREBASE_CLIENT_EMAIL, privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n') });
-  }
-  throw new Error('Firebase Admin belum dikonfigurasi. Tambahkan FIREBASE_SERVICE_ACCOUNT_JSON atau FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY di Vercel.');
-}
-
-function getFirestore() {
-  if (!admin.apps.length) admin.initializeApp({ credential: firebaseCredential(), projectId: process.env.FIREBASE_PROJECT_ID });
-  return admin.firestore();
-}
 
 function jsonBody(req) { return !req.body ? {} : (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body); }
 function validateCollection(name) { if (!COLLECTIONS.has(name)) throw Object.assign(new Error('Collection tidak diizinkan: ' + name), { status: 400 }); }
