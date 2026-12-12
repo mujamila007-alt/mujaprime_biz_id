@@ -1284,7 +1284,8 @@ function setAvatar(photo, name){
         btn.disabled=true; btn.textContent='Mendaftarkan...';
         try{
             var se=await db.collection('registrations').where('email','==',email.toLowerCase()).limit(1).get();
-            var sw=await db.collection('registrations').where('whatsapp','==',wa).limit(1).get();
+            // Nomor WhatsApp baru diperiksa jika email belum ditemukan, agar tidak membuang satu query.
+            var sw=se.empty ? await db.collection('registrations').where('whatsapp','==',wa).limit(1).get() : {empty:true,docs:[]};
             var docId=null;
             if(!se.empty||!sw.empty){
                 docId=!se.empty?se.docs[0].id:sw.docs[0].id;

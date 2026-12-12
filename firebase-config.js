@@ -181,7 +181,8 @@
             const err = new Error((data && (data.error || data.message)) || ('Database error HTTP ' + response.status));
             err.status = response.status;
             err.code = data && data.code;
-            if (isSafeRead && attempt < attempts && [429, 502, 503, 504].includes(response.status)) {
+            const quotaExceeded = data && data.code === 'RESOURCE_EXHAUSTED';
+            if (isSafeRead && attempt < attempts && !quotaExceeded && [429, 502, 503, 504].includes(response.status)) {
               await new Promise(r => setTimeout(r, 200 * attempt));
               continue;
             }

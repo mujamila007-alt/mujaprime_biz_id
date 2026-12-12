@@ -1624,7 +1624,8 @@ window.submitRegistration = async function(event) {
     // ✅ Cek apakah email/WA sudah terdaftar
     try {
         var snapEmail = await db.collection('registrations').where('email', '==', email.toLowerCase()).limit(1).get();
-        var snapWa = await db.collection('registrations').where('whatsapp', '==', whatsapp).limit(1).get();
+        // Hindari query WhatsApp kedua jika email sudah cocok.
+        var snapWa = snapEmail.empty ? await db.collection('registrations').where('whatsapp', '==', whatsapp).limit(1).get() : { empty:true, docs:[] };
         
         if (!snapEmail.empty || !snapWa.empty) {
             var existingData = !snapEmail.empty ? snapEmail.docs[0].data() : snapWa.docs[0].data();
