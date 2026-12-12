@@ -7,10 +7,15 @@ function parseServiceAccount(raw, label) {
   } catch (_) {
     throw new Error(label + ' harus berisi JSON service account Firebase yang valid.');
   }
-  if (!account || !account.project_id || !account.client_email || !account.private_key) {
+  const normalized = {
+    projectId: account?.project_id || account?.projectId,
+    clientEmail: account?.client_email || account?.clientEmail,
+    privateKey: account?.private_key || account?.privateKey
+  };
+  if (!normalized.projectId || !normalized.clientEmail || !normalized.privateKey) {
     throw new Error(label + ' tidak lengkap. Pastikan project_id, client_email, dan private_key tersedia.');
   }
-  return account;
+  return normalized;
 }
 
 function selectedFirebaseConfig() {
@@ -23,7 +28,7 @@ function selectedFirebaseConfig() {
       throw new Error('Firebase sementara belum siap. Lengkapi FIREBASE_TEMP_PROJECT_ID dan FIREBASE_TEMP_SERVICE_ACCOUNT_JSON di Vercel.');
     }
     const serviceAccount = parseServiceAccount(raw, 'FIREBASE_TEMP_SERVICE_ACCOUNT_JSON');
-    if (serviceAccount.project_id !== projectId) {
+    if (serviceAccount.projectId !== projectId) {
       throw new Error('Project ID pada service account sementara tidak cocok dengan FIREBASE_TEMP_PROJECT_ID.');
     }
     return { backend, projectId, serviceAccount };
@@ -38,14 +43,14 @@ function selectedFirebaseConfig() {
     serviceAccount = parseServiceAccount(process.env.FIREBASE_SERVICE_ACCOUNT_JSON, 'FIREBASE_SERVICE_ACCOUNT_JSON');
   } else if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
     serviceAccount = {
-      project_id: process.env.FIREBASE_PROJECT_ID,
-      client_email: process.env.FIREBASE_CLIENT_EMAIL,
-      private_key: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
+      projectId: process.env.FIREBASE_PROJECT_ID,
+      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+      privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
     };
   }
 
-  const projectId = String(process.env.FIREBASE_PROJECT_ID || serviceAccount?.project_id || '').trim();
-  if (serviceAccount && projectId && serviceAccount.project_id !== projectId) {
+  const projectId = String(process.env.FIREBASE_PROJECT_ID || serviceAccount?.projectId || '').trim();
+  if (serviceAccount && projectId && serviceAccount.projectId !== projectId) {
     throw new Error('Project ID pada service account utama tidak cocok dengan FIREBASE_PROJECT_ID.');
   }
 
@@ -64,7 +69,7 @@ export function getFirestore() {
 
   if (!app) {
     const options = config.serviceAccount
-      ? { credential: admin.credential.cert(config.serviceAccount), projectId: config.projectId || config.serviceAccount.project_id }
+      ? { credential: admin.credential.cert(config.serviceAccount), projectId: config.projectId || config.serviceAccount.projectId }
       : { credential: admin.credential.applicationDefault(), ...(config.projectId ? { projectId: config.projectId } : {}) };
     app = admin.initializeApp(options, appName);
   }
