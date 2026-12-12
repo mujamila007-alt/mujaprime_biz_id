@@ -11,7 +11,7 @@ export default async function handler(req,res) {
     let dataPresence;
     let neonSource;
     if (backend.backend === 'temporary' && process.env.VERCEL_ENV === 'preview') {
-      const names = ['registered_emails','registrations','orders','user_poins','access_tokens','manual_members','capcut_members','settings','products','collection_items','poin_products'];
+      const names = ['access_tokens','ai_chat_logs','app_installs','app_stats','collection_items','deleted_accounts','email_logs','leaderboard','manual_members','capcut_members','orders','poin_products','poin_redeems','products','registered_emails','registrations','sections','settings','user_poins'];
       const checks = await Promise.all(names.map(async name => {
         const snapshot = await db.collection(name).limit(1).get();
         return [name, !snapshot.empty];
