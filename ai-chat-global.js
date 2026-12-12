@@ -7,7 +7,7 @@
   function loadConfig(){
     if (window.AI_WEB_CONFIG) return;
     var s=document.createElement('script');
-    s.src='/ai-web-config.js?v=20260603-theme-persist-v4';
+    s.src='/ai-web-config.js?v=20261212-member-guide-v1';
     s.async=false;
     document.head.appendChild(s);
   }
@@ -84,7 +84,27 @@
   function $(id){return document.getElementById(id)}
   function addMsg(text,type){var body=$('aiBody'); if(!body) return; var div=document.createElement('div'); div.className='ai-msg '+type; div.textContent=text; body.appendChild(div); body.scrollTop=body.scrollHeight;}
   function detectKeywords(text){var lower=(text||'').toLowerCase(), result={youtube:false,admin:false}; TRIGGER_KEYWORDS.youtube.some(function(k){return lower.indexOf(k)>-1 ? (result.youtube=true) : false}); TRIGGER_KEYWORDS.admin.some(function(k){return lower.indexOf(k)>-1 ? (result.admin=true) : false}); return result;}
-  function addButtons(keywords){var body=$('aiBody'); if(!body) return; var btnDiv=document.createElement('div'); btnDiv.className='ai-msg bot-buttons'; if(keywords.youtube){var yt=document.createElement('a'); yt.className='ai-quick-btn yt'; yt.href='https://www.youtube.com/@Mujahiid007'; yt.target='_blank'; yt.textContent='YouTube'; btnDiv.appendChild(yt);} if(keywords.admin){var wa=document.createElement('a'); wa.className='ai-quick-btn wa'; wa.href='https://wa.me/6285380176170'; wa.target='_blank'; wa.textContent='Admin WA'; btnDiv.appendChild(wa);} body.appendChild(btnDiv); body.scrollTop=body.scrollHeight;}
+  function addButtons(keywords){
+    var body=$('aiBody');
+    if(!body) return;
+    var btnDiv=document.createElement('div');
+    btnDiv.className='ai-msg bot-buttons';
+    if(keywords.youtube){
+      var yt=document.createElement('a');
+      yt.className='ai-quick-btn yt'; yt.href='https://www.youtube.com/@Mujahiid007';
+      yt.target='_blank'; yt.rel='noopener noreferrer'; yt.textContent='YouTube'; btnDiv.appendChild(yt);
+    }
+    if(keywords.admin){
+      var admin1=document.createElement('a');
+      admin1.className='ai-quick-btn wa'; admin1.href='https://wa.me/6285380176170';
+      admin1.target='_blank'; admin1.rel='noopener noreferrer'; admin1.textContent='Admin 1'; btnDiv.appendChild(admin1);
+      var admin2=document.createElement('a');
+      admin2.className='ai-quick-btn wa'; admin2.href='https://wa.me/6282369038053';
+      admin2.target='_blank'; admin2.rel='noopener noreferrer'; admin2.textContent='Admin 2'; btnDiv.appendChild(admin2);
+    }
+    if(!btnDiv.childNodes.length) return;
+    body.appendChild(btnDiv); body.scrollTop=body.scrollHeight;
+  }
 
 
   // ========== SIMPAN RIWAYAT CHAT AI KE FIRESTORE ==========
