@@ -249,7 +249,7 @@ async function authorizeWrite(db, op, isAdmin, current) {
 }
 
 async function singleWrite(db, op, isAdmin) {
-  validateCollection(op.collection); validateId(op.id); const ref = db.collection(op.collection).doc(op.id); const current = await ref.get();
+  validateCollection(op.collection); validateId(op.id); const ref = db.collection(op.collection).doc(op.id); const current = op.type === 'add' ? { exists:false, data:() => undefined, updateTime:null } : await ref.get();
   await authorizeWrite(db,op,isAdmin,current); const {document,images} = splitImages(op.data || {});
   if (op.type === 'delete') { await ref.delete(); const pool = await ensureImageSchema(); if (pool) await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2',[op.collection,op.id]); return {id:op.id,deleted:true}; }
   const decoded = decodeWrite(document);
@@ -279,8 +279,12 @@ async function batchWrite(db, ops, isAdmin) {
 
 export default async function handler(req,res) {
   if (req.method !== 'POST') return res.status(405).json({error:'Method not allowed'});
+  let requestAction = 'unknown';
+  let requestCollection = 'unknown';
   try {
     const payload=jsonBody(req), action=String(payload.action||''), isAdmin=!!readAdminSession(req);
+    requestAction = action;
+    requestCollection = String(payload.collection || (action === 'batch' ? 'batch' : 'unknown'));
     // Switch only public catalog reads to Neon on the staged branch. Writes,
     // member records, orders, points, and every other collection stay unchanged.
     if (process.env.CATALOG_SOURCE === 'neon' &&
@@ -308,6 +312,15 @@ export default async function handler(req,res) {
     if (action === 'batch') { const ops=Array.isArray(payload.ops)?payload.ops:[]; if (!ops.length||ops.length>500) return res.status(400).json({error:'Batch kosong atau terlalu besar.'}); return res.status(200).json({ok:true,results:await batchWrite(db,ops,isAdmin)}); }
     return res.status(400).json({error:'Action database tidak dikenal.'});
   } catch(e) {
+    const quotaExceeded = Number(e.code) === 8 || e.code === 'RESOURCE_EXHAUSTED' || /RESOURCE_EXHAUSTED|Quota exceeded/i.test(String(e.message || ''));
+    if (quotaExceeded) {
+      console.error('[db] Firestore quota exceeded', { action:requestAction, collection:requestCollection, code:e.code });
+      res.setHeader('Retry-After','60');
+      return res.status(429).json({
+        error:'Kuota Firestore sedang tercapai. Pendaftaran dan pembacaan data belum dapat diproses sampai kuota pulih atau penagihan Firebase diaktifkan.',
+        code:'RESOURCE_EXHAUSTED'
+      });
+    }
     // Penolakan akses 4xx adalah respons keamanan yang diharapkan, bukan error server.
     if (!e.status || e.status >= 500) console.error(e);
     return res.status(e.status||500).json({error:e.message||'Database error.',code:e.code||undefined});
