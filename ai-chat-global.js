@@ -7,7 +7,7 @@
   function loadConfig(){
     if (window.AI_WEB_CONFIG) return;
     var s=document.createElement('script');
-    s.src='/ai-web-config.js?v=20261212-member-guide-v1';
+    s.src='/ai-web-config.js?v=20261212-member-guide-v2';
     s.async=false;
     document.head.appendChild(s);
   }
