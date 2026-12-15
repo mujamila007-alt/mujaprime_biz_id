@@ -55,11 +55,19 @@ function safeErrorCode(error) {
 }
 
 export function isQuotaExceeded(error) {
-  return !!error && (
-    Number(error.code) === 8 ||
-    error.code === 'RESOURCE_EXHAUSTED' ||
-    /RESOURCE_EXHAUSTED|Quota exceeded/i.test(String(error.message || ''))
-  );
+  if (!error) return false;
+  const code = String(error.code ?? '').trim().toUpperCase().replace(/-/g, '_');
+  const message = String(error.message || '');
+  return Number(error.code) === 8 ||
+    code === 'RESOURCE_EXHAUSTED' ||
+    /\\bRESOURCE[_ -]EXHAUSTED\\b|\\bQUOTA\\s+EXCEEDED\\b/i.test(message);
+}
+
+// These errors are rejected before Firestore commits the write. Keeping the
+// replica ready is safe; ambiguous server errors must force a repair instead.
+export function isSafeToRestoreReplicaAfterWriteFailure(error) {
+  return isQuotaExceeded(error) ||
+    [400, 403, 404, 409].includes(Number(error?.status));
 }
 
 async function readState(queryable = getPool()) {
@@ -359,7 +367,7 @@ export async function switchToTemporaryOnQuota() {
   const result = await getPool().query(
     "UPDATE muja_firebase_failover_state SET active_backend='temporary', last_failover_at=NOW(), " +
     "last_error='primary_resource_exhausted', updated_at=NOW() " +
-    'WHERE id=1 AND temporary_ready=TRUE AND sync_in_progress=FALSE RETURNING active_backend'
+    "WHERE id=1 AND active_backend='primary' AND temporary_ready=TRUE AND sync_in_progress=FALSE RETURNING active_backend"
   );
   return result.rowCount > 0;
 }
