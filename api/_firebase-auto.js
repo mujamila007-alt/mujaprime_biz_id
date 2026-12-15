@@ -259,6 +259,114 @@ async function assertManagedMode() {
   }
 }
 
+export async function backupTemporaryReplica() {
+  await assertManagedMode();
+  const release = await acquireAutoWriteLock();
+  let manifestRef = null;
+  try {
+    const state = await readState();
+    if (state.active_backend !== 'primary') {
+      throw new Error('Backup Temporary hanya boleh dilakukan ketika Primary masih aktif.');
+    }
+    if (state.sync_in_progress === true) {
+      throw new Error('Sinkronisasi Firebase sedang berlangsung.');
+    }
+
+    const primaryInfo = getFirebaseBackendInfo('primary');
+    const temporaryInfo = getFirebaseBackendInfo('temporary');
+    if (!primaryInfo.projectId || !temporaryInfo.projectId || primaryInfo.projectId === temporaryInfo.projectId) {
+      throw new Error('Project ID Primary dan Temporary harus tersedia dan berbeda.');
+    }
+
+    const temporary = getFirestoreForBackend('temporary');
+    const listed = await temporary.listCollections();
+    const collectionNames = [...new Set([
+      ...COLLECTIONS,
+      ...listed.map(collection => collection.id).filter(name =>
+        name !== '__muja_replica_backups' && !name.startsWith('__muja_backup_')
+      )
+    ])];
+
+    const snapshots = new Map();
+    let totalDocuments = 0;
+    for (const collection of collectionNames) {
+      const snapshot = await temporary.collection(collection).get();
+      snapshots.set(collection, snapshot);
+      totalDocuments += snapshot.size;
+      if (totalDocuments > MAX_SYNC_DOCUMENTS) {
+        throw new Error('TEMP_BACKUP_LIMIT: jumlah dokumen Temporary melewati batas aman pencadangan (' + MAX_SYNC_DOCUMENTS + ').');
+      }
+    }
+
+    const backupId = new Date().toISOString().replace(/\\D/g, '') + Math.random().toString(36).slice(2, 8);
+    manifestRef = temporary.collection('__muja_replica_backups').doc(backupId);
+    await manifestRef.create({
+      backupId,
+      status:'in_progress',
+      sourceProjectId:temporaryInfo.projectId,
+      createdAt:admin.firestore.FieldValue.serverTimestamp(),
+      collectionNames
+    });
+
+    const counts = {};
+    for (const collection of collectionNames) {
+      const sourceSnapshot = snapshots.get(collection);
+      const backupCollectionName = '__muja_backup_' + backupId + '_' + collection;
+      const backupCollection = temporary.collection(backupCollectionName);
+      const existing = await backupCollection.limit(1).get();
+      if (!existing.empty) throw new Error('TEMP_BACKUP_COLLISION: lokasi cadangan sudah berisi data.');
+
+      for (let start=0; start<sourceSnapshot.docs.length; start+=400) {
+        const batch = temporary.batch();
+        for (const doc of sourceSnapshot.docs.slice(start,start+400)) {
+          batch.set(backupCollection.doc(doc.id), cloneForTargetFirestore(doc.data(), temporary));
+        }
+        await batch.commit();
+      }
+
+      const verifiedSnapshot = await backupCollection.get();
+      if (verifiedSnapshot.size !== sourceSnapshot.size) {
+        throw new Error('TEMP_BACKUP_VERIFY_FAILED: jumlah dokumen cadangan berbeda pada koleksi ' + collection + '.');
+      }
+      const verified = new Map(verifiedSnapshot.docs.map(doc => [doc.id, doc.data()]));
+      for (const sourceDoc of sourceSnapshot.docs) {
+        if (!verified.has(sourceDoc.id) ||
+            JSON.stringify(normalizeForCompare(sourceDoc.data())) !== JSON.stringify(normalizeForCompare(verified.get(sourceDoc.id)))) {
+          throw new Error('TEMP_BACKUP_VERIFY_FAILED: isi cadangan berbeda pada koleksi ' + collection + '.');
+        }
+      }
+      counts[collection] = sourceSnapshot.size;
+    }
+
+    await manifestRef.update({
+      status:'complete',
+      totalDocuments,
+      collectionCounts:counts,
+      completedAt:admin.firestore.FieldValue.serverTimestamp()
+    });
+    return {
+      ok:true,
+      status:'temporary_backup_verified',
+      backupId,
+      sourceProjectId:temporaryInfo.projectId,
+      totalDocuments,
+      collectionCounts:counts,
+      collections:collectionNames
+    };
+  } catch (error) {
+    if (manifestRef) {
+      await manifestRef.set({
+        status:'failed',
+        lastError:safeErrorCode(error),
+        failedAt:admin.firestore.FieldValue.serverTimestamp()
+      }, { merge:true }).catch(() => {});
+    }
+    throw error;
+  } finally {
+    await release();
+  }
+}
+
 export async function bootstrapTemporaryReplica() {
   await assertManagedMode();
   const release = await acquireAutoWriteLock();
