@@ -215,8 +215,8 @@ function hasFilter(filters, fields) { return (filters || []).some(f => fields.in
 function memberOwnsFilter(filters, memberSession) {
   if (!memberSession) return false;
   return (filters || []).some(f => f?.op === '==' && (
-    (f.field === 'email' && String(f.value || '').trim().toLowerCase() === memberSession.email) ||
-    (f.field === 'whatsapp' && String(f.value || '').replace(/\D/g,'') === String(memberSession.whatsapp || '').replace(/\D/g,''))
+    (['email','customerEmail','userEmail'].includes(f.field) && String(f.value || '').trim().toLowerCase() === memberSession.email) ||
+    (['whatsapp','customerWa','userWa'].includes(f.field) && String(f.value || '').replace(/\D/g,'') === String(memberSession.whatsapp || '').replace(/\D/g,''))
   ));
 }
 function publicReadAllowed(action, collection, payload, memberSession = null) {
