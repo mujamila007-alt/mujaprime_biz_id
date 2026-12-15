@@ -30,9 +30,6 @@ export async function ensureMemberAuthSchema() {
         'session_version INTEGER NOT NULL DEFAULT 1, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ' +
         'password_set_at TIMESTAMPTZ)');
       await db.query('CREATE INDEX IF NOT EXISTS muja_member_auth_whatsapp_idx ON muja_member_auth (whatsapp)');
-      await db.query('CREATE TABLE IF NOT EXISTS muja_member_setup_codes (' +
-        'email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL, ' +
-        'attempts INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), used_at TIMESTAMPTZ)');
     })().catch(error => { schemaPromise=null; throw error; });
   }
   await schemaPromise;
@@ -111,13 +108,6 @@ export function clearMemberSessionCookie() {
   const secure=process.env.VERCEL_ENV==='production'?'; Secure':'';
   return 'muja_member_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'+secure;
 }
-export function hashMemberSetupCode(email,code) {
-  return crypto.createHmac('sha256',secret()).update('member-setup:'+normalizeMemberEmail(email)+':'+String(code)).digest('hex');
-}
-export function verifyMemberSetupCode(email,code,hash) {
-  return safeEqual(hashMemberSetupCode(email,code),hash);
-}
-
 export async function getMemberFirestore() {
   const mode=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase();
   if(mode==='auto') { const state=await resolveAutoBackend(); return getFirestoreForBackend(state.activeBackend); }
