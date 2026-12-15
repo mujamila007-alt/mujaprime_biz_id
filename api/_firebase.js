@@ -21,7 +21,12 @@ function parseServiceAccount(raw, label) {
 // FIREBASE_BACKEND is the single selector for Firestore document data.
 // Neon remains a separate image-field store and is not a Firestore selector.
 function selectedFirebaseConfig(backendOverride) {
-  const backend = String(backendOverride || process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase();
+  const requestedBackend = String(backendOverride || process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase();
+  if (requestedBackend === 'manual') {
+    const primary = selectedFirebaseConfig('primary');
+    return { ...primary, backend:'manual' };
+  }
+  const backend = requestedBackend;
 
   if (backend === 'temporary') {
     const projectId = String(process.env.FIREBASE_TEMP_PROJECT_ID || '').trim();
@@ -36,8 +41,10 @@ function selectedFirebaseConfig(backendOverride) {
     return { backend, projectId, serviceAccount };
   }
 
+  if (backend === 'auto') return { backend, projectId:null, serviceAccount:null };
+
   if (backend !== 'primary') {
-    throw new Error('FIREBASE_BACKEND hanya boleh bernilai primary atau temporary.');
+    throw new Error('FIREBASE_BACKEND hanya boleh bernilai primary, temporary, atau auto.');
   }
 
   let serviceAccount = null;
@@ -69,6 +76,8 @@ export function getFirebaseBackendInfo(backendOverride) {
 // The named accessor is used only by the protected, read-only preflight audit.
 export function getFirestoreForBackend(backendOverride) {
   const config = selectedFirebaseConfig(backendOverride);
+  if (config.backend === 'auto') throw new Error('Gunakan resolveAutoBackend() untuk memilih backend pada mode auto.');
+  if (config.backend === 'manual') throw new Error('Gunakan resolveManualBackend() untuk memilih backend pada mode manual.');
   const appName = 'muja-prime-' + config.backend + '-' + (config.projectId || 'default');
   let app = admin.apps.find(item => item.name === appName);
 
@@ -83,5 +92,7 @@ export function getFirestoreForBackend(backendOverride) {
 }
 
 export function getFirestore() {
+  const mode = String(process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase();
+  if (mode === 'auto' || mode === 'manual') throw new Error('Mode ' + mode + ' harus memilih backend secara dinamis.');
   return getFirestoreForBackend();
 }

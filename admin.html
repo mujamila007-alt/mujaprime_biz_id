@@ -1237,6 +1237,21 @@ body { background-attachment: fixed !important; }
                 <p style="margin:0 0 10px;color:var(--text-muted);font-size:13px;">Pemeriksaan read-only membandingkan jumlah seluruh koleksi, ID dan isi katalog Firestore Primary vs Temporary. Neon diperiksa hanya untuk ketersediaan penyimpanan gambar. Tidak ada data yang ditulis, dihapus, atau dipindahkan.</p>
                 <pre id="firestoreAuditOutput" style="display:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;padding:12px;border-radius:10px;background:var(--surface);font-size:12px;line-height:1.5;"></pre>
             </div>
+            <div class="section-container" id="firebaseFailoverPanel" style="padding:16px;background:var(--surface-2);box-shadow:none;margin-top:12px;">
+                <div class="section-header" style="margin-bottom:8px;">
+                    <h2 style="font-size:16px;">🛟 Cadangan Database Firebase</h2>
+                    <span id="firebaseFailoverBadge" class="health-badge health-warn" aria-live="polite">MEMERIKSA</span>
+                </div>
+                <p style="margin:0 0 10px;color:var(--text-muted);font-size:13px;">Primary adalah database utama. Temporary dijaga tetap tersinkron setiap ada perubahan. Saat kembali ke Primary, sistem akan menyinkronkan dan memverifikasi data terlebih dahulu.</p>
+                <div id="firebaseFailoverDetails" style="padding:12px;border-radius:10px;background:var(--surface);font-size:13px;margin-bottom:12px;">Memeriksa status cadangan...</div>
+                <div class="quick-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="btn btn-secondary" id="firebaseFailoverRefresh" type="button" onclick="loadFirebaseFailoverStatus()">🔄 Periksa Status</button>
+                    <button class="btn btn-primary" id="firebaseRepairButton" type="button" onclick="repairFirebaseBackup()" disabled>Samakan Temporary</button>
+                    <button class="btn btn-primary" id="firebaseUseTempButton" type="button" onclick="changeFirebaseBackend('temporary')" disabled>Gunakan Cadangan</button>
+                    <button class="btn btn-secondary" id="firebaseUsePrimaryButton" type="button" onclick="changeFirebaseBackend('primary')" disabled>Kembali ke Utama</button>
+                </div>
+                <p id="firebaseFailoverMessage" role="status" style="margin:10px 0 0;color:var(--text-muted);font-size:12px;">Failover otomatis akan aktif setelah Temporary disalin dan diverifikasi.</p>
+            </div>
         </div>
 
 
@@ -2501,7 +2516,110 @@ let currentCollectionImageMethod = 'url';
         }
     }
 
+    async function firebaseReplicaRequest(method, payload) {
+        const response = await fetch('/api/firebase-replica', {
+            method: method,
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Accept':'application/json', ...(payload ? {'Content-Type':'application/json'} : {}) },
+            body: payload ? JSON.stringify(payload) : undefined
+        });
+        const data = await response.json().catch(function(){ return {}; });
+        if (!response.ok) throw new Error(data.error || ('Permintaan cadangan gagal (HTTP ' + response.status + ').'));
+        return data;
+    }
+
+    async function loadFirebaseFailoverStatus() {
+        const badge = document.getElementById('firebaseFailoverBadge');
+        const details = document.getElementById('firebaseFailoverDetails');
+        const message = document.getElementById('firebaseFailoverMessage');
+        ['firebaseRepairButton','firebaseUseTempButton','firebaseUsePrimaryButton'].forEach(function(id){ const el=document.getElementById(id); if(el)el.disabled=true; });
+        try {
+            const state = await firebaseReplicaRequest('GET');
+            const manualMode = state.mode === 'manual';
+            const autoMode = state.mode === 'auto';
+            const managedMode = manualMode || autoMode;
+            const ready = state.temporaryReady === true;
+            if (badge) {
+                badge.textContent = !managedMode ? 'MODE BELUM AKTIF' :
+                    (state.activeBackend === 'temporary' ? 'TEMPORARY SEDANG AKTIF' :
+                    (ready ? (autoMode ? 'FAILOVER OTOMATIS SIAP' : 'CADANGAN SIAP') : 'CADANGAN BELUM SIAP'));
+                badge.className = 'health-badge ' + (managedMode && ready ? 'health-ok' : 'health-warn');
+            }
+            if (details) {
+                details.innerHTML =
+                    '<strong>Database aktif:</strong> ' + escapeHtml(state.activeBackend === 'temporary' ? 'Firebase Temporary' : 'Firebase Primary') +
+                    '<br><strong>Status cadangan:</strong> ' + (ready ? 'Siap dan tersinkron' : 'Belum diverifikasi') +
+                    '<br><strong>Sinkronisasi:</strong> ' + (state.syncInProgress ? 'Sedang berjalan' : 'Tidak berjalan') +
+                    (state.lastError ? '<br><strong>Catatan:</strong> ' + escapeHtml(state.lastError) : '');
+            }
+            const repair = document.getElementById('firebaseRepairButton');
+            const useTemp = document.getElementById('firebaseUseTempButton');
+            const usePrimary = document.getElementById('firebaseUsePrimaryButton');
+            if (managedMode && state.activeBackend === 'primary' && repair) repair.disabled=false;
+            if (manualMode && ready && state.activeBackend === 'primary' && useTemp) useTemp.disabled=false;
+            if (manualMode && state.activeBackend === 'temporary' && usePrimary) usePrimary.disabled=false;
+            if (message) message.textContent = autoMode
+                ? (state.activeBackend === 'temporary'
+                    ? 'Failover otomatis sedang menggunakan Firebase Temporary. Sistem akan mencoba sinkronisasi kembali ke Primary secara berkala.'
+                    : (ready ? 'Failover otomatis aktif. Jika Primary mencapai kuota, sistem akan berpindah ke Temporary yang sudah tersinkron.' : 'Cadangan belum siap. Samakan Temporary dari Primary sebelum failover otomatis dapat digunakan.'))
+                : (manualMode
+                    ? (ready ? 'Cadangan tersinkron. Anda dapat berpindah database secara manual.' : 'Cadangan belum siap. Samakan Temporary dari Primary terlebih dahulu.')
+                    : 'Mode auto/manual belum diaktifkan. Website tetap menggunakan Firebase Primary.');
+            return state;
+        } catch (error) {
+            if (badge) { badge.textContent='STATUS TIDAK TERSEDIA'; badge.className='health-badge health-danger'; }
+            if (details) details.textContent=error.message || 'Status Firebase tidak dapat dibaca.';
+            if (message) message.textContent='Tidak ada perpindahan database yang dilakukan.';
+            return null;
+        }
+    }
+
+    async function repairFirebaseBackup() {
+        if (!confirm('Samakan seluruh data Firebase Temporary dengan Primary? Data lama Temporary akan diganti. Cadangan Temporary terpisah dibuat terlebih dahulu.')) return;
+        const button=document.getElementById('firebaseRepairButton');
+        if(button){button.disabled=true;button.textContent='Menyamakan...';}
+        try {
+            const result=await firebaseReplicaRequest('POST',{action:'repair',confirmReplace:true});
+            showToast('Firebase Temporary berhasil disamakan dan diverifikasi.','success');
+            const details=document.getElementById('firebaseFailoverDetails');
+            if(details)details.innerHTML='<strong>Cadangan siap.</strong> ' + Number(result.totalDocuments||0) + ' dokumen telah disalin dan diverifikasi.';
+        } catch(error) {
+            showToast(error.message || 'Gagal menyamakan Firebase Temporary.','error');
+        } finally {
+            if(button){button.textContent='Samakan Temporary';}
+            await loadFirebaseFailoverStatus();
+        }
+    }
+
+    async function changeFirebaseBackend(target) {
+        const isTemporary=target==='temporary';
+        const promptText=isTemporary
+            ? 'Pindahkan layanan ke Firebase Temporary? Perpindahan hanya berjalan jika cadangan sudah terverifikasi.'
+            : 'Sinkronkan seluruh perubahan dari Temporary ke Primary, verifikasi, lalu aktifkan Primary?';
+        if(!confirm(promptText))return;
+        const button=document.getElementById(isTemporary?'firebaseUseTempButton':'firebaseUsePrimaryButton');
+        if(button){button.disabled=true;button.textContent='Memproses...';}
+        try {
+            const result=await firebaseReplicaRequest('POST',{action:isTemporary?'switchToTemporary':'switchToPrimary'});
+            showToast(isTemporary?'Layanan sekarang menggunakan Firebase Temporary.':'Data tersinkron dan layanan kembali ke Firebase Primary.','success');
+            const details=document.getElementById('firebaseFailoverDetails');
+            if(details)details.innerHTML='<strong>Berhasil:</strong> ' + escapeHtml(result.status || 'perpindahan selesai') +
+                (result.totalDocuments != null ? '<br><strong>Dokumen diverifikasi:</strong> ' + Number(result.totalDocuments) : '');
+        } catch(error) {
+            showToast(error.message || 'Perpindahan database gagal.','error');
+        } finally {
+            if(button)button.textContent=isTemporary?'Gunakan Cadangan':'Kembali ke Utama';
+            await loadFirebaseFailoverStatus();
+        }
+    }
+
+    window.loadFirebaseFailoverStatus=loadFirebaseFailoverStatus;
+    window.repairFirebaseBackup=repairFirebaseBackup;
+    window.changeFirebaseBackend=changeFirebaseBackend;
+
     async function loadDashboard() {
+        loadFirebaseFailoverStatus();
         const health = [];
         try {
             // Satu request Vercel untuk seluruh ringkasan. Ini menghindari 6 cold-start/request terpisah.

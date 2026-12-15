@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getFirebaseBackendInfo } from '../api/_firebase.js';
+import { getFirebaseBackendInfo, getFirestore, getFirestoreForBackend } from '../api/_firebase.js';
 
 const ENV_KEYS = [
   'FIREBASE_BACKEND',
@@ -53,7 +53,15 @@ test('manual FIREBASE_BACKEND selector resolves primary and temporary without mi
     process.env.FIREBASE_TEMP_PROJECT_ID = 'wrong-project';
     assert.throws(() => getFirebaseBackendInfo('temporary'), /tidak cocok/);
 
-    assert.throws(() => getFirebaseBackendInfo('invalid'), /primary atau temporary/);
+    process.env.FIREBASE_BACKEND = 'auto';
+    assert.deepEqual(getFirebaseBackendInfo(), { backend:'auto', projectId:null });
+    assert.throws(() => getFirestore(), /Mode auto harus memilih backend secara dinamis/);
+    assert.throws(() => getFirestoreForBackend('auto'), /resolveAutoBackend/);
+    process.env.FIREBASE_BACKEND = 'manual';
+    assert.deepEqual(getFirebaseBackendInfo(), { backend:'manual', projectId:'shoppe-muja-prime' });
+    assert.throws(() => getFirestore(), /Mode manual harus memilih backend secara dinamis/);
+    assert.throws(() => getFirestoreForBackend('manual'), /resolveManualBackend/);
+    assert.throws(() => getFirebaseBackendInfo('invalid'), /primary, temporary, atau auto/);
   } finally {
     for (const [key, value] of previous) {
       if (value === undefined) delete process.env[key];
