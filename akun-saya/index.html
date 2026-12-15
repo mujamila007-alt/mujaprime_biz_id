@@ -918,7 +918,9 @@
                     <form onsubmit="doRegister(event)">
                         <div class="field"><label>Nama Lengkap *</label><input id="regName" type="text" placeholder="Nama lengkap Anda" required></div>
                         <div class="field"><label>WhatsApp *</label><input id="regWa" type="text" placeholder="08123456789" pattern="[0-9]+" required></div>
-                        <div class="field"><label>Email *</label><input id="regEmail" type="email" placeholder="email@contoh.com" required></div>
+                        <div class="field"><label>Email *</label><input id="regEmail" type="email" placeholder="email@contoh.com" autocomplete="email" required></div>
+                        <div class="field"><label>Password *</label><input id="regPassword" type="password" placeholder="Minimal 10 karakter" minlength="10" maxlength="128" autocomplete="new-password" required></div>
+                        <div class="field"><label>Konfirmasi Password *</label><input id="regPasswordConfirm" type="password" placeholder="Ulangi password" minlength="10" maxlength="128" autocomplete="new-password" required></div>
                         <div class="field">
                             <label>Foto Profil <span style="color:var(--text-600);">(opsional)</span></label>
                             <div class="photo-pick" onclick="document.getElementById('regPhoto').click()">
@@ -936,8 +938,18 @@
 
                 <!-- Login form -->
                 <div class="auth-form" id="formLogin">
-                    <div class="field"><label>Alamat Email *</label><input id="loginEmail" type="email" placeholder="email@contoh.com"></div>
+                    <div class="field"><label>Alamat Email *</label><input id="loginEmail" type="email" placeholder="email@contoh.com" autocomplete="email"></div>
+                    <div class="field"><label>Password *</label><input id="loginPassword" type="password" placeholder="Password akun" autocomplete="current-password"></div>
                     <button class="auth-btn" id="loginBtn" onclick="doLogin()">Masuk ke Akun</button>
+                    <div id="legacyAccountNotice" style="display:none;margin-top:14px;padding:13px;border:1px solid rgba(245,158,11,.28);border-radius:12px;background:rgba(245,158,11,.08);color:var(--text-200);font-size:12px;line-height:1.6;">Akun lama Anda belum memiliki password. Untuk melindunginya, minta kode aktivasi kepada admin melalui WhatsApp.</div>
+                    <div id="legacyPasswordSetup" style="display:none;margin-top:14px;padding:14px;border:1px solid var(--border-2);border-radius:14px;background:var(--bg-card2);">
+                        <div style="font-weight:700;margin-bottom:8px;">Amankan Akun Lama</div>
+                        <div class="field"><label>Kode Aktivasi dari Admin</label><input id="setupCode" type="text" inputmode="numeric" maxlength="8" placeholder="8 digit kode aktivasi" autocomplete="one-time-code"></div>
+                        <div class="field"><label>Password Baru</label><input id="setupPassword" type="password" minlength="10" maxlength="128" placeholder="Minimal 10 karakter" autocomplete="new-password"></div>
+                        <div class="field"><label>Ulangi Password Baru</label><input id="setupPasswordConfirm" type="password" minlength="10" maxlength="128" placeholder="Ulangi password baru" autocomplete="new-password"></div>
+                        <button class="auth-btn" id="setupPasswordBtn" type="button" onclick="activateLegacyPassword()">Aktifkan Password</button>
+                        <div style="font-size:11px;color:var(--text-500);margin-top:8px;">Kode hanya berlaku 20 menit dan hanya dapat digunakan satu kali.</div>
+                    </div>
                 </div>
 
                 <!-- Success -->
@@ -992,7 +1004,7 @@
         </div>
         <div class="field"><label>Nama Lengkap</label><input id="editName" type="text" placeholder="Nama Anda"></div>
         <div class="field"><label>WhatsApp</label><input id="editWa" type="text" placeholder="Nomor WhatsApp"></div>
-        <div class="field"><label>Email</label><input id="editEmailInput" type="email" placeholder="Email Anda"></div>
+        <div class="field"><label>Email (tidak dapat diubah di sini)</label><input id="editEmailInput" type="email" placeholder="Email Anda" readonly></div>
         <div class="modal-footer">
             <button class="btn btn-outline" onclick="closeEditModal()">Batal</button>
             <button class="btn btn-primary" onclick="saveEdit()">
@@ -1228,15 +1240,13 @@ function setAvatar(photo, name){
         var r=new FileReader();
         r.onload=async function(ev){
             var d=ev.target.result;
-            lss('muja_user_photo',d);
-            setAvatar(d,ls('muja_user_name',''));
-            var email=ls('muja_user_email','');
-            if(email){
-                try{
-                    var snap=await db.collection('registrations').where('email','==',email).limit(1).get();
-                    if(!snap.empty) await db.collection('registrations').doc(snap.docs[0].id).update({photo:d});
-                }catch(er){}
-            }
+            try{
+                var sessionResponse=await fetch('/api/member/session',{credentials:'same-origin',cache:'no-store'});
+                var sessionData=await sessionResponse.json();
+                if(!sessionResponse.ok||!sessionData.authenticated||!sessionData.user.registrationId)throw new Error('Sesi login tidak valid. Silakan login kembali.');
+                await db.collection('registrations').doc(sessionData.user.registrationId).update({photo:d});
+                lss('muja_user_photo',d);setAvatar(d,ls('muja_user_name',''));
+            }catch(er){alert(er.message||'Foto profil gagal disimpan.');}
         };
         r.readAsDataURL(file);
     };
@@ -1275,81 +1285,75 @@ function setAvatar(photo, name){
     // Register
     window.doRegister = async function(e){
         e.preventDefault();
-        var name=qs('regName').value.trim();
-        var wa=qs('regWa').value.trim();
-        var email=qs('regEmail').value.trim().toLowerCase();
-        if(!name||!wa||!email){ alert('Semua field wajib diisi!'); return; }
-        if(!/^[0-9]+$/.test(wa)||wa.length<10){ alert('WhatsApp tidak valid!'); return; }
-        var btn=qs('regBtn');
-        btn.disabled=true; btn.textContent='Mendaftarkan...';
+        var name=qs('regName').value.trim(),wa=qs('regWa').value.trim(),email=qs('regEmail').value.trim().toLowerCase();
+        var password=qs('regPassword').value,confirmPassword=qs('regPasswordConfirm').value;
+        if(!name||!wa||!email||!password||!confirmPassword){alert('Semua field wajib diisi!');return;}
+        if(!/^[0-9]+$/.test(wa)||wa.replace(/\D/g,'').length<10||wa.replace(/\D/g,'').length>15){alert('WhatsApp tidak valid!');return;}
+        if(password.length<10){alert('Password minimal 10 karakter!');return;}
+        if(password!==confirmPassword){alert('Konfirmasi password tidak sama!');return;}
+        var btn=qs('regBtn');btn.disabled=true;btn.textContent='Mendaftarkan...';
         try{
-            var se=await db.collection('registrations').where('email','==',email.toLowerCase()).limit(1).get();
-            // Nomor WhatsApp baru diperiksa jika email belum ditemukan, agar tidak membuang satu query.
-            var sw=se.empty ? await db.collection('registrations').where('whatsapp','==',wa).limit(1).get() : {empty:true,docs:[]};
-            var docId=null;
-            if(!se.empty||!sw.empty){
-                docId=!se.empty?se.docs[0].id:sw.docs[0].id;
-                var upd={name,email,whatsapp:wa,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
-                if(tempRegPhoto) upd.photo=tempRegPhoto;
-                await db.collection('registrations').doc(docId).update(upd);
-            } else {
-                var ud={name,whatsapp:wa,email,poin:0,registeredAt:firebase.firestore.FieldValue.serverTimestamp()};
-                if(tempRegPhoto) ud.photo=tempRegPhoto;
-                await db.collection('registrations').add(ud);
-            }
-            lss('muja_user_registered','true');
-            lss('muja_user_name',name);
-            lss('muja_user_email',email);
-            lss('muja_user_whatsapp',wa);
-            if(tempRegPhoto) lss('muja_user_photo',tempRegPhoto);
-            lss('muja_user_poin','0');
-            lss('muja_user_registered_date',new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}));
-            lsr('muja_deleted_by_admin');
-            lsr('muja_deleted_wa');
-lsr('muja_deleted_email');
-            showSuccess('Selamat '+name+'! Akun berhasil dibuat.');
-            setTimeout(function(){ window.location.reload(); },1600);
-        }catch(er){ alert('Gagal: '+er.message); }
-        finally{ btn.disabled=false; btn.textContent='Buat Akun Sekarang'; }
+            var response=await fetch('/api/member/register',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,whatsapp:wa,email,password,photo:tempRegPhoto||''})});
+            var data=await response.json().catch(function(){return {};});if(!response.ok)throw new Error(data.error||'Pendaftaran gagal.');
+            var ud=data.user||{};
+            lss('muja_user_registered','true');lss('muja_user_name',ud.name||name);lss('muja_user_email',ud.email||email);lss('muja_user_whatsapp',ud.whatsapp||wa);lss('muja_user_poin',String(ud.poin||0));
+            if(ud.photo)lss('muja_user_photo',ud.photo);
+            if(ud.registeredAt)lss('muja_user_registered_date',new Date(ud.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}));
+            ['muja_deleted_by_admin','muja_deleted_wa','muja_deleted_email'].forEach(lsr);
+            showSuccess('Selamat '+(ud.name||name)+'! Akun berhasil dibuat dan diamankan dengan password.');
+            setTimeout(function(){window.location.reload();},1400);
+        }catch(er){alert(er.message||'Pendaftaran gagal.');}
+        finally{btn.disabled=false;btn.textContent='Buat Akun Sekarang';}
     };
 
     // Login
     window.doLogin = async function(){
-        var email=qs('loginEmail').value.trim().toLowerCase();
-        if(!email||!email.includes('@')){ alert('Masukkan email yang valid!'); return; }
-        var btn=qs('loginBtn');
-        btn.disabled=true; btn.textContent='Memeriksa...';
+        var email=qs('loginEmail').value.trim().toLowerCase(),password=qs('loginPassword').value;
+        if(!email||!email.includes('@')){alert('Masukkan email yang valid!');return;}
+        var btn=qs('loginBtn');btn.disabled=true;btn.textContent='Memeriksa...';
         try{
-            // ✅ PERBAIKAN: jangan blokir login dari collection deleted_accounts lama.
-            // Data lama/flag hapus bisa tertinggal, jadi selalu izinkan login jika email ada di registrations.
-            lsr('muja_deleted_by_admin');
-            lsr('muja_deleted_wa');
-            lsr('muja_deleted_email');
-            lsr('muja_deleted_email_' + email);
-            var snap=await db.collection('registrations').where('email','==',email).limit(1).get();
-            if(snap.empty){ alert('Akun tidak ditemukan! Silakan daftar.'); switchTab('register'); btn.disabled=false; btn.textContent='Masuk ke Akun'; return; }
-            var ud=snap.docs[0].data();
-            lss('muja_user_registered','true');
-            lss('muja_user_name',ud.name||'');
-            lss('muja_user_email',ud.email||email);
-            lss('muja_user_whatsapp',ud.whatsapp||'');
-            if(ud.photo) lss('muja_user_photo',ud.photo);
-            lss('muja_user_poin',(ud.poin||0).toString());
-            lsr('muja_deleted_by_admin');
-lsr('muja_deleted_wa');
-lsr('muja_deleted_email');
-            showSuccess('Selamat datang kembali, '+(ud.name||'Pengguna')+'!');
-            setTimeout(function(){ window.location.reload(); },1600);
-        }catch(er){ alert('Gagal: '+er.message); }
-        finally{ btn.disabled=false; btn.textContent='Masuk ke Akun'; }
+            var response=await fetch('/api/member/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+            var data=await response.json().catch(function(){return {};});
+            if(!response.ok){
+                if(data.code==='PASSWORD_SETUP_REQUIRED'){
+                    qs('legacyAccountNotice').style.display='block';qs('legacyPasswordSetup').style.display='block';qs('setupCode').focus();
+                    throw new Error(data.error||'Akun lama memerlukan aktivasi password.');
+                }
+                throw new Error(data.error||'Login gagal.');
+            }
+            var ud=data.user||{};
+            lss('muja_user_registered','true');lss('muja_user_name',ud.name||'');lss('muja_user_email',ud.email||email);lss('muja_user_whatsapp',ud.whatsapp||'');lss('muja_user_poin',String(ud.poin||0));
+            if(ud.photo)lss('muja_user_photo',ud.photo);
+            if(ud.registeredAt)lss('muja_user_registered_date',new Date(ud.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}));
+            showSuccess('Selamat datang kembali, '+(ud.name||'Pengguna')+'!');setTimeout(function(){window.location.reload();},1200);
+        }catch(er){alert(er.message||'Login gagal.');}
+        finally{btn.disabled=false;btn.textContent='Masuk ke Akun';}
+    };
+
+    window.activateLegacyPassword = async function(){
+        var email=qs('loginEmail').value.trim().toLowerCase(),code=qs('setupCode').value.trim();
+        var password=qs('setupPassword').value,confirmPassword=qs('setupPasswordConfirm').value;
+        if(!email||!code||!password||!confirmPassword){alert('Email, kode aktivasi, dan password wajib diisi.');return;}
+        if(password.length<10){alert('Password minimal 10 karakter.');return;}
+        if(password!==confirmPassword){alert('Konfirmasi password tidak sama.');return;}
+        var btn=qs('setupPasswordBtn');btn.disabled=true;btn.textContent='Mengamankan akun...';
+        try{
+            var response=await fetch('/api/member/set-password',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,code,password,confirmPassword})});
+            var data=await response.json().catch(function(){return {};});if(!response.ok)throw new Error(data.error||'Aktivasi password gagal.');
+            var ud=data.user||{};
+            lss('muja_user_registered','true');lss('muja_user_name',ud.name||'');lss('muja_user_email',ud.email||email);lss('muja_user_whatsapp',ud.whatsapp||'');lss('muja_user_poin',String(ud.poin||0));
+            if(ud.photo)lss('muja_user_photo',ud.photo);
+            if(ud.registeredAt)lss('muja_user_registered_date',new Date(ud.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}));
+            showSuccess('Password berhasil dibuat. Akun lama Anda sekarang sudah diamankan.');setTimeout(function(){window.location.reload();},1200);
+        }catch(er){alert(er.message||'Aktivasi password gagal.');}
+        finally{btn.disabled=false;btn.textContent='Aktifkan Password';}
     };
 
     // Logout
-    window.doLogout = function(){
+    window.doLogout = async function(){
         if(!confirm('Keluar dari akun ini?')) return;
-        ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp',
-         'muja_user_registered_date','muja_user_photo','muja_user_poin','mujaCart','muja_active_package']
-            .forEach(function(k){ lsr(k); });
+        await fetch('/api/member/logout',{method:'POST',credentials:'same-origin'}).catch(function(){});
+        ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin','mujaCart','muja_active_package'].forEach(function(k){lsr(k);});
         window.location.href='/akun-saya/?out='+Date.now();
     };
 
@@ -1362,24 +1366,16 @@ lsr('muja_deleted_email');
     };
     window.closeEditModal = function(){ qs('editModal').classList.remove('open'); };
     window.saveEdit = async function(){
-        var name=qs('editName').value.trim();
-        var wa=qs('editWa').value.trim();
-        var email=qs('editEmailInput').value.trim().toLowerCase();
-        var oldEmail=ls('muja_user_email','').trim().toLowerCase();
-        var oldWa=ls('muja_user_whatsapp','').trim();
-        if(!name||!wa||!email){ alert('Semua field harus diisi!'); return; }
+        var name=qs('editName').value.trim(),wa=qs('editWa').value.trim();
+        if(!name||!wa){alert('Nama dan WhatsApp wajib diisi.');return;}
         try{
-            var found=null;
-            if(oldEmail){ var se=await db.collection('registrations').where('email','==',oldEmail).limit(1).get(); if(!se.empty) found=se.docs[0]; }
-            if(!found && oldWa){ var sw=await db.collection('registrations').where('whatsapp','==',oldWa).limit(1).get(); if(!sw.empty) found=sw.docs[0]; }
-            if(found){ await db.collection('registrations').doc(found.id).update({name:name, whatsapp:wa, email:email, updatedAt:firebase.firestore.FieldValue.serverTimestamp()}); }
-            lss('muja_user_name',name); lss('muja_user_whatsapp',wa); lss('muja_user_email',email);
-            closeEditModal(); await loadPage(); alert('Profil diperbarui!');
-        }catch(er){
-            lss('muja_user_name',name); lss('muja_user_whatsapp',wa); lss('muja_user_email',email);
-            closeEditModal(); await loadPage(); alert('Profil tersimpan di perangkat, tapi gagal update server: '+er.message);
-        }
+            var response=await fetch('/api/member/profile',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,whatsapp:wa})});
+            var data=await response.json().catch(function(){return {};});if(!response.ok)throw new Error(data.error||'Profil gagal diperbarui.');
+            lss('muja_user_name',data.name||name);lss('muja_user_whatsapp',data.whatsapp||wa);
+            closeEditModal();await loadPage();alert('Profil diperbarui!');
+        }catch(er){alert(er.message||'Profil gagal diperbarui.');}
     };
+
 
     // Fitur hapus akun sengaja dimatikan sesuai permintaan. Hanya logout yang tersedia di Pengaturan.
     window.openDeleteModal = function(){ alert('Fitur hapus akun sudah dinonaktifkan. Silakan gunakan tombol Logout di Pengaturan.'); };
@@ -1424,74 +1420,37 @@ async function checkIfDeleted(email, wa) {
 
 // Load
 async function loadPage(){
-    var isReg = ls('muja_user_registered','false') === 'true';
-    var email = ls('muja_user_email','');
-    var wa = ls('muja_user_whatsapp','');
-    var cart = JSON.parse(ls('mujaCart','[]'));
-    qs('loadingState').style.display = 'none';
-
-    // ✅ CEK APAKAH AKUN DIHAPUS
-    if (isReg && email) {
-        var deleted = await checkIfDeleted(email, wa);
-        
-        if (deleted) {
-            alert('⚠️ Akun Anda telah dihapus oleh admin.');
-            
-            // Hapus semua data akun
-            ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp',
-             'muja_user_registered_date','muja_user_photo','muja_user_poin','mujaCart',
-             'muja_active_package','muja_deleted_by_admin','muja_deleted_wa','muja_deleted_email']
-                .forEach(function(k){ lsr(k); });
-            
-            window.location.href = '/akun-saya/?deleted=' + Date.now();
-            return;
+    var hadLegacyLocalSession=ls('muja_user_registered','false')==='true',legacyEmail=ls('muja_user_email','');
+    qs('loadingState').style.display='none';
+    try{
+        var response=await fetch('/api/member/session',{credentials:'same-origin',cache:'no-store'});
+        var data=await response.json().catch(function(){return {};});
+        if(!response.ok)throw new Error(data.error||'Layanan akun belum tersedia.');
+        if(data.authenticated&&data.user){
+            var user=data.user;
+            lss('muja_user_registered','true');lss('muja_user_name',user.name||'');lss('muja_user_email',user.email||'');lss('muja_user_whatsapp',user.whatsapp||'');lss('muja_user_poin',String(user.poin||0));
+            if(user.photo)lss('muja_user_photo',user.photo);else lsr('muja_user_photo');
+            if(user.registeredAt)lss('muja_user_registered_date',new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}));
+            qs('registeredState').style.display='block';setText('userPoin',Number(user.poin||0).toLocaleString('id-ID'));setAvatar(user.photo||null,user.name||'');
+            setText('profileName',user.name||'Pengguna');
+            setText('memberSinceText',user.registeredAt?'Sejak '+new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'Member aktif');
+            setText('infoName',user.name||'—');setText('infoWa',user.whatsapp||'—');setText('infoEmail',user.email||'—');
+            setText('infoDate',user.registeredAt?new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'—');
+            await loadAccountHistories(user.email||'',user.whatsapp||'');initAccountPrefs();return;
         }
-    }
-
-    if(isReg && email){
-        try{
-            var snap = await db.collection('registrations').where('email','==',email).limit(1).get();
-            if(!snap.empty){
-                var ud = snap.docs[0].data();
-                if(ud.name) lss('muja_user_name',ud.name);
-                if(ud.email) lss('muja_user_email',ud.email);
-                if(ud.whatsapp) lss('muja_user_whatsapp',ud.whatsapp);
-                if(ud.photo) lss('muja_user_photo',ud.photo);
-                if(ud.poin !== undefined) lss('muja_user_poin',ud.poin.toString());
-                if(ud.registeredAt) lss('muja_user_registered_date',ud.registeredAt.toDate().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}));
-            } else {
-                // User tidak ditemukan di Firestore
-                alert('⚠️ Akun tidak ditemukan. Mungkin telah dihapus.');
-                ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp',
-                 'muja_user_registered_date','muja_user_photo','muja_user_poin','mujaCart','muja_active_package']
-                    .forEach(function(k){ lsr(k); });
-                window.location.href = '/akun-saya/?notfound=' + Date.now();
-                return;
-            }
-        } catch(er) {
-            console.error('Error:', er);
+        ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(lsr);
+        qs('notRegisteredState').style.display='block';
+        if(hadLegacyLocalSession){
+            switchTab('login');if(qs('loginEmail'))qs('loginEmail').value=legacyEmail;
+            if(qs('legacyAccountNotice')){qs('legacyAccountNotice').style.display='block';qs('legacyAccountNotice').textContent='Sesi lama di perangkat ini tidak lagi cukup untuk membuka akun. Login dengan password. Jika belum pernah membuat password, minta kode aktivasi kepada admin melalui WhatsApp.';}
         }
-
-        var name = ls('muja_user_name','');
-        var photo = ls('muja_user_photo','');
-        var poin = parseInt(ls('muja_user_poin','0')) || 0;
-        var regDate = ls('muja_user_registered_date','');
-
-        qs('registeredState').style.display = 'block';
-        setText('userPoin', poin.toLocaleString('id-ID'));
-        setAvatar(photo||null, name);
-        setText('profileName', name||'Pengguna');
-        setText('memberSinceText', regDate?'Sejak '+regDate:'Member aktif');
-        setText('infoName', name||'—');
-        setText('infoWa', ls('muja_user_whatsapp','—')||'—');
-        setText('infoEmail', email||'—');
-        setText('infoDate', regDate||'—');
-        await loadAccountHistories(email, ls('muja_user_whatsapp',''));
-        initAccountPrefs();
-    } else {
-        qs('notRegisteredState').style.display = 'block';
+    }catch(error){
+        ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(lsr);
+        qs('notRegisteredState').style.display='block';
+        if(qs('legacyAccountNotice')){qs('legacyAccountNotice').style.display='block';qs('legacyAccountNotice').textContent=error.message||'Layanan akun sementara tidak tersedia. Silakan coba lagi.';}
     }
 }
+
 
     document.addEventListener('DOMContentLoaded',function(){
         if(!sessionStorage.getItem('muja_akun_loaded')){
@@ -1500,7 +1459,7 @@ async function loadPage(){
         }
         sessionStorage.removeItem('muja_akun_loaded');
         initAccountPrefs();
-        loadPage();
+        loadPage().then(function(){var params=new URLSearchParams(location.search);if(params.get('secure')==='1'){switchTab('login');var email=params.get('email')||'';if(qs('loginEmail'))qs('loginEmail').value=email;if(qs('legacyAccountNotice'))qs('legacyAccountNotice').style.display='block';}});
     });
 })();
     </script>
