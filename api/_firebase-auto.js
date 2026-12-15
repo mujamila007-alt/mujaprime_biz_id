@@ -421,7 +421,6 @@ async function maybeFailback() {
 
 export async function resolveAutoBackend() {
   await ensureStateTable();
-  await recoverStaleSync();
   await maybeFailback();
   return getAutoBackendState();
 }
