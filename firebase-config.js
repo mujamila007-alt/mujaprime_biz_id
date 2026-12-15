@@ -149,6 +149,75 @@
     } catch (_) {}
   }
 
+  function recoveryKind(error) {
+    const status = Number(error && error.status || 0);
+    const code = String(error && error.code || '');
+    if (code === 'RESOURCE_EXHAUSTED' || status === 429) return 'quota';
+    if (code === 'REQUEST_TIMEOUT' || (error && error.name === 'AbortError') ||
+        (error && error.name === 'TypeError') ||
+        (typeof navigator !== 'undefined' && navigator.onLine === false)) return 'network';
+    if (status >= 500 || [502, 503, 504].includes(status)) return 'server';
+    return '';
+  }
+
+  function showDatabaseRecoveryNotice(error) {
+    const kind = recoveryKind(error);
+    if (!kind || typeof document === 'undefined') return;
+
+    let notice = document.getElementById('muja-db-recovery-notice');
+    if (!notice) {
+      notice = document.createElement('section');
+      notice.id = 'muja-db-recovery-notice';
+      notice.setAttribute('role', 'alert');
+      notice.setAttribute('aria-live', 'assertive');
+      notice.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:620px;z-index:2147483000;display:flex;gap:14px;align-items:flex-start;padding:15px 16px;background:#10243a;color:#f8fafc;border:1px solid rgba(255,255,255,.18);border-radius:14px;box-shadow:0 18px 55px rgba(0,0,0,.38);font:14px/1.45 system-ui,sans-serif;';
+      const copy = document.createElement('div');
+      copy.style.cssText = 'flex:1;min-width:0;';
+      const title = document.createElement('strong');
+      title.setAttribute('data-role', 'title');
+      title.style.cssText = 'display:block;margin-bottom:4px;font-size:14px;';
+      const message = document.createElement('p');
+      message.setAttribute('data-role', 'message');
+      message.style.cssText = 'margin:0;color:#d7e2ef;font-size:13px;';
+      copy.append(title, message);
+
+      const actions = document.createElement('div');
+      actions.style.cssText = 'display:flex;flex-direction:column;gap:7px;flex-shrink:0;';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Muat ulang';
+      retry.style.cssText = 'border:0;border-radius:8px;padding:8px 11px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;white-space:nowrap;';
+      retry.addEventListener('click', function () { window.location.reload(); });
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = 'Tutup';
+      close.style.cssText = 'border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:7px 11px;background:transparent;color:#e2e8f0;cursor:pointer;';
+      close.addEventListener('click', function () { notice.remove(); });
+      actions.append(retry, close);
+      notice.append(copy, actions);
+      (document.body || document.documentElement).appendChild(notice);
+    }
+
+    const title = notice.querySelector('[data-role="title"]');
+    const message = notice.querySelector('[data-role="message"]');
+    if (kind === 'quota') {
+      title.textContent = 'Layanan data sedang mencapai batas penggunaan';
+      message.textContent = 'Produk atau data belum dapat dimuat. Coba kembali beberapa saat lagi. Mengganti Wi-Fi atau data seluler tidak mengatasi batas penggunaan server.';
+    } else if (kind === 'network') {
+      title.textContent = 'Koneksi belum stabil';
+      message.textContent = 'Data belum berhasil dimuat. Tekan Muat ulang. Jika masih gagal, coba ganti jaringan Wi-Fi ke data seluler atau sebaliknya.';
+    } else {
+      title.textContent = 'Layanan sedang mengalami gangguan';
+      message.textContent = 'Data belum berhasil dimuat dari server. Coba muat ulang halaman beberapa saat lagi.';
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('offline', function () {
+      showDatabaseRecoveryNotice({ name: 'TypeError' });
+    });
+  }
+
   async function api(payload) {
     const isSafeRead = payload && (payload.action === 'query' || payload.action === 'getDoc');
     const isWrite = payload && ['add', 'set', 'update', 'delete', 'batch'].includes(payload.action);
@@ -220,6 +289,10 @@
     const promise = perform();
     if (inflightKey) inflightReads.set(inflightKey, promise);
     try { return await promise; }
+    catch (err) {
+      showDatabaseRecoveryNotice(err);
+      throw err;
+    }
     finally { if (inflightKey) inflightReads.delete(inflightKey); }
   }
 

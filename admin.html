@@ -305,7 +305,7 @@ th {
     }
 </style>
 
-    <script src="/firebase-config.js?v=20260911-performance-v4"></script>
+    <script src="/firebase-config.js?v=20261215-network-recovery-v1"></script>
 
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
     <link rel="stylesheet" href="/admin-professional.css?v=20260910-product-table-v2">
@@ -2573,7 +2573,14 @@ let currentCollectionImageMethod = 'url';
             renderHealth(health);
         } catch(e) {
             console.error('Dashboard error:', e);
-            renderHealth([{ level: 'danger', title: 'Dashboard gagal membaca data', desc: e.message || 'Periksa kredensial Firestore dan koneksi Vercel Function.' }]);
+            ['dashProducts','dashOrders','dashRevenue','dashUsers','dashPoin','dashWhatsappProducts','dashUnusedTokens','dashEmptyStock','dashRedeems','dashRedeemPending','dashRedeemDone','dashRedeemCost'].forEach(function(id) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = '—';
+            });
+            const detail = e && e.code === 'RESOURCE_EXHAUSTED'
+                ? 'Layanan database sedang mencapai batas penggunaan. Angka tidak tersedia; ini bukan berarti datanya nol.'
+                : 'Koneksi ke database belum berhasil. Angka tidak tersedia; ini bukan berarti datanya nol.';
+            renderHealth([{ level: 'danger', title: 'Dashboard belum dapat memuat data', desc: detail }]);
         }
     }
 
@@ -2893,7 +2900,20 @@ async function loadUserPoinLogs() {
             document.getElementById('activeProducts').textContent = active;
             document.getElementById('avgPrice').textContent = allProducts.length ? formatRupiah(price / allProducts.length) : 'Rp0';
             renderProductsTable(allProducts);
-        } catch (e) { tb.innerHTML = '<tr><td colspan="9">❌ Gagal</td></tr>'; }
+            return true;
+        } catch (e) {
+            ['totalProducts','totalSold','activeProducts','avgPrice'].forEach(function(id) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = '—';
+            });
+            const message = e && e.code === 'RESOURCE_EXHAUSTED'
+                ? 'Layanan database sedang mencapai batas penggunaan.'
+                : 'Koneksi ke database belum berhasil.';
+            tb.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;">' +
+                '<strong>Daftar produk belum dapat dimuat.</strong><br><span style="font-size:12px;color:var(--text-muted);">' + message + ' Jangan menganggap daftar kosong.</span><br>' +
+                '<button type="button" class="btn btn-secondary" style="margin-top:10px;" onclick="loadProducts()">Coba lagi</button></td></tr>';
+            return false;
+        }
     }
     
     function renderProductsTable(prods) {
@@ -3034,9 +3054,24 @@ function dragEnd(e) {
         groupName:document.getElementById('productGroup').value.trim()||'Umum',
         guideUrl:(document.getElementById('productGuideUrl')&&document.getElementById('productGuideUrl').value.trim())||'/panduan-backup-restore/'};
         if(!data.name){showToast('Nama wajib!','error');btn.disabled=false;btn.innerHTML='💾 Simpan';return;}
-        try{if(!currentProduct){data.createdAt=firebase.firestore.FieldValue.serverTimestamp();data.sold=0;const maxOrder=Math.max(...allProducts.map(p=>p.order||p.createdAt?.seconds||0),0);data.order=maxOrder+1000;await db.collection('products').add(data);}
-        else{await db.collection('products').doc(currentProduct.id).update(data);}
-        closeModal();loadProducts();showToast('✅ Berhasil!','success');}catch(e){showToast('Gagal: '+e.message,'error');}
+        try{
+            if(!currentProduct){
+                data.createdAt=firebase.firestore.FieldValue.serverTimestamp();
+                data.sold=0;
+                const maxOrder=Math.max(...allProducts.map(p=>p.order||p.createdAt?.seconds||0),0);
+                data.order=maxOrder+1000;
+                await db.collection('products').add(data);
+            } else {
+                await db.collection('products').doc(currentProduct.id).update(data);
+            }
+            closeModal();
+            const refreshed = await loadProducts();
+            if (refreshed) showToast('✅ Produk berhasil disimpan!','success');
+            else showToast('Produk tersimpan, tetapi daftar belum dapat dimuat. Jangan simpan ulang; coba muat ulang setelah layanan pulih.','error');
+        } catch(e) {
+            const uncertain = e && (e.code === 'RESOURCE_EXHAUSTED' || e.code === 'REQUEST_TIMEOUT' || Number(e.status) >= 500 || e.name === 'TypeError');
+            showToast(uncertain ? 'Penyimpanan belum dapat dipastikan. Periksa daftar produk sebelum mencoba lagi.' : 'Gagal: '+e.message,'error');
+        }
         btn.disabled=false;btn.innerHTML='💾 Simpan';
     }
     

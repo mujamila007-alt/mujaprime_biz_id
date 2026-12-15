@@ -354,7 +354,7 @@
     <svg id="toastIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></svg>
     <span id="toastMsg"></span>
 </div>
-    <script src="/firebase-config.js?v=20260908-performance-payment-v1"></script>
+    <script src="/firebase-config.js?v=20261215-network-recovery-v1"></script>
 <script>
 (function(){
     'use strict';
@@ -509,8 +509,11 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
             prods.sort(function(a,b){ return (a.order||0)-(b.order||0); });
             renderProducts(prods);
         }catch(e){
-            grid.innerHTML='<div class="grid-placeholder" style="color:#f87171;"><p>Gagal memuat: '+esc(e.message)+'</p></div>';
-            count.textContent='Error';
+            grid.innerHTML='<div class="grid-placeholder" style="color:#f87171;padding:28px 16px;">' +
+                '<strong>Produk belum dapat dimuat.</strong>' +
+                '<p style="margin:8px 0 14px;">Muat ulang halaman. Jika masih gagal, coba ganti jaringan Wi-Fi ke data seluler atau sebaliknya.</p>' +
+                '<button type="button" class="btn-add" onclick="window.location.reload()" style="width:auto;padding:10px 16px;">Muat ulang halaman</button></div>';
+            count.textContent='Belum tersedia';
         }
     }
 
