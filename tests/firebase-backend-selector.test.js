@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getFirebaseBackendInfo, getFirestoreForBackend } from '../api/_firebase.js';
+import { getFirebaseBackendInfo, getFirestore, getFirestoreForBackend } from '../api/_firebase.js';
 
 const ENV_KEYS = [
   'FIREBASE_BACKEND',
@@ -53,7 +53,9 @@ test('manual FIREBASE_BACKEND selector resolves primary and temporary without mi
     process.env.FIREBASE_TEMP_PROJECT_ID = 'wrong-project';
     assert.throws(() => getFirebaseBackendInfo('temporary'), /tidak cocok/);
 
-    assert.deepEqual(getFirebaseBackendInfo('auto'), { backend:'auto', projectId:null });
+    process.env.FIREBASE_BACKEND = 'auto';
+    assert.deepEqual(getFirebaseBackendInfo(), { backend:'auto', projectId:null });
+    assert.throws(() => getFirestore(), /Mode auto harus memilih backend secara dinamis/);
     assert.throws(() => getFirestoreForBackend('auto'), /resolveAutoBackend/);
     assert.throws(() => getFirebaseBackendInfo('invalid'), /primary, temporary, atau auto/);
   } finally {
