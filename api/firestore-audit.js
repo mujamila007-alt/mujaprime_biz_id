@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import admin from 'firebase-admin';
 import { Pool } from '@neondatabase/serverless';
 import { getFirebaseBackendInfo, getFirestoreForBackend } from './_firebase.js';
 import { readAdminSession } from './_auth.js';
@@ -31,6 +32,43 @@ function getNeonConnectionString() {
     '';
 }
 
+function parseDocumentData(value) {
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value); } catch (_) { return {}; }
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
+function normalizeForCompare(value) {
+  if (value == null) return value;
+  if (value instanceof admin.firestore.Timestamp) {
+    return { __mujaType:'timestamp', iso:value.toDate().toISOString() };
+  }
+  if (value instanceof Date) {
+    return { __mujaType:'timestamp', iso:value.toISOString() };
+  }
+  if (Array.isArray(value)) return value.map(normalizeForCompare);
+  if (typeof value === 'object') {
+    if (value.__mujaType === 'timestamp' && value.iso) {
+      const time = new Date(value.iso);
+      return { __mujaType:'timestamp', iso:Number.isNaN(time.getTime()) ? String(value.iso) : time.toISOString() };
+    }
+    const out = {};
+    for (const key of Object.keys(value).sort()) out[key] = normalizeForCompare(value[key]);
+    return out;
+  }
+  return value;
+}
+
+function stableJson(value) {
+  return JSON.stringify(normalizeForCompare(value));
+}
+
+function changedTopLevelFields(left, right) {
+  const keys = new Set([...Object.keys(left || {}), ...Object.keys(right || {})]);
+  return [...keys].filter(key => stableJson(left?.[key]) !== stableJson(right?.[key])).sort();
+}
+
 async function readNeonSnapshot() {
   const connectionString = getNeonConnectionString();
   if (!connectionString) return { ok:false, error:'Neon connection is not configured.' };
@@ -51,12 +89,16 @@ async function readNeonSnapshot() {
       .filter(name => !COLLECTIONS.includes(name));
 
     const catalogIds = {};
+    const catalogDocuments = {};
     for (const collection of CATALOG_COLLECTIONS) {
       const { rows } = await pool.query(
-        'SELECT document_id FROM muja_documents WHERE collection_name=$1',
+        'SELECT document_id, data FROM muja_documents WHERE collection_name=$1',
         [collection]
       );
       catalogIds[collection] = rows.map(row => String(row.document_id));
+      catalogDocuments[collection] = Object.fromEntries(
+        rows.map(row => [String(row.document_id), parseDocumentData(row.data)])
+      );
     }
 
     let imageStorage = { available:false, documents:{} };
@@ -79,7 +121,7 @@ async function readNeonSnapshot() {
       }
     }
 
-    return { ok:true, counts, catalogIds, unknownCollections, imageStorage };
+    return { ok:true, counts, catalogIds, catalogDocuments, unknownCollections, imageStorage };
   } catch (error) {
     return { ok:false, error:'Neon snapshot could not be inspected.', code:error.code || null };
   } finally {
@@ -115,15 +157,41 @@ async function inspectFirestore(backend, neonSnapshot) {
     }).length;
 
     const catalogIdParity = {};
+    const catalogContentParity = {};
     for (const collection of CATALOG_COLLECTIONS) {
-      const firestoreIds = new Set(catalogSnapshots[collection].docs.map(doc => doc.id));
-      const neonIds = new Set(neonSnapshot?.catalogIds?.[collection] || []);
-      const onlyInFirestore = [...firestoreIds].filter(id => !neonIds.has(id)).length;
-      const onlyInNeon = [...neonIds].filter(id => !firestoreIds.has(id)).length;
+      const firestoreDocs = catalogSnapshots[collection].docs;
+      const firestoreIds = new Set(firestoreDocs.map(doc => doc.id));
+      const neonDocs = neonSnapshot?.catalogDocuments?.[collection] || {};
+      const neonIds = new Set(Object.keys(neonDocs));
+      const onlyInFirestoreIds = [...firestoreIds].filter(id => !neonIds.has(id));
+      const onlyInNeonIds = [...neonIds].filter(id => !firestoreIds.has(id));
+      const differentDocuments = [];
+
+      for (const doc of firestoreDocs) {
+        if (!neonIds.has(doc.id)) continue;
+        const firestoreData = doc.data() || {};
+        const neonData = neonDocs[doc.id] || {};
+        if (stableJson(firestoreData) !== stableJson(neonData)) {
+          differentDocuments.push({
+            id:doc.id,
+            changedFields:changedTopLevelFields(firestoreData, neonData)
+          });
+        }
+      }
+
       catalogIdParity[collection] = {
-        matches:neonSnapshot?.ok === true && onlyInFirestore === 0 && onlyInNeon === 0,
-        onlyInFirestore,
-        onlyInNeon
+        matches:neonSnapshot?.ok === true && onlyInFirestoreIds.length === 0 && onlyInNeonIds.length === 0,
+        onlyInFirestore:onlyInFirestoreIds.length,
+        onlyInNeon:onlyInNeonIds.length,
+        onlyInFirestoreSample:onlyInFirestoreIds.slice(0,10),
+        onlyInNeonSample:onlyInNeonIds.slice(0,10)
+      };
+      catalogContentParity[collection] = {
+        available:neonSnapshot?.ok === true,
+        comparedDocuments:firestoreDocs.length - onlyInFirestoreIds.length,
+        matchingDocuments:firestoreDocs.length - onlyInFirestoreIds.length - differentDocuments.length,
+        differentDocuments:differentDocuments.length,
+        sampleDifferences:differentDocuments.slice(0,10)
       };
     }
 
@@ -132,6 +200,9 @@ async function inspectFirestore(backend, neonSnapshot) {
       : null;
     const countsMatch = Array.isArray(countMismatches) && countMismatches.length === 0;
     const catalogIdsMatch = CATALOG_COLLECTIONS.every(collection => catalogIdParity[collection].matches);
+    const catalogContentMatches = CATALOG_COLLECTIONS.every(collection =>
+      catalogContentParity[collection].available && catalogContentParity[collection].differentDocuments === 0
+    );
 
     return {
       ok:true,
@@ -143,6 +214,8 @@ async function inspectFirestore(backend, neonSnapshot) {
       countsMatch,
       catalogIdParity,
       catalogIdsMatch,
+      catalogContentParity,
+      catalogContentMatches,
       projectConfigured:!!info.projectId
     };
   } catch (error) {
@@ -183,7 +256,7 @@ export default async function handler(req, res) {
       neonSnapshot:neon,
       firestores:{ primary, temporary },
       preflightChecksPassed,
-      verificationScope:'Counts for all known collections and document-ID parity for products and collection_items. Field-level content parity is not checked. This endpoint is read-only.'
+      verificationScope:'Read-only counts for all known collections, document-ID parity, and top-level field content comparison for shared products and collection_items. Only IDs and changed field names are returned; document values are not exposed.'
     });
   } catch (error) {
     console.error('[firestore-audit] Preflight failed:', error.code || error.name || 'unknown');
