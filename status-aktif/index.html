@@ -304,23 +304,27 @@ async function addPoinToUser(email, whatsapp, poinAmount, productName) {
 // ✅ HANYA SIMPAN POIN (tidak simpan paket aktif/durasi/riwayat)
 async function addPoinOnly() {
     try {
-        var userEmail = (document.getElementById('userEmail').value || orderData.customerEmail || localStorage.getItem('muja_user_email') || '').trim().toLowerCase();
-        var userWhatsapp = (document.getElementById('userWhatsapp').value || orderData.customerWa || localStorage.getItem('muja_user_whatsapp') || '').trim();
-
-        // ✅ POIN: utamakan poin dari URL/session pembayaran, fallback ke Firestore produk
-        var poinAmount = Number(orderData.poin || 0);
-        if (!poinAmount) poinAmount = await getPoinFromFirestore(orderData.productName);
-
-        if (poinAmount > 0) {
-            var localPoin = parseInt(localStorage.getItem('muja_user_poin') || '0') || 0;
-            localStorage.setItem('muja_user_poin', (localPoin + poinAmount).toString());
-            await addPoinToUser(userEmail, userWhatsapp, poinAmount, orderData.productName);
-            await logPoinToFirestore(userEmail, userWhatsapp, poinAmount, orderData.productName);
-            console.log('✅ Poin ditambahkan: +' + poinAmount);
-        } else {
-            console.log('ℹ️ Produk ini tidak memiliki poin reward.');
+        if(!currentAccessToken)return false;
+        const response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:add-points',token:currentAccessToken})});
+        const data=await response.json().catch(function(){return {};});
+        if(!response.ok){
+            if(response.status===401||response.status===403){
+                alert('Pembayaran berhasil, tetapi poin reward belum ditambahkan. Login ke akun MUJAPRIME yang terdaftar pada pesanan, lalu buka kembali link aktivasi ini untuk mengklaim poin.');
+            } else {
+                console.warn('Poin reward belum dapat diproses:',data.error||response.status);
+            }
+            return false;
         }
-    } catch(e) { console.error('❌ Gagal tambah poin:', e); }
+        if(data.remainingPoin!==undefined){
+            localStorage.setItem('muja_user_poin',String(Number(data.remainingPoin)||0));
+        }
+        if(data.credited)console.log('Poin reward berhasil ditambahkan:',data.poinAdded);
+        else if(data.alreadyCredited)console.log('Poin reward untuk transaksi ini sudah pernah dikreditkan.');
+        return true;
+    } catch(error) {
+        console.error('Gagal menambahkan poin reward:',error);
+        return false;
+    }
 }
 
 async function registerUser(email, whatsapp, durationMonths, deviceId) {
