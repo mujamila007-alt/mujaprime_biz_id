@@ -1,8 +1,9 @@
 import admin from 'firebase-admin';
 import crypto from 'node:crypto';
 import { getFirestore, getFirestoreForBackend } from './_firebase.js';
-import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, resolveManualBackend, cloneForTargetFirestore, isQuotaExceeded, isSafeToRestoreReplicaAfterWriteFailure, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota } from './_firebase-auto.js';
+import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, resolveManualBackend, cloneForTargetFirestore, isQuotaExceeded, isSafeToRestoreReplicaAfterWriteFailure, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota, switchToTemporaryOnReadQuota } from './_firebase-auto.js';
 import { Pool } from '@neondatabase/serverless';
+import { isPublicCatalogRead, isNeonUnavailable, readPublicCatalog } from './_catalog-recovery.js';
 import { readAdminSession } from './_auth.js';
 import { clearMemberSessionCookie, createMemberSession, ensureMemberAuthSchema, getMemberFirestore, getMemberPool, getValidatedMemberSession, hashMemberPassword, memberSessionCookie, normalizeMemberEmail, publicMemberProfile, validateMemberPassword, verifyMemberPassword, writeMemberRegistration } from './_member-auth.js';
 
@@ -80,7 +81,7 @@ async function saveImages(collection, id, images) {
 async function loadImages(collection, ids, excluded = []) {
   if (!ids.length || !getNeonPool()) return new Map();
   const pool = await ensureImageSchema();
-  const { rows } = await pool.query('SELECT document_id,field_name,value FROM muja_images WHERE collection_name=$1 AND document_id=ANY($2::text[])', [collection,ids]);
+  const { rows } = await pool.query('SELECT document_id,field_name,value FROM muja_images WHERE collection_name=$1 AND document_id=ANY($2::text[]) AND NOT (field_name=ANY($3::text[]))', [collection,ids,excluded]);
   const map = new Map();
   for (const row of rows) { if (excluded.includes(row.field_name)) continue; if (!map.has(row.document_id)) map.set(row.document_id, {}); map.get(row.document_id)[row.field_name] = row.value; }
   return map;
@@ -395,8 +396,14 @@ async function runNeonCatalogRead(payload, isAdmin) {
   };
 }
 
-async function hydrateDocs(collection, snapshots, excluded = []) {
-  const images = await loadImages(collection, snapshots.map(s => s.id), excluded);
+async function hydrateDocs(collection, snapshots, excluded = [], recovery = null) {
+  let images;
+  try { images = await loadImages(collection, snapshots.map(s => s.id), excluded); }
+  catch (error) {
+    if (!recovery || !isNeonUnavailable(error)) throw error;
+    recovery.imagesUnavailable = true;
+    images = new Map();
+  }
   return snapshots.map(s => { const data = encode(s.data()); for (const field of excluded) delete data[field]; return { id:s.id, data:{...data,...(images.get(s.id)||{})}, version:s.updateTime ? s.updateTime.toMillis() : null, exists:true }; });
 }
 
@@ -439,14 +446,14 @@ if (op.collection === 'access_tokens') {
   return false;
 }
 
-async function runQuery(db, payload, isAdmin, memberSession = null) {
+async function runQuery(db, payload, isAdmin, memberSession = null, recovery = null) {
   validateCollection(payload.collection);
   if (!isAdmin && !publicReadAllowed('query',payload.collection,payload,memberSession)) throw Object.assign(new Error('Query ini memerlukan login admin.'), {status:403});
   let query = db.collection(payload.collection);
   for (const f of (payload.filters || [])) if (f?.op === '==' && f.field && !IMAGE_FIELDS.has(f.field)) query = query.where(f.field,'==',decode(f.value));
   if (payload.orderBy?.field && !IMAGE_FIELDS.has(payload.orderBy.field)) query = query.orderBy(payload.orderBy.field,payload.orderBy.direction === 'desc' ? 'desc':'asc');
   const max = isAdmin ? 5000 : 500; query = query.limit(Math.min(Math.max(Number(payload.limit)||max,1),max));
-  return hydrateDocs(payload.collection,(await query.get()).docs,payload.excludeFields || []);
+  return hydrateDocs(payload.collection,(await query.get()).docs,payload.excludeFields || [],recovery);
 }
 
 async function authorizeWrite(db, op, isAdmin, current, memberSession = null) {
@@ -489,16 +496,16 @@ async function batchWrite(db, ops, isAdmin, memberSession = null) {
   return prepared.map(x => ({id:x.id,deleted:x.deleted||undefined}));
 }
 
-async function executeDatabaseRequest(db, payload, isAdmin, memberSession = null) {
+async function executeDatabaseRequest(db, payload, isAdmin, memberSession = null, recovery = null) {
   const action = String(payload.action || '');
   if (action === 'getDoc') {
     validateCollection(payload.collection); validateId(payload.id);
     if (!isAdmin && !publicReadAllowed(action,payload.collection,payload,memberSession)) return {status:403,body:{error:'Data ini memerlukan login admin.'}};
     const snap = await db.collection(payload.collection).doc(payload.id).get();
     if (!snap.exists) return {status:200,body:{doc:{id:payload.id,exists:false}}};
-    return {status:200,body:{doc:(await hydrateDocs(payload.collection,[snap]))[0]}};
+    return {status:200,body:{doc:(await hydrateDocs(payload.collection,[snap],payload.excludeFields || [],recovery))[0]}};
   }
-  if (action === 'query') return {status:200,body:{docs:await runQuery(db,payload,isAdmin,memberSession)}};
+  if (action === 'query') return {status:200,body:{docs:await runQuery(db,payload,isAdmin,memberSession,recovery)}};
   if (action === 'multiQuery') {
     if (!isAdmin) return {status:403,body:{error:'Multi query memerlukan login admin.'}};
     const queries=Array.isArray(payload.queries)?payload.queries.slice(0,12):[];
@@ -702,10 +709,31 @@ export default async function handler(req,res) {
     const payload=jsonBody(req);
     action=String(payload.action||'');
     if(action.startsWith('member:'))return await handleMemberAuthAction(req,res,payload);
-    const isAdmin=!!readAdminSession(req),memberSession=isAdmin?null:await getValidatedMemberSession(req);
-    collection=String(payload.collection||(action==='batch'?'batch':'unknown'));
-    if(process.env.CATALOG_SOURCE==='neon'&&['products','collection_items'].includes(String(payload.collection||''))&&['getDoc','query'].includes(action))return res.status(200).json(await runNeonCatalogRead(payload,isAdmin));
+    const isAdmin=!!readAdminSession(req);
     const mode=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase();
+    collection=String(payload.collection||(action==='batch'?'batch':'unknown'));
+    // Public product reads have never needed a member identity. Keep credentials,
+    // private collections and every mutation on the authenticated managed path.
+    if (process.env.CATALOG_SOURCE !== 'neon' && ['auto','manual'].includes(mode) && isPublicCatalogRead(payload,isAdmin)) {
+      const result=await readPublicCatalog({
+        payload,
+        resolveState: mode==='auto' ? resolveAutoBackend : resolveManualBackend,
+        isFirestoreQuota: isQuotaExceeded,
+        switchOnQuota: mode==='auto' ? switchToTemporaryOnReadQuota : null,
+        getState: getAutoBackendState,
+        onRecovery: reason => console.warn('[db] public catalog recovery',{collection,reason}),
+        read: async (selectedBackend, recovery) => {
+          const output=await executeDatabaseRequest(getFirestoreForBackend(selectedBackend),payload,false,null,recovery);
+          if (output.status===200 && (recovery.reason || recovery.imagesUnavailable)) {
+            output.body.recovery={backend:selectedBackend,readOnly:!!recovery.reason,reason:recovery.reason||'images_unavailable',imagesUnavailable:!!recovery.imagesUnavailable};
+          }
+          return output;
+        }
+      });
+      return res.status(result.status).json(result.body);
+    }
+    const memberSession=isAdmin?null:await getValidatedMemberSession(req);
+    if(process.env.CATALOG_SOURCE==='neon'&&['products','collection_items'].includes(String(payload.collection||''))&&['getDoc','query'].includes(action))return res.status(200).json(await runNeonCatalogRead(payload,isAdmin));
     auto=mode==='auto';
     manual=mode==='manual';
     managed=auto||manual;
@@ -757,7 +785,12 @@ export default async function handler(req,res) {
       res.setHeader('Retry-After','60');
       return res.status(429).json({error:notReady?'Kuota Primary tercapai, tetapi Temporary belum siap dan terverifikasi. Sistem tidak berpindah agar data tidak hilang.':'Kuota Firestore tercapai. Coba kembali setelah kuota pulih.',code:'RESOURCE_EXHAUSTED',backend,failover:notReady?'not_ready':(auto?'automatic':(manual?'manual':'disabled'))});
     }
+    if(isNeonUnavailable(error)){
+      console.error('[db] Neon unavailable',{action,collection,code:safeErrorCode(error)});
+      return res.status(503).json({error:'Penyimpanan Neon sedang tidak tersedia. Operasi yang membutuhkan data terverifikasi belum dapat diproses.',code:'NEON_UNAVAILABLE'});
+    }
     if(!error.status||error.status>=500)console.error(error);
     return res.status(error.status||500).json({error:error.message||'Database error.',code:error.code||undefined});
   }finally{if(release){try{await release();}catch(error){console.error('[db] Auto lock release failed',{code:safeErrorCode(error)});}}}
 }
+

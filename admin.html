@@ -2555,6 +2555,13 @@ let currentCollectionImageMethod = 'url';
             const autoMode = state.mode === 'auto';
             const managedMode = manualMode || autoMode;
             const ready = state.temporaryReady === true;
+            if (state.controlAvailable === false) {
+                if (badge) { badge.textContent='KONTROL FAILOVER TERGANGGU'; badge.className='health-badge health-danger'; }
+                const status = function(probe) { return probe && probe.reachable ? 'Dapat dibaca' : ('Tidak dapat dibaca (' + (probe && probe.code || 'unknown') + ')'); };
+                if (details) details.textContent='Primary: ' + status(state.primary) + ' | Temporary: ' + status(state.temporary) + ' | Status kontrol Neon: ' + (state.code || 'tidak tersedia');
+                if (message) message.textContent='Database aktif belum dapat dipastikan. Katalog publik dapat menggunakan salinan cadangan hanya-baca. Perpindahan transaksi dan sinkronisasi dikunci sampai status persisten dapat diverifikasi.';
+                return state;
+            }
             if (badge) {
                 badge.textContent = !managedMode ? 'MODE BELUM AKTIF' :
                     (state.activeBackend === 'temporary' ? 'TEMPORARY SEDANG AKTIF' :
@@ -2566,18 +2573,20 @@ let currentCollectionImageMethod = 'url';
                     '<strong>Database aktif:</strong> ' + escapeHtml(state.activeBackend === 'temporary' ? 'Firebase Temporary' : 'Firebase Primary') +
                     '<br><strong>Status cadangan:</strong> ' + (ready ? 'Siap dan tersinkron' : 'Belum diverifikasi') +
                     '<br><strong>Sinkronisasi:</strong> ' + (state.syncInProgress ? 'Sedang berjalan' : 'Tidak berjalan') +
+                    (state.primary ? '<br><strong>Primary:</strong> ' + (state.primary.reachable ? 'Dapat dibaca' : escapeHtml(state.primary.code || 'Tidak dapat dibaca')) : '') +
+                    (state.temporary ? '<br><strong>Temporary:</strong> ' + (state.temporary.reachable ? 'Dapat dibaca' : escapeHtml(state.temporary.code || 'Tidak dapat dibaca')) : '') +
                     (state.lastError ? '<br><strong>Catatan:</strong> ' + escapeHtml(state.lastError) : '');
             }
             const repair = document.getElementById('firebaseRepairButton');
             const useTemp = document.getElementById('firebaseUseTempButton');
             const usePrimary = document.getElementById('firebaseUsePrimaryButton');
-            if (managedMode && state.activeBackend === 'primary' && repair) repair.disabled=false;
-            if (manualMode && ready && state.activeBackend === 'primary' && useTemp) useTemp.disabled=false;
-            if (manualMode && state.activeBackend === 'temporary' && usePrimary) usePrimary.disabled=false;
+            if (managedMode && state.primary?.reachable && !state.syncInProgress && state.activeBackend === 'primary' && repair) repair.disabled=false;
+            if (managedMode && ready && state.temporary?.reachable && !state.syncInProgress && state.activeBackend === 'primary' && useTemp) useTemp.disabled=false;
+            if (managedMode && state.primary?.reachable && state.temporary?.reachable && !state.syncInProgress && state.activeBackend === 'temporary' && usePrimary) usePrimary.disabled=false;
             if (message) message.textContent = autoMode
                 ? (state.activeBackend === 'temporary'
-                    ? 'Failover otomatis sedang menggunakan Firebase Temporary. Sistem akan mencoba sinkronisasi kembali ke Primary secara berkala.'
-                    : (ready ? 'Failover otomatis aktif. Jika Primary mencapai kuota, sistem akan berpindah ke Temporary yang sudah tersinkron.' : 'Cadangan belum siap. Samakan Temporary dari Primary sebelum failover otomatis dapat digunakan.'))
+                    ? (state.lastError === 'manual_switch_to_temporary' ? 'Temporary dipilih admin. Kembali ke Utama hanya setelah admin meminta sinkronisasi dan verifikasi.' : 'Failover otomatis sedang menggunakan Firebase Temporary. Sistem akan mencoba sinkronisasi kembali ke Primary secara berkala.')
+                    : (ready ? 'Failover otomatis aktif. Jika Primary mencapai kuota, sistem akan berpindah ke Temporary yang sudah tersinkron.' : 'Cadangan belum siap. Pastikan Primary dapat dibaca dan data benar sebelum melakukan repair; salinan cadangan diverifikasi terlebih dahulu.'))
                 : (manualMode
                     ? (ready ? 'Cadangan tersinkron. Anda dapat berpindah database secara manual.' : 'Cadangan belum siap. Samakan Temporary dari Primary terlebih dahulu.')
                     : 'Mode auto/manual belum diaktifkan. Website tetap menggunakan Firebase Primary.');
@@ -4221,3 +4230,4 @@ function toggleAdminSidebar() {
 
 </body>
 </html>
+

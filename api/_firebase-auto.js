@@ -262,6 +262,11 @@ async function assertManagedMode() {
 export async function backupTemporaryReplica() {
   await assertManagedMode();
   const release = await acquireAutoWriteLock();
+  try { return await backupTemporaryReplicaLocked(); } finally { await release(); }
+}
+
+// The caller holds the same advisory lock for backup and any subsequent repair.
+async function backupTemporaryReplicaLocked() {
   let manifestRef = null;
   let manifestCreated = false;
   try {
@@ -364,8 +369,6 @@ export async function backupTemporaryReplica() {
       }, { merge:true }).catch(() => {});
     }
     throw error;
-  } finally {
-    await release();
   }
 }
 
@@ -437,6 +440,10 @@ export async function repairTemporaryReplica(confirmReplace) {
     if (!primaryInfo.projectId || !temporaryInfo.projectId || primaryInfo.projectId === temporaryInfo.projectId) {
       throw new Error('Project ID Primary dan Temporary harus tersedia dan berbeda.');
     }
+    // Never overwrite a replica if the source is already over quota, or if
+    // the separate verified backup cannot be completed within the same lock.
+    await getFirestoreForBackend('primary').collection('settings').limit(1).get();
+    const backup = await backupTemporaryReplicaLocked();
     await getPool().query(
       'UPDATE muja_firebase_failover_state SET sync_in_progress=TRUE, sync_started_at=NOW(), temporary_ready=FALSE, last_error=NULL, updated_at=NOW() WHERE id=1'
     );
@@ -453,6 +460,7 @@ export async function repairTemporaryReplica(confirmReplace) {
       return {
         ok:true,
         status:'replica_repaired',
+        backupId:backup.backupId,
         sourceProjectId:primaryInfo.projectId,
         temporaryProjectId:temporaryInfo.projectId,
         totalDocuments:result.totalDocuments,
@@ -478,7 +486,7 @@ export async function resolveManualBackend() {
 
 export async function switchManualBackend(target) {
   const mode = String(process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase();
-  if (mode !== 'manual') throw new Error('Kontrol manual Firebase belum diaktifkan.');
+  if (!['manual','auto'].includes(mode)) throw new Error('Kontrol Firebase belum diaktifkan.');
   if (!['primary','temporary'].includes(target)) throw new Error('Tujuan perpindahan Firebase tidak valid.');
 
   const release = await acquireAutoWriteLock();
@@ -561,16 +569,27 @@ export async function switchToTemporaryOnQuota() {
   return result.rowCount > 0;
 }
 
+export async function switchToTemporaryOnReadQuota() {
+  const release = await acquireAutoWriteLock();
+  try {
+    const state = await getAutoBackendState();
+    if (state.activeBackend === 'temporary' && state.temporaryReady && !state.syncInProgress) return true;
+    if (!state.temporaryReady || state.syncInProgress || state.activeBackend !== 'primary') return false;
+    await getFirestoreForBackend('temporary').collection('settings').limit(1).get();
+    return await switchToTemporaryOnQuota();
+  } finally { await release(); }
+}
+
 async function maybeFailback() {
   const initial = await readState();
-  if (initial.active_backend !== 'temporary' || initial.temporary_ready !== true) return;
+  if (initial.active_backend !== 'temporary' || initial.temporary_ready !== true || initial.last_error === 'manual_switch_to_temporary') return;
 
   const release = await acquireLock(false);
   if (!release) return;
 
   try {
     let state = await readState();
-    if (state.active_backend !== 'temporary' || state.temporary_ready !== true) return;
+    if (state.active_backend !== 'temporary' || state.temporary_ready !== true || state.last_error === 'manual_switch_to_temporary') return;
 
     if (state.sync_in_progress === true) {
       const started = state.sync_started_at ? new Date(state.sync_started_at).getTime() : 0;
@@ -621,3 +640,4 @@ export async function resolveAutoBackend() {
   await maybeFailback();
   return getAutoBackendState();
 }
+

@@ -1,31 +1,20 @@
-import { getFirebaseBackendInfo, getFirestore, getFirestoreForBackend } from './_firebase.js';
-import { resolveAutoBackend, resolveManualBackend, isQuotaExceeded, switchToTemporaryOnQuota, getAutoBackendState } from './_firebase-auto.js';
+import { getAutoBackendState } from './_firebase-auto.js';
+import { probeFirebaseBackend, probeFirebaseBackends } from './_firebase-diagnostics.js';
 
 export default async function handler(req,res) {
-  try {
-    const mode=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase();
-    if(mode==='manual'){
-      const state=await resolveManualBackend();
-      const backend=state.activeBackend;
-      const db=getFirestoreForBackend(backend);
-      await db.collection('settings').limit(1).get();
-      const info=getFirebaseBackendInfo(backend);
-      return res.status(200).json({ok:true,database:'firestore',mode:'manual',backend,projectId:info.projectId,temporaryReady:state.temporaryReady,imageStorage:process.env.DATABASE_URL?'neon':'not_configured'});
+  res.setHeader('Cache-Control','no-store, max-age=0');
+  const mode=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase();
+  const imageStorage=process.env.DATABASE_URL?'neon':'not_configured';
+  if (['auto','manual'].includes(mode)) {
+    let state;
+    try { state=await getAutoBackendState(); }
+    catch(error) {
+      const {primary,temporary}=await probeFirebaseBackends();
+      return res.status(503).json({ok:false,database:'firestore',mode,backend:null,controlAvailable:false,primaryReachable:primary.reachable,primaryCode:primary.code,temporaryReachable:temporary.reachable,temporaryCode:temporary.code,imageStorage,code:'FAILOVER_CONTROL_UNAVAILABLE'});
     }
-    if(mode==='auto'){
-      let state=await resolveAutoBackend();let backend=state.activeBackend;let db=getFirestoreForBackend(backend);
-      try{await db.collection('settings').limit(1).get();}
-      catch(error){
-        if(backend!=='primary'||!isQuotaExceeded(error))throw error;
-        let switched=await switchToTemporaryOnQuota();
-        if(!switched){const current=await getAutoBackendState();switched=current.activeBackend==='temporary'&&current.temporaryReady;}
-        if(!switched)throw error;
-        backend='temporary';db=getFirestoreForBackend(backend);await db.collection('settings').limit(1).get();state=await getAutoBackendState();
-      }
-      const info=getFirebaseBackendInfo(backend);
-      return res.status(200).json({ok:true,database:'firestore',mode:'auto',backend,projectId:info.projectId,temporaryReady:state.temporaryReady,imageStorage:process.env.DATABASE_URL?'neon':'not_configured'});
-    }
-    const backend=getFirebaseBackendInfo();const db=getFirestore();await db.collection('settings').limit(1).get();
-    return res.status(200).json({ok:true,database:'firestore',backend:backend.backend,projectId:backend.projectId,imageStorage:process.env.DATABASE_URL?'neon':'not_configured'});
-  }catch(error){return res.status(503).json({ok:false,database:'firestore',message:error.message});}
+    const active=await probeFirebaseBackend(state.activeBackend);
+    return res.status(active.reachable?200:503).json({ok:active.reachable,database:'firestore',mode,backend:state.activeBackend,projectId:active.projectId,controlAvailable:true,temporaryReady:state.temporaryReady,imageStorage,code:active.code});
+  }
+  const selected=await probeFirebaseBackend(mode);
+  return res.status(selected.reachable?200:503).json({ok:selected.reachable,database:'firestore',backend:mode,projectId:selected.projectId,imageStorage,code:selected.code});
 }
