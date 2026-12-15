@@ -5,7 +5,7 @@ process.env.AUTH_SECRET = 'muja-prime-member-auth-test-secret-2026';
 
 const {
   hashMemberPassword, verifyMemberPassword, createMemberSession, readMemberSession,
-  hashMemberSetupCode, verifyMemberSetupCode, memberSessionCookie, clearMemberSessionCookie
+  memberSessionCookie, clearMemberSessionCookie, validateMemberPassword, normalizeMemberEmail
 } = await import('../api/_member-auth.js');
 
 test('password hashing uses a salted scrypt hash and verifies correctly', async () => {
@@ -29,10 +29,9 @@ test('member session is signed and rejects tampering', () => {
   assert.match(clearMemberSessionCookie(), /Max-Age=0/);
 });
 
-test('legacy setup codes are HMAC-bound to the email and code', () => {
-  const code = '12345678';
-  const hash = hashMemberSetupCode('Member@Example.com', code);
-  assert.equal(verifyMemberSetupCode('member@example.com', code, hash), true);
-  assert.equal(verifyMemberSetupCode('other@example.com', code, hash), false);
-  assert.equal(verifyMemberSetupCode('member@example.com', '87654321', hash), false);
+test('member password policy and email normalization are enforced', () => {
+  assert.equal(normalizeMemberEmail(' Member@Example.com '), 'member@example.com');
+  assert.equal(validateMemberPassword('secure pass 2026'), 'secure pass 2026');
+  assert.throws(() => validateMemberPassword('short'), /minimal 10 karakter/i);
+  assert.throws(() => validateMemberPassword('x'.repeat(129)), /maksimal 128 karakter/i);
 });
