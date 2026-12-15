@@ -60,6 +60,7 @@ test('manual FIREBASE_BACKEND selector resolves primary and temporary without mi
     process.env.FIREBASE_BACKEND = 'manual';
     assert.deepEqual(getFirebaseBackendInfo(), { backend:'manual', projectId:'shoppe-muja-prime' });
     assert.throws(() => getFirestore(), /Mode manual harus memilih backend secara dinamis/);
+    assert.throws(() => getFirestoreForBackend('manual'), /resolveManualBackend/);
     assert.throws(() => getFirebaseBackendInfo('invalid'), /primary, temporary, atau auto/);
   } finally {
     for (const [key, value] of previous) {
