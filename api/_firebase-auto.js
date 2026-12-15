@@ -263,6 +263,7 @@ export async function backupTemporaryReplica() {
   await assertManagedMode();
   const release = await acquireAutoWriteLock();
   let manifestRef = null;
+  let manifestCreated = false;
   try {
     const state = await readState();
     if (state.active_backend !== 'primary') {
@@ -298,7 +299,7 @@ export async function backupTemporaryReplica() {
       }
     }
 
-    const backupId = new Date().toISOString().replace(/\\D/g, '') + Math.random().toString(36).slice(2, 8);
+    const backupId = new Date().toISOString().replace(/\D/g, '') + Math.random().toString(36).slice(2, 8);
     manifestRef = temporary.collection('__muja_replica_backups').doc(backupId);
     await manifestRef.create({
       backupId,
@@ -307,6 +308,7 @@ export async function backupTemporaryReplica() {
       createdAt:admin.firestore.FieldValue.serverTimestamp(),
       collectionNames
     });
+    manifestCreated = true;
 
     const counts = {};
     for (const collection of collectionNames) {
@@ -354,7 +356,7 @@ export async function backupTemporaryReplica() {
       collections:collectionNames
     };
   } catch (error) {
-    if (manifestRef) {
+    if (manifestRef && manifestCreated) {
       await manifestRef.set({
         status:'failed',
         lastError:safeErrorCode(error),
