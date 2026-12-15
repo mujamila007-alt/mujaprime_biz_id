@@ -1234,7 +1234,7 @@ body { background-attachment: fixed !important; }
                     <h2 style="font-size:16px;">🔐 Pemeriksaan Firestore Primary & Temporary</h2>
                     <span id="firestoreAuditStatus" class="health-badge health-warn" aria-live="polite">BELUM DIJALANKAN</span>
                 </div>
-                <p style="margin:0 0 10px;color:var(--text-muted);font-size:13px;">Pemeriksaan hanya membaca jumlah dokumen dan kecocokan ID katalog. Tidak menulis, menghapus, atau memindahkan data.</p>
+                <p style="margin:0 0 10px;color:var(--text-muted);font-size:13px;">Pemeriksaan read-only membandingkan jumlah seluruh koleksi, ID dan isi katalog Firestore Primary vs Temporary. Neon diperiksa hanya untuk ketersediaan penyimpanan gambar. Tidak ada data yang ditulis, dihapus, atau dipindahkan.</p>
                 <pre id="firestoreAuditOutput" style="display:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;padding:12px;border-radius:10px;background:var(--surface);font-size:12px;line-height:1.5;"></pre>
             </div>
         </div>
@@ -2452,7 +2452,7 @@ let currentCollectionImageMethod = 'url';
                 if (!backend) return { available:false };
                 const sourceCounts = backend.counts || {};
                 const collectionCounts = {};
-                ['products','collection_items','orders','manual_members','capcut_members','registrations','user_poins','access_tokens','poin_products','poin_redeems'].forEach(function(key) {
+                ['access_tokens','ai_chat_logs','app_installs','app_stats','collection_items','deleted_accounts','email_logs','leaderboard','manual_members','capcut_members','orders','poin_products','poin_redeems','products','registered_emails','registrations','sections','settings','user_poins'].forEach(function(key) {
                     collectionCounts[key] = Number(sourceCounts[key] || 0);
                 });
                 return {
@@ -2460,12 +2460,7 @@ let currentCollectionImageMethod = 'url';
                     projectConfigured: !!backend.projectConfigured,
                     collectionCounts: collectionCounts,
                     activeProducts: backend.activeProducts == null ? null : backend.activeProducts,
-                    orphanedCollectionItems: backend.orphanedCollectionItems == null ? null : backend.orphanedCollectionItems,
-                    countsMatchNeon: backend.countsMatch == null ? null : backend.countsMatch,
-                    catalogIdsMatchNeon: backend.catalogIdsMatch == null ? null : backend.catalogIdsMatch,
-                    catalogIdParity: backend.catalogIdParity || {},
-                    catalogContentMatchesNeon: backend.catalogContentMatches == null ? null : backend.catalogContentMatches,
-                    catalogContentParity: backend.catalogContentParity || {}
+                    orphanedCollectionItems: backend.orphanedCollectionItems == null ? null : backend.orphanedCollectionItems
                 };
             }
 
@@ -2474,15 +2469,17 @@ let currentCollectionImageMethod = 'url';
                 preflightChecksPassed: !!data.preflightChecksPassed,
                 neonSnapshot: {
                     available: !!data.neonSnapshot?.ok,
-                    collectionCounts: data.neonSnapshot?.counts || {},
-                    unknownCollections: Array.isArray(data.neonSnapshot?.unknownCollections) ? data.neonSnapshot.unknownCollections.length : null,
+                    role: 'image-storage-only; legacy document counts are diagnostic and do not determine backend parity',
+                    legacyDocumentCounts: data.neonSnapshot?.counts || {},
+                    unknownLegacyCollections: Array.isArray(data.neonSnapshot?.unknownCollections) ? data.neonSnapshot.unknownCollections.length : null,
                     imageStorage: data.neonSnapshot?.imageStorage || null
                 },
                 firestores: {
                     primary: safeBackendSummary(data.firestores?.primary),
                     temporary: safeBackendSummary(data.firestores?.temporary)
                 },
-                verificationScope: data.verificationScope || 'Counts and catalog ID parity only; no writes performed.'
+                firestoreParity: data.firestoreParity || {},
+                verificationScope: data.verificationScope || 'Read-only Primary-vs-Temporary parity; no writes performed.'
             };
             if (output) {
                 output.textContent = JSON.stringify(safeResult, null, 2);

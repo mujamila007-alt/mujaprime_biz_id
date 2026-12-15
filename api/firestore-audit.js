@@ -32,12 +32,6 @@ function getNeonConnectionString() {
     '';
 }
 
-function parseDocumentData(value) {
-  if (typeof value === 'string') {
-    try { value = JSON.parse(value); } catch (_) { return {}; }
-  }
-  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-}
 
 function normalizeForCompare(value) {
   if (value == null) return value;
@@ -88,18 +82,7 @@ async function readNeonSnapshot() {
       .map(row => String(row.collection_name))
       .filter(name => !COLLECTIONS.includes(name));
 
-    const catalogIds = {};
-    const catalogDocuments = {};
-    for (const collection of CATALOG_COLLECTIONS) {
-      const { rows } = await pool.query(
-        'SELECT document_id, data FROM muja_documents WHERE collection_name=$1',
-        [collection]
-      );
-      catalogIds[collection] = rows.map(row => String(row.document_id));
-      catalogDocuments[collection] = Object.fromEntries(
-        rows.map(row => [String(row.document_id), parseDocumentData(row.data)])
-      );
-    }
+    // muja_documents is a legacy catalog snapshot; Firestore is authoritative.
 
     let imageStorage = { available:false, documents:{} };
     const { rows: tableRows } = await pool.query(
@@ -121,7 +104,7 @@ async function readNeonSnapshot() {
       }
     }
 
-    return { ok:true, counts, catalogIds, catalogDocuments, unknownCollections, imageStorage };
+    return { ok:true, counts, unknownCollections, imageStorage };
   } catch (error) {
     return { ok:false, error:'Neon snapshot could not be inspected.', code:error.code || null };
   } finally {
@@ -129,7 +112,7 @@ async function readNeonSnapshot() {
   }
 }
 
-async function inspectFirestore(backend, neonSnapshot) {
+async function inspectFirestore(backend) {
   try {
     const info = getFirebaseBackendInfo(backend);
     const db = getFirestoreForBackend(backend);
@@ -156,78 +139,81 @@ async function inspectFirestore(backend, neonSnapshot) {
       return groupId != null && String(groupId) !== '' && !productIds.has(String(groupId));
     }).length;
 
-    const catalogIdParity = {};
-    const catalogContentParity = {};
-    for (const collection of CATALOG_COLLECTIONS) {
-      const firestoreDocs = catalogSnapshots[collection].docs;
-      const firestoreIds = new Set(firestoreDocs.map(doc => doc.id));
-      const neonDocs = neonSnapshot?.catalogDocuments?.[collection] || {};
-      const neonIds = new Set(Object.keys(neonDocs));
-      const onlyInFirestoreIds = [...firestoreIds].filter(id => !neonIds.has(id));
-      const onlyInNeonIds = [...neonIds].filter(id => !firestoreIds.has(id));
-      const differentDocuments = [];
+    // Kept in memory only for Primary-vs-Temporary comparison; never returned.
+    const catalogDocuments = Object.fromEntries(CATALOG_COLLECTIONS.map(collection => [
+      collection,
+      Object.fromEntries(catalogSnapshots[collection].docs.map(doc => [doc.id, doc.data() || {}]))
+    ]));
 
-      for (const doc of firestoreDocs) {
-        if (!neonIds.has(doc.id)) continue;
-        const firestoreData = doc.data() || {};
-        const neonData = neonDocs[doc.id] || {};
-        if (stableJson(firestoreData) !== stableJson(neonData)) {
-          differentDocuments.push({
-            id:doc.id,
-            changedFields:changedTopLevelFields(firestoreData, neonData)
-          });
-        }
-      }
-
-      catalogIdParity[collection] = {
-        matches:neonSnapshot?.ok === true && onlyInFirestoreIds.length === 0 && onlyInNeonIds.length === 0,
-        onlyInFirestore:onlyInFirestoreIds.length,
-        onlyInNeon:onlyInNeonIds.length,
-        onlyInFirestoreSample:onlyInFirestoreIds.slice(0,10),
-        onlyInNeonSample:onlyInNeonIds.slice(0,10)
-      };
-      catalogContentParity[collection] = {
-        available:neonSnapshot?.ok === true,
-        comparedDocuments:firestoreDocs.length - onlyInFirestoreIds.length,
-        matchingDocuments:firestoreDocs.length - onlyInFirestoreIds.length - differentDocuments.length,
-        differentDocuments:differentDocuments.length,
-        sampleDifferences:differentDocuments.slice(0,10)
-      };
-    }
-
-    const countMismatches = neonSnapshot?.ok
-      ? COLLECTIONS.filter(collection => counts[collection] !== neonSnapshot.counts[collection])
-      : null;
-    const countsMatch = Array.isArray(countMismatches) && countMismatches.length === 0;
-    const catalogIdsMatch = CATALOG_COLLECTIONS.every(collection => catalogIdParity[collection].matches);
-    const catalogContentMatches = CATALOG_COLLECTIONS.every(collection =>
-      catalogContentParity[collection].available && catalogContentParity[collection].differentDocuments === 0
-    );
-
-    return {
-      ok:true,
-      backend,
-      counts,
-      activeProducts,
-      orphanedCollectionItems,
-      countMismatches,
-      countsMatch,
-      catalogIdParity,
-      catalogIdsMatch,
-      catalogContentParity,
-      catalogContentMatches,
-      projectConfigured:!!info.projectId
-    };
+    return { ok:true, backend, counts, activeProducts, orphanedCollectionItems, projectConfigured:!!info.projectId, catalogDocuments };
   } catch (error) {
     return {
       ok:false,
       backend,
       error:'Firestore backend could not be inspected. Check its project ID, service account, and Firestore permissions.',
-      code:error.code || null
+      code:error.code || null,
+      catalogDocuments:{}
     };
   }
 }
 
+function compareFirestoreBackends(primary, temporary) {
+  if (!primary?.ok || !temporary?.ok) {
+    return { available:false, countsMatch:false, countMismatches:[], catalogIdsMatch:false, catalogIdParity:{}, catalogContentMatches:false, catalogContentParity:{} };
+  }
+
+  const countMismatches = COLLECTIONS
+    .filter(collection => Number(primary.counts[collection] || 0) !== Number(temporary.counts[collection] || 0))
+    .map(collection => ({
+      collection,
+      primary:Number(primary.counts[collection] || 0),
+      temporary:Number(temporary.counts[collection] || 0)
+    }));
+
+  const catalogIdParity = {};
+  const catalogContentParity = {};
+  for (const collection of CATALOG_COLLECTIONS) {
+    const primaryDocs = primary.catalogDocuments?.[collection] || {};
+    const temporaryDocs = temporary.catalogDocuments?.[collection] || {};
+    const primaryIds = new Set(Object.keys(primaryDocs));
+    const temporaryIds = new Set(Object.keys(temporaryDocs));
+    const onlyInPrimary = [...primaryIds].filter(id => !temporaryIds.has(id));
+    const onlyInTemporary = [...temporaryIds].filter(id => !primaryIds.has(id));
+    const differentDocuments = [];
+
+    for (const id of primaryIds) {
+      if (!temporaryIds.has(id)) continue;
+      if (stableJson(primaryDocs[id]) !== stableJson(temporaryDocs[id])) {
+        differentDocuments.push({ id, changedFields:changedTopLevelFields(primaryDocs[id], temporaryDocs[id]) });
+      }
+    }
+
+    catalogIdParity[collection] = {
+      matches:onlyInPrimary.length === 0 && onlyInTemporary.length === 0,
+      onlyInPrimary:onlyInPrimary.length,
+      onlyInTemporary:onlyInTemporary.length,
+      onlyInPrimarySample:onlyInPrimary.slice(0,10),
+      onlyInTemporarySample:onlyInTemporary.slice(0,10)
+    };
+    catalogContentParity[collection] = {
+      comparedDocuments:primaryIds.size - onlyInPrimary.length,
+      matchingDocuments:primaryIds.size - onlyInPrimary.length - differentDocuments.length,
+      differentDocuments:differentDocuments.length,
+      sampleDifferences:differentDocuments.slice(0,10)
+    };
+  }
+
+  return {
+    available:true,
+    countsMatch:countMismatches.length === 0,
+    countMismatches,
+    catalogIdsMatch:CATALOG_COLLECTIONS.every(collection => catalogIdParity[collection].matches),
+    catalogIdParity,
+    catalogContentMatches:CATALOG_COLLECTIONS.every(collection => catalogContentParity[collection].differentDocuments === 0),
+    catalogContentParity,
+    orphanedCollectionItemsClear:primary.orphanedCollectionItems === 0 && temporary.orphanedCollectionItems === 0
+  };
+}
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   if (req.method !== 'GET') return res.status(405).json({ error:'Method not allowed' });
@@ -236,27 +222,35 @@ export default async function handler(req, res) {
   try {
     const selected = getFirebaseBackendInfo();
     const neon = await readNeonSnapshot();
-    const [primary, temporary] = await Promise.all([
-      inspectFirestore('primary', neon),
-      inspectFirestore('temporary', neon)
+    const [primaryInspection, temporaryInspection] = await Promise.all([
+      inspectFirestore('primary'),
+      inspectFirestore('temporary')
     ]);
+    const firestoreParity = compareFirestoreBackends(primaryInspection, temporaryInspection);
+
+    // Catalog document payloads are used only for server-side comparison.
+    const primary = { ...primaryInspection };
+    const temporary = { ...temporaryInspection };
+    delete primary.catalogDocuments;
+    delete temporary.catalogDocuments;
 
     const preflightChecksPassed = neon.ok &&
-      Array.isArray(neon.unknownCollections) && neon.unknownCollections.length === 0 &&
       neon.imageStorage?.available === true &&
       primary.ok && temporary.ok &&
-      primary.countsMatch && temporary.countsMatch &&
-      primary.catalogIdsMatch && temporary.catalogIdsMatch &&
-      primary.orphanedCollectionItems === 0 &&
-      temporary.orphanedCollectionItems === 0;
+      firestoreParity.available &&
+      firestoreParity.countsMatch &&
+      firestoreParity.catalogIdsMatch &&
+      firestoreParity.catalogContentMatches &&
+      firestoreParity.orphanedCollectionItemsClear;
 
     return res.status(200).json({
       ok:primary.ok && temporary.ok && neon.ok,
       selectedBackend:selected.backend,
       neonSnapshot:neon,
       firestores:{ primary, temporary },
+      firestoreParity,
       preflightChecksPassed,
-      verificationScope:'Read-only counts for all known collections, document-ID parity, and top-level field content comparison for shared products and collection_items. Only IDs and changed field names are returned; document values are not exposed.'
+      verificationScope:'Read-only parity between Firestore Primary and Temporary: counts for all known collections, document-ID parity, and top-level field content parity for products and collection_items. Neon is checked only for image-storage availability. Only IDs and changed field names are returned; document values are not exposed.'
     });
   } catch (error) {
     console.error('[firestore-audit] Preflight failed:', error.code || error.name || 'unknown');
