@@ -88,18 +88,7 @@ async function readNeonSnapshot() {
       .map(row => String(row.collection_name))
       .filter(name => !COLLECTIONS.includes(name));
 
-    const catalogIds = {};
-    const catalogDocuments = {};
-    for (const collection of CATALOG_COLLECTIONS) {
-      const { rows } = await pool.query(
-        'SELECT document_id, data FROM muja_documents WHERE collection_name=$1',
-        [collection]
-      );
-      catalogIds[collection] = rows.map(row => String(row.document_id));
-      catalogDocuments[collection] = Object.fromEntries(
-        rows.map(row => [String(row.document_id), parseDocumentData(row.data)])
-      );
-    }
+    // muja_documents is a legacy catalog snapshot; Firestore is authoritative.
 
     let imageStorage = { available:false, documents:{} };
     const { rows: tableRows } = await pool.query(
@@ -121,7 +110,7 @@ async function readNeonSnapshot() {
       }
     }
 
-    return { ok:true, counts, catalogIds, catalogDocuments, unknownCollections, imageStorage };
+    return { ok:true, counts, unknownCollections, imageStorage };
   } catch (error) {
     return { ok:false, error:'Neon snapshot could not be inspected.', code:error.code || null };
   } finally {
