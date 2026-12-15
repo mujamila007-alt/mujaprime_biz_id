@@ -209,7 +209,7 @@ function compareFirestoreBackends(primary, temporary) {
     countMismatches,
     catalogIdsMatch:CATALOG_COLLECTIONS.every(collection => catalogIdParity[collection].matches),
     catalogIdParity,
-    catalogContentMatches:CATALOG_COLLECTIONS.every(collection => catalogContentParity[collection].differentDocuments === 0),
+    catalogContentMatches:CATALOG_COLLECTIONS.every(collection => catalogIdParity[collection].matches && catalogContentParity[collection].differentDocuments === 0),
     catalogContentParity,
     orphanedCollectionItemsClear:primary.orphanedCollectionItems === 0 && temporary.orphanedCollectionItems === 0
   };
