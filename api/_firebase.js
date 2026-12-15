@@ -21,7 +21,12 @@ function parseServiceAccount(raw, label) {
 // FIREBASE_BACKEND is the single selector for Firestore document data.
 // Neon remains a separate image-field store and is not a Firestore selector.
 function selectedFirebaseConfig(backendOverride) {
-  const backend = String(backendOverride || process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase();
+  const requestedBackend = String(backendOverride || process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase();
+  if (requestedBackend === 'manual') {
+    const primary = selectedFirebaseConfig('primary');
+    return { ...primary, backend:'manual' };
+  }
+  const backend = requestedBackend;
 
   if (backend === 'temporary') {
     const projectId = String(process.env.FIREBASE_TEMP_PROJECT_ID || '').trim();
@@ -71,7 +76,7 @@ export function getFirebaseBackendInfo(backendOverride) {
 // The named accessor is used only by the protected, read-only preflight audit.
 export function getFirestoreForBackend(backendOverride) {
   const config = selectedFirebaseConfig(backendOverride);
-  if (config.backend === 'auto') throw new Error('Gunakan resolveAutoBackend() untuk memilih backend pada mode auto.');
+  if (config.backend === 'auto' || config.backend === 'manual') throw new Error('Mode ' + config.backend + ' harus memilih backend secara dinamis.');
   const appName = 'muja-prime-' + config.backend + '-' + (config.projectId || 'default');
   let app = admin.apps.find(item => item.name === appName);
 
@@ -86,6 +91,7 @@ export function getFirestoreForBackend(backendOverride) {
 }
 
 export function getFirestore() {
-  if (String(process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase() === 'auto') throw new Error('Mode auto harus memilih backend secara dinamis.');
+  const mode = String(process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase();
+  if (mode === 'auto' || mode === 'manual') throw new Error('Mode ' + mode + ' harus memilih backend secara dinamis.');
   return getFirestoreForBackend();
 }
