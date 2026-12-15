@@ -168,7 +168,9 @@ export default async function handler(req, res) {
       inspectFirestore('temporary', neon)
     ]);
 
-    const readyForSwitch = neon.ok &&
+    const preflightChecksPassed = neon.ok &&
+      Array.isArray(neon.unknownCollections) && neon.unknownCollections.length === 0 &&
+      neon.imageStorage?.available === true &&
       primary.ok && temporary.ok &&
       primary.countsMatch && temporary.countsMatch &&
       primary.catalogIdsMatch && temporary.catalogIdsMatch &&
@@ -180,7 +182,7 @@ export default async function handler(req, res) {
       selectedBackend:selected.backend,
       neonSnapshot:neon,
       firestores:{ primary, temporary },
-      readyForSwitch,
+      preflightChecksPassed,
       verificationScope:'Counts for all known collections and document-ID parity for products and collection_items. Field-level content parity is not checked. This endpoint is read-only.'
     });
   } catch (error) {
