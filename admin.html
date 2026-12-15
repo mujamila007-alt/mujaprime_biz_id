@@ -2452,7 +2452,7 @@ let currentCollectionImageMethod = 'url';
                 if (!backend) return { available:false };
                 const sourceCounts = backend.counts || {};
                 const collectionCounts = {};
-                ['products','collection_items','orders','manual_members','capcut_members','registrations','user_poins','access_tokens','poin_products','poin_redeems'].forEach(function(key) {
+                ['access_tokens','ai_chat_logs','app_installs','app_stats','collection_items','deleted_accounts','email_logs','leaderboard','manual_members','capcut_members','orders','poin_products','poin_redeems','products','registered_emails','registrations','sections','settings','user_poins'].forEach(function(key) {
                     collectionCounts[key] = Number(sourceCounts[key] || 0);
                 });
                 return {
@@ -2460,8 +2460,7 @@ let currentCollectionImageMethod = 'url';
                     projectConfigured: !!backend.projectConfigured,
                     collectionCounts: collectionCounts,
                     activeProducts: backend.activeProducts == null ? null : backend.activeProducts,
-                    orphanedCollectionItems: backend.orphanedCollectionItems == null ? null : backend.orphanedCollectionItems,
-                    projectConfigured: !!backend.projectConfigured
+                    orphanedCollectionItems: backend.orphanedCollectionItems == null ? null : backend.orphanedCollectionItems
                 };
             }
 
