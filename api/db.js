@@ -103,6 +103,13 @@ async function handleMemberAuthAction(req,res,payload) {
   const b=memberActionBody(payload);
   res.setHeader('Cache-Control','no-store');
 
+  if(action==='redeem-points'||action==='add-points') {
+    const session=await getValidatedMemberSession(req);
+    if(!session)return res.status(401).json({error:'Silakan login dengan email dan password sebelum menggunakan poin.'});
+    const result=await runMemberPointsMutation(req,session,action,b);
+    return res.status(result.status).json(result.body);
+  }
+
   if(action==='register') {
     let client;
     try {
@@ -542,6 +549,151 @@ async function mirrorWrite(sourceDb, targetDb, payload) {
 }
 
 function safeErrorCode(error) { return String(error&&(error.code||error.name)||'unknown').slice(0,80); }
+
+
+async function runMemberPointsMutation(req,session,kind,payload) {
+  const mode=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase();
+  const auto=mode==='auto',managed=auto||mode==='manual';
+  let backend='primary',state=null,release=null,mirrorSuspended=false;
+  const digits=value=>String(value||'').replace(/\D/g,'');
+  const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
+
+  async function perform(db) {
+    if(kind==='redeem-points') {
+      const productId=String(payload.productId||'').trim();
+      if(!productId||productId.length>180)fail(400,'Produk penukaran tidak valid.');
+      const productRef=db.collection('poin_products').doc(productId);
+      const profileRef=db.collection('registrations').doc(session.registrationId);
+      const redeemRef=db.collection('poin_redeems').doc(crypto.randomUUID());
+      const result=await db.runTransaction(async tx=>{
+        const [productSnap,profileSnap]=await Promise.all([tx.get(productRef),tx.get(profileRef)]);
+        if(!productSnap.exists)fail(404,'Produk penukaran tidak ditemukan.');
+        if(!profileSnap.exists)fail(404,'Data akun member tidak ditemukan.');
+        const product=productSnap.data()||{},profile=profileSnap.data()||{};
+        if(product.status!=='active')fail(409,'Produk penukaran sedang tidak tersedia.');
+        const cost=Number(product.cost||0),stock=product.stock===undefined||product.stock===null?1:Number(product.stock);
+        if(!Number.isFinite(cost)||cost<=0||cost>10000000)fail(400,'Nilai poin produk tidak valid.');
+        if(!Number.isFinite(stock)||stock<1)fail(409,'Stok produk habis.');
+        const currentPoin=Number(profile.poin||0);
+        if(currentPoin<cost)fail(400,'Poin Anda tidak mencukupi.');
+        const remainingPoin=currentPoin-cost,now=admin.firestore.FieldValue.serverTimestamp();
+        const userName=String(profile.name||''),userWa=String(profile.whatsapp||''),userEmail=String(profile.email||session.email);
+        tx.update(productRef,{stock:stock-1,updatedAt:now});
+        tx.update(profileRef,{poin:remainingPoin,lastPoinUpdate:now});
+        tx.set(redeemRef,{
+          userId:session.registrationId,userName:userName||'-',userWa:userWa||'-',userEmail:userEmail||'-',
+          whatsapp:userWa||'-',email:userEmail||'-',productId,productName:String(product.name||product.title||'Produk Poin'),
+          cost,poinCost:cost,previousPoin:currentPoin,remainingPoin,sisaPoin:remainingPoin,
+          stockBefore:stock,stockAfter:stock-1,status:'pending',statusText:'Menunggu',
+          source:'tukar-point-page',userAgent:String(req.headers['user-agent']||'').slice(0,300),
+          createdAt:now,updatedAt:now
+        });
+        return {ok:true,credited:true,remainingPoin,productName:String(product.name||product.title||'Produk Poin'),redeemId:redeemRef.id,cost};
+      });
+      return {body:result,mirrorPayload:{action:'batch',ops:[
+        {collection:'poin_products',id:productId},
+        {collection:'registrations',id:session.registrationId},
+        {collection:'poin_redeems',id:result.redeemId}
+      ]}};
+    }
+
+    const token=String(payload.token||'').trim();
+    if(!token||token.length>300)fail(400,'Token pembayaran tidak valid.');
+    const tokenQuery=await db.collection('access_tokens').where('token','==',token).limit(1).get();
+    if(tokenQuery.empty)fail(404,'Token pembayaran tidak ditemukan.');
+    const tokenDoc=tokenQuery.docs[0],tokenRef=tokenDoc.ref,tokenId=tokenDoc.id;
+    const profileRef=db.collection('registrations').doc(session.registrationId);
+    const logRef=db.collection('user_poins').doc(crypto.randomUUID());
+    const result=await db.runTransaction(async tx=>{
+      const [freshToken,profileSnap]=await Promise.all([tx.get(tokenRef),tx.get(profileRef)]);
+      if(!freshToken.exists||!profileSnap.exists)fail(404,'Data pembayaran atau akun member tidak ditemukan.');
+      const tokenData=freshToken.data()||{},profile=profileSnap.data()||{};
+      if(!['used','completed'].includes(String(tokenData.status||'')))fail(409,'Pembayaran belum diverifikasi. Poin belum dapat ditambahkan.');
+      const tokenEmail=normalizeMemberEmail(tokenData.customerEmail),tokenWa=digits(tokenData.customerWa);
+      const emailMatch=!!tokenEmail&&tokenEmail===session.email;
+      const waMatch=!!tokenWa&&tokenWa===digits(session.whatsapp);
+      if(!emailMatch&&!waMatch)fail(403,'Token pembayaran tidak cocok dengan akun yang sedang login.');
+      const currentPoin=Number(profile.poin||0);
+      if(tokenData.poinCredited===true)return {ok:true,credited:false,alreadyCredited:true,remainingPoin:currentPoin,poinAdded:0};
+      const productName=String(tokenData.productName||'Produk');
+      let poinAmount=Number(tokenData.poinReward||0);
+      if(!poinAmount){
+        const productQuery=await tx.get(db.collection('products').where('name','==',productName).limit(1));
+        if(!productQuery.empty)poinAmount=Number(productQuery.docs[0].data().poinReward||0);
+      }
+      if(!Number.isFinite(poinAmount)||poinAmount<0||poinAmount>1000000)fail(400,'Jumlah poin reward tidak valid.');
+      const now=admin.firestore.FieldValue.serverTimestamp();
+      if(poinAmount<=0){
+        tx.update(tokenRef,{poinCredited:true,poinCreditedAt:now,poinCreditNote:'no_reward'});
+        return {ok:true,credited:false,alreadyCredited:false,remainingPoin:currentPoin,poinAdded:0};
+      }
+      const remainingPoin=currentPoin+poinAmount;
+      tx.update(profileRef,{poin:remainingPoin,lastPoinUpdate:now});
+      tx.update(tokenRef,{poinCredited:true,poinCreditedAt:now,creditedMemberId:session.registrationId});
+      tx.set(logRef,{
+        email:session.email,whatsapp:session.whatsapp,poinAdded:poinAmount,productName,
+        orderId:String(tokenData.orderId||''),accessTokenId:tokenId,createdAt:now
+      });
+      return {ok:true,credited:true,alreadyCredited:false,remainingPoin,poinAdded:poinAmount,productName};
+    });
+    return {body:result,mirrorPayload:result.credited?{action:'batch',ops:[
+      {collection:'registrations',id:session.registrationId},
+      {collection:'access_tokens',id:tokenId},
+      {collection:'user_poins',id:logRef.id}
+    ]}:null};
+  }
+
+  try {
+    if(managed) {
+      state=auto?await resolveAutoBackend():await resolveManualBackend();
+      release=await acquireAutoWriteLock();
+      state=await getAutoBackendState();
+      if(state.syncInProgress)return {status:503,body:{error:'Sinkronisasi Firebase sedang berlangsung. Coba kembali sebentar lagi.',code:'FIREBASE_SYNC_IN_PROGRESS'}};
+      backend=state.activeBackend;
+    }
+    const selectedDb=managed?getFirestoreForBackend(backend):getFirestore();
+    if(managed&&backend==='primary'&&state.temporaryReady)mirrorSuspended=await suspendTemporaryFailoverForMirror();
+    let outcome;
+    try {
+      outcome=await perform(selectedDb);
+    } catch(error) {
+      if(mirrorSuspended) {
+        if(isSafeToRestoreReplicaAfterWriteFailure(error))await restoreTemporaryFailoverAfterMirror();
+        else await markTemporaryNotReady(error);
+        mirrorSuspended=false;
+      }
+      if(auto&&backend==='primary'&&isQuotaExceeded(error)) {
+        const switched=await switchToTemporaryOnQuota();
+        if(switched) {
+          backend='temporary';
+          outcome=await perform(getFirestoreForBackend('temporary'));
+        } else throw error;
+      } else throw error;
+    }
+    if(mirrorSuspended) {
+      if(outcome.mirrorPayload) {
+        try {
+          await mirrorWrite(selectedDb,getFirestoreForBackend('temporary'),outcome.mirrorPayload);
+          await restoreTemporaryFailoverAfterMirror();
+        } catch(mirrorError) {
+          await markTemporaryNotReady(mirrorError);
+          console.error('[member-points] Temporary mirror disabled after points transaction.');
+        }
+      } else await restoreTemporaryFailoverAfterMirror();
+      mirrorSuspended=false;
+    }
+    return {status:200,body:outcome.body};
+  } catch(error) {
+    if(mirrorSuspended) {
+      try {
+        if(isSafeToRestoreReplicaAfterWriteFailure(error))await restoreTemporaryFailoverAfterMirror();
+        else await markTemporaryNotReady(error);
+      } catch(stateError) { console.error('[member-points] Replica state recovery failed.'); }
+    }
+    if(isQuotaExceeded(error))return {status:429,body:{error:'Kuota Firebase tercapai dan database cadangan belum dapat digunakan.',code:'RESOURCE_EXHAUSTED'}};
+    return {status:error.status||500,body:{error:error.message||'Transaksi poin gagal.'}};
+  } finally { if(release)await release().catch(()=>{}); }
+}
 
 export default async function handler(req,res) {
   if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
