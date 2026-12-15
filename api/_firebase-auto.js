@@ -60,7 +60,7 @@ export function isQuotaExceeded(error) {
   const message = String(error.message || '');
   return Number(error.code) === 8 ||
     code === 'RESOURCE_EXHAUSTED' ||
-    /\\bRESOURCE[_ -]EXHAUSTED\\b|\\bQUOTA\\s+EXCEEDED\\b/i.test(message);
+    /\bRESOURCE[_ -]EXHAUSTED\b|\bQUOTA\s+EXCEEDED\b/i.test(message);
 }
 
 // These errors are rejected before Firestore commits the write. Keeping the
