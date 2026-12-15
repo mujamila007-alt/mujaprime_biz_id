@@ -76,7 +76,8 @@ export function getFirebaseBackendInfo(backendOverride) {
 // The named accessor is used only by the protected, read-only preflight audit.
 export function getFirestoreForBackend(backendOverride) {
   const config = selectedFirebaseConfig(backendOverride);
-  if (config.backend === 'auto' || config.backend === 'manual') throw new Error('Mode ' + config.backend + ' harus memilih backend secara dinamis.');
+  if (config.backend === 'auto') throw new Error('Gunakan resolveAutoBackend() untuk memilih backend pada mode auto.');
+  if (config.backend === 'manual') throw new Error('Gunakan resolveManualBackend() untuk memilih backend pada mode manual.');
   const appName = 'muja-prime-' + config.backend + '-' + (config.projectId || 'default');
   let app = admin.apps.find(item => item.name === appName);
 
