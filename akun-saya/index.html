@@ -1423,7 +1423,7 @@ async function loadPage(){
     var hadLegacyLocalSession=ls('muja_user_registered','false')==='true',legacyEmail=ls('muja_user_email','');
     qs('loadingState').style.display='none';
     try{
-        var response=await fetch('/api/member/session',{credentials:'same-origin',cache:'no-store'});
+        var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:session'})});
         var data=await response.json().catch(function(){return {};});
         if(!response.ok)throw new Error(data.error||'Layanan akun belum tersedia.');
         if(data.authenticated&&data.user){
