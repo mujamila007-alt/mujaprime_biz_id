@@ -3265,7 +3265,7 @@ function dragEnd(e) {
         if(!confirm('Pastikan identitas member sudah diperiksa sebelum menerbitkan kode aktivasi. Lanjutkan?'))return;
         btn.disabled=true;btn.textContent='Membuat kode...';box.style.display='block';box.textContent='Memproses permintaan...';
         try{
-            const response=await fetch('/api/member/setup-code',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+            const response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:setup-code',email})});
             const data=await response.json().catch(()=>({}));
             if(!response.ok)throw new Error(data.error||'Kode aktivasi gagal dibuat.');
             box.textContent='Member: '+(data.name||'-')+' | Email: '+data.email+' | WhatsApp: '+(data.whatsapp||'-')+' | Kode aktivasi: '+data.code+' | Berlaku 20 menit. ';
