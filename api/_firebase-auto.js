@@ -252,14 +252,15 @@ async function assertTemporaryEmpty(temporary) {
   }
 }
 
-async function assertAutoMode() {
-  if (String(process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase() !== 'auto') {
-    throw new Error('Ubah FIREBASE_BACKEND menjadi auto satu kali sebelum menyiapkan replika Firebase.');
+async function assertManagedMode() {
+  const mode = String(process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase();
+  if (!['auto','manual'].includes(mode)) {
+    throw new Error('Mode pengelolaan Firebase belum diaktifkan.');
   }
 }
 
 export async function bootstrapTemporaryReplica() {
-  await assertAutoMode();
+  await assertManagedMode();
   const release = await acquireAutoWriteLock();
   try {
     const state = await readState();
@@ -311,7 +312,7 @@ export async function bootstrapTemporaryReplica() {
 }
 
 export async function repairTemporaryReplica(confirmReplace) {
-  await assertAutoMode();
+  await assertManagedMode();
   if (confirmReplace !== true) {
     throw new Error('Repair membutuhkan confirmReplace=true karena isi Firebase Temporary akan disamakan ulang dengan Primary.');
   }
@@ -351,6 +352,62 @@ export async function repairTemporaryReplica(confirmReplace) {
       await getPool().query(
         'UPDATE muja_firebase_failover_state SET temporary_ready=FALSE, sync_in_progress=FALSE, ' +
         'sync_started_at=NULL, last_error=$1, updated_at=NOW() WHERE id=1',
+        [safeErrorCode(error)]
+      );
+      throw error;
+    }
+  } finally {
+    await release();
+  }
+}
+
+export async function resolveManualBackend() {
+  await ensureStateTable();
+  return getAutoBackendState();
+}
+
+export async function switchManualBackend(target) {
+  const mode = String(process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase();
+  if (mode !== 'manual') throw new Error('Kontrol manual Firebase belum diaktifkan.');
+  if (!['primary','temporary'].includes(target)) throw new Error('Tujuan perpindahan Firebase tidak valid.');
+
+  const release = await acquireAutoWriteLock();
+  try {
+    const state = await readState();
+    if (state.sync_in_progress === true) throw new Error('Sinkronisasi Firebase sedang berlangsung.');
+    if (target === state.active_backend) {
+      return { ok:true, status:'already_active', ...(await getAutoBackendState()) };
+    }
+
+    if (target === 'temporary') {
+      if (state.active_backend !== 'primary' || state.temporary_ready !== true) {
+        throw new Error('Firebase Temporary belum siap dan terverifikasi. Perpindahan dibatalkan.');
+      }
+      await getFirestoreForBackend('temporary').collection('settings').limit(1).get();
+      const changed = await getPool().query(
+        "UPDATE muja_firebase_failover_state SET active_backend='temporary', last_failover_at=NOW(), last_error='manual_switch_to_temporary', updated_at=NOW() WHERE id=1 AND active_backend='primary' AND temporary_ready=TRUE AND sync_in_progress=FALSE RETURNING id"
+      );
+      if (!changed.rowCount) throw new Error('Status Firebase berubah saat perpindahan. Muat ulang status dan coba lagi.');
+      return { ok:true, status:'switched_to_temporary', ...(await getAutoBackendState()) };
+    }
+
+    if (state.active_backend !== 'temporary') throw new Error('Status backend aktif tidak sesuai.');
+    await getPool().query(
+      "UPDATE muja_firebase_failover_state SET sync_in_progress=TRUE, sync_started_at=NOW(), last_error=NULL, updated_at=NOW() WHERE id=1 AND active_backend='temporary'"
+    );
+    try {
+      const result = await syncFirestore(
+        getFirestoreForBackend('temporary'),
+        getFirestoreForBackend('primary'),
+        { deleteMissing:true }
+      );
+      await getPool().query(
+        "UPDATE muja_firebase_failover_state SET active_backend='primary', temporary_ready=TRUE, sync_in_progress=FALSE, sync_started_at=NULL, last_failback_at=NOW(), last_error=NULL, updated_at=NOW() WHERE id=1"
+      );
+      return { ok:true, status:'synced_and_switched_to_primary', totalDocuments:result.totalDocuments, collectionCounts:result.counts, ...(await getAutoBackendState()) };
+    } catch (error) {
+      await getPool().query(
+        "UPDATE muja_firebase_failover_state SET sync_in_progress=FALSE, sync_started_at=NULL, last_error=$1, updated_at=NOW() WHERE id=1 AND active_backend='temporary'",
         [safeErrorCode(error)]
       );
       throw error;
