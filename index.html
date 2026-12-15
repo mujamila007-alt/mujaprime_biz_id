@@ -1424,6 +1424,7 @@ async function refreshUserDataFromFirestore() {
         ['muja_deleted_by_admin','muja_deleted_wa','muja_deleted_email','muja_deleted_email_'+String(user.email||'').toLowerCase()].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
     }catch(e){
         console.warn('Sinkron akun:',e.message);
+        if(hadLegacyLocalSession){sessionStorage.setItem('muja_legacy_member_login','1');sessionStorage.setItem('muja_legacy_member_email',previousEmail);}
         ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(function(k){try{localStorage.removeItem(k);}catch(_){}});
     }
     updateUserAvatar();
