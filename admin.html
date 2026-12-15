@@ -1406,13 +1406,17 @@ body { background-attachment: fixed !important; }
                 </div>
             </div>
             <div class="section-card" style="margin:16px 0;padding:16px;border:1px solid var(--border-2);border-radius:14px;">
-                <h3 style="margin:0 0 6px;">Aktivasi Password Member Lama</h3>
-                <p style="margin:0 0 12px;color:var(--text-secondary);font-size:12px;line-height:1.6;">Cari email member lama untuk membuat kode aktivasi sekali pakai. Pastikan identitas member diperiksa terlebih dahulu, lalu kirim kode ke nomor WhatsApp yang terdaftar. Kode berlaku 20 menit.</p>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                    <input id="memberSetupEmail" type="email" placeholder="Email member lama" style="min-width:240px;flex:1;padding:10px;border-radius:9px;border:1px solid var(--border-2);background:var(--bg-card);color:var(--text-primary);">
-                    <button class="btn btn-primary" id="memberSetupGenerateBtn" type="button" onclick="generateMemberSetupCode()">Buat Kode Aktivasi</button>
+                <h3 style="margin:0 0 6px;">Atur / Reset Password Member</h3>
+                <p style="margin:0 0 12px;color:var(--text-secondary);font-size:12px;line-height:1.6;">Gunakan untuk member lama yang belum memiliki password atau member yang lupa password. Pastikan identitas pemilik akun diverifikasi terlebih dahulu. Password tersimpan sebagai hash, sehingga admin tidak dapat melihat password yang sudah tersimpan. Berikan password sementara kepada member melalui komunikasi yang sudah diverifikasi dan minta mereka menggantinya setelah login.</p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;align-items:center;">
+                    <input id="memberPasswordEmail" type="email" placeholder="Email member" autocomplete="off" style="min-width:0;padding:10px;border-radius:9px;border:1px solid var(--border-2);background:var(--bg-card);color:var(--text-primary);">
+                    <input id="memberPasswordNew" type="password" minlength="10" maxlength="128" placeholder="Password baru (min. 10 karakter)" autocomplete="new-password" style="min-width:0;padding:10px;border-radius:9px;border:1px solid var(--border-2);background:var(--bg-card);color:var(--text-primary);">
+                    <input id="memberPasswordConfirm" type="password" minlength="10" maxlength="128" placeholder="Ulangi password baru" autocomplete="new-password" style="min-width:0;padding:10px;border-radius:9px;border:1px solid var(--border-2);background:var(--bg-card);color:var(--text-primary);">
                 </div>
-                <div id="memberSetupCodeResult" style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:var(--bg-card2);font-size:13px;line-height:1.7;"></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+                    <button class="btn btn-primary" id="memberPasswordSaveBtn" type="button" onclick="setMemberPassword()">Simpan / Reset Password</button>
+                </div>
+                <div id="memberPasswordResult" style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:var(--bg-card2);font-size:13px;line-height:1.7;"></div>
             </div>
             <div class="stats-grid">
                 <div class="stat-card"><h3>Total</h3><div class="value" id="totalRegistrations">0</div></div>
@@ -3258,27 +3262,29 @@ function dragEnd(e) {
         }).join('');
     }
     
-    async function generateMemberSetupCode(){
-        const email=(document.getElementById('memberSetupEmail')?.value||'').trim().toLowerCase();
-        const btn=document.getElementById('memberSetupGenerateBtn'),box=document.getElementById('memberSetupCodeResult');
+    async function setMemberPassword(){
+        const email=(document.getElementById('memberPasswordEmail')?.value||'').trim().toLowerCase();
+        const password=document.getElementById('memberPasswordNew')?.value||'';
+        const confirmPassword=document.getElementById('memberPasswordConfirm')?.value||'';
+        const btn=document.getElementById('memberPasswordSaveBtn');
+        const box=document.getElementById('memberPasswordResult');
         if(!email){alert('Masukkan email member terlebih dahulu.');return;}
-        if(!confirm('Pastikan identitas member sudah diperiksa sebelum menerbitkan kode aktivasi. Lanjutkan?'))return;
-        btn.disabled=true;btn.textContent='Membuat kode...';box.style.display='block';box.textContent='Memproses permintaan...';
+        if(password.length<10){alert('Password minimal 10 karakter.');return;}
+        if(password!==confirmPassword){alert('Konfirmasi password tidak sama.');return;}
+        if(!confirm('Pastikan identitas pemilik akun sudah diverifikasi. Password akun ini akan dibuat atau direset dan semua sesi login lama akan dikeluarkan. Lanjutkan?'))return;
+        btn.disabled=true;btn.textContent='Menyimpan...';box.style.display='block';box.textContent='Memproses perubahan password...';
         try{
-            const response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:setup-code',email})});
+            const response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:admin-set-password',email,password,confirmPassword})});
             const data=await response.json().catch(()=>({}));
-            if(!response.ok)throw new Error(data.error||'Kode aktivasi gagal dibuat.');
-            box.textContent='Member: '+(data.name||'-')+' | Email: '+data.email+' | WhatsApp: '+(data.whatsapp||'-')+' | Kode aktivasi: '+data.code+' | Berlaku 20 menit. ';
-            const wa=String(data.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62');
-            if(wa){
-                const message='Halo '+(data.name||'Member')+', ini kode aktivasi untuk mengamankan akun MUJAPRIME Anda: '+data.code+'. Kode berlaku 20 menit dan hanya dapat digunakan satu kali. Masukkan kode ini pada halaman Akun Saya untuk membuat password.';
-                const link=document.createElement('a');link.href='https://wa.me/'+wa+'?text='+encodeURIComponent(message);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Kirim kode melalui WhatsApp';
-                link.style.display='inline-block';link.style.marginTop='8px';link.style.color='var(--ember-500)';link.style.fontWeight='700';box.appendChild(link);
-            }
-        }catch(error){box.textContent=error.message||'Kode aktivasi gagal dibuat.';}
-        finally{btn.disabled=false;btn.textContent='Buat Kode Aktivasi';}
+            if(!response.ok)throw new Error(data.error||'Password member gagal diperbarui.');
+            box.textContent='Password berhasil dibuat atau direset untuk '+(data.name||email)+'. Password tersimpan dengan aman dan tidak dapat dilihat kembali. Sampaikan password sementara kepada member melalui saluran yang sudah diverifikasi, lalu minta member menggantinya setelah login.';
+            document.getElementById('memberPasswordNew').value='';
+            document.getElementById('memberPasswordConfirm').value='';
+        }catch(error){box.textContent=error.message||'Password member gagal diperbarui.';}
+        finally{btn.disabled=false;btn.textContent='Simpan / Reset Password';}
     }
-    window.generateMemberSetupCode=generateMemberSetupCode;
+    window.setMemberPassword=setMemberPassword;
+
     function searchRegistrations(){const q=document.getElementById('regSearchInput').value.trim().toLowerCase();renderRegistrationsTable(q?allRegistrations.filter(r=>(r.name||'').toLowerCase().includes(q)||(r.whatsapp||'').includes(q)||(r.email||'').includes(q)):allRegistrations);}
     function resetRegSearch(){document.getElementById('regSearchInput').value='';renderRegistrationsTable(allRegistrations);}
     
