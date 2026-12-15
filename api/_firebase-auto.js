@@ -163,6 +163,28 @@ function normalizeForCompare(value) {
   return value;
 }
 
+export function cloneForTargetFirestore(value, targetDb) {
+  if (value == null) return value;
+  if (value instanceof admin.firestore.DocumentReference) {
+    return targetDb.doc(value.path);
+  }
+  if (value instanceof admin.firestore.GeoPoint) {
+    return new admin.firestore.GeoPoint(value.latitude, value.longitude);
+  }
+  if (value instanceof admin.firestore.Timestamp) return value;
+  if (value instanceof Date) return new Date(value.getTime());
+  if (Buffer.isBuffer(value)) return Buffer.from(value);
+  if (Array.isArray(value)) return value.map(item => cloneForTargetFirestore(item, targetDb));
+  if (typeof value === 'object') {
+    const output = {};
+    for (const [key, child] of Object.entries(value)) {
+      output[key] = cloneForTargetFirestore(child, targetDb);
+    }
+    return output;
+  }
+  return value;
+}
+
 async function syncFirestore(source, target, options = {}) {
   const deleteMissing = options.deleteMissing === true;
   const counts = {};
@@ -182,7 +204,7 @@ async function syncFirestore(source, target, options = {}) {
     const operations = sourceSnapshot.docs.map(doc => ({
       type:'set',
       id:doc.id,
-      data:doc.data()
+      data:cloneForTargetFirestore(doc.data(), target)
     }));
 
     if (deleteMissing && targetSnapshot) {
