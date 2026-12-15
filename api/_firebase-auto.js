@@ -1,0 +1,427 @@
+import admin from 'firebase-admin';
+import { Pool } from '@neondatabase/serverless';
+import { getFirebaseBackendInfo, getFirestoreForBackend } from './_firebase.js';
+
+const COLLECTIONS = [
+  'access_tokens','ai_chat_logs','app_installs','app_stats','collection_items',
+  'deleted_accounts','email_logs','leaderboard','manual_members','capcut_members',
+  'orders','poin_products','poin_redeems','products','registered_emails',
+  'registrations','sections','settings','user_poins'
+];
+const LOCK_KEY_1 = 193628782;
+const LOCK_KEY_2 = 4217;
+const MAX_SYNC_DOCUMENTS = 10000;
+const FAILBACK_PROBE_INTERVAL_MS = 15 * 60 * 1000;
+const STALE_SYNC_MS = 15 * 60 * 1000;
+
+let pool;
+let schemaPromise;
+
+function getPool() {
+  const connectionString = process.env.DATABASE_URL ||
+    process.env.DATABASE_POSTGRES_URL ||
+    process.env.DATABASE_POSTGRES_PRISMA_URL;
+  if (!connectionString) {
+    throw new Error('Mode Firebase auto memerlukan koneksi Neon untuk menyimpan status failover secara persisten.');
+  }
+  if (!pool) pool = new Pool({ connectionString, max: 3 });
+  return pool;
+}
+
+async function ensureStateTable() {
+  const db = getPool();
+  if (!schemaPromise) {
+    schemaPromise = db.query(
+      "CREATE TABLE IF NOT EXISTS muja_firebase_failover_state (" +
+      "id SMALLINT PRIMARY KEY CHECK (id = 1), " +
+      "active_backend TEXT NOT NULL DEFAULT 'primary' CHECK (active_backend IN ('primary','temporary')), " +
+      "temporary_ready BOOLEAN NOT NULL DEFAULT FALSE, " +
+      "sync_in_progress BOOLEAN NOT NULL DEFAULT FALSE, " +
+      "sync_started_at TIMESTAMPTZ, last_primary_probe_at TIMESTAMPTZ, " +
+      "last_failover_at TIMESTAMPTZ, last_failback_at TIMESTAMPTZ, " +
+      "last_error TEXT, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
+    ).then(() => db.query(
+      "INSERT INTO muja_firebase_failover_state (id) VALUES (1) ON CONFLICT (id) DO NOTHING"
+    )).catch(error => {
+      schemaPromise = null;
+      throw error;
+    });
+  }
+  await schemaPromise;
+}
+
+function safeErrorCode(error) {
+  return String(error && (error.code || error.name) || 'unknown').slice(0, 100);
+}
+
+export function isQuotaExceeded(error) {
+  return !!error && (
+    Number(error.code) === 8 ||
+    error.code === 'RESOURCE_EXHAUSTED' ||
+    /RESOURCE_EXHAUSTED|Quota exceeded/i.test(String(error.message || ''))
+  );
+}
+
+async function readState(queryable = getPool()) {
+  const result = await queryable.query(
+    'SELECT active_backend, temporary_ready, sync_in_progress, sync_started_at, last_primary_probe_at, last_failover_at, last_failback_at, last_error FROM muja_firebase_failover_state WHERE id=1'
+  );
+  if (!result.rows[0]) throw new Error('Status Firebase auto belum tersedia di Neon.');
+  return result.rows[0];
+}
+
+function publicState(row) {
+  return {
+    activeBackend: row.active_backend,
+    temporaryReady: row.temporary_ready === true,
+    syncInProgress: row.sync_in_progress === true,
+    syncStartedAt: row.sync_started_at ? new Date(row.sync_started_at).toISOString() : null,
+    lastPrimaryProbeAt: row.last_primary_probe_at ? new Date(row.last_primary_probe_at).toISOString() : null,
+    lastFailoverAt: row.last_failover_at ? new Date(row.last_failover_at).toISOString() : null,
+    lastFailbackAt: row.last_failback_at ? new Date(row.last_failback_at).toISOString() : null,
+    lastError: row.last_error || null
+  };
+}
+
+async function acquireLock(wait) {
+  await ensureStateTable();
+  const client = await getPool().connect();
+  try {
+    const result = wait
+      ? await client.query('SELECT pg_advisory_lock($1,$2)', [LOCK_KEY_1, LOCK_KEY_2])
+      : await client.query('SELECT pg_try_advisory_lock($1,$2) AS locked', [LOCK_KEY_1, LOCK_KEY_2]);
+    if (!wait && result.rows[0] && result.rows[0].locked !== true) {
+      client.release();
+      return null;
+    }
+    let released = false;
+    return async function releaseLock() {
+      if (released) return;
+      released = true;
+      try {
+        await client.query('SELECT pg_advisory_unlock($1,$2)', [LOCK_KEY_1, LOCK_KEY_2]);
+      } finally {
+        client.release();
+      }
+    };
+  } catch (error) {
+    client.release();
+    throw error;
+  }
+}
+
+export async function acquireAutoWriteLock() {
+  return acquireLock(true);
+}
+
+export async function getAutoBackendState() {
+  await ensureStateTable();
+  return publicState(await readState());
+}
+
+async function recoverStaleSync() {
+  await getPool().query(
+    "UPDATE muja_firebase_failover_state " +
+    "SET sync_in_progress=FALSE, sync_started_at=NULL, last_primary_probe_at=NULL, " +
+    "last_error='stale_sync_recovered', updated_at=NOW() " +
+    "WHERE id=1 AND sync_in_progress=TRUE AND sync_started_at < NOW() - INTERVAL '15 minutes'"
+  );
+}
+
+function normalizeForCompare(value) {
+  if (value == null) return value;
+  if (value instanceof admin.firestore.Timestamp) {
+    return { __mujaType:'timestamp', iso:value.toDate().toISOString() };
+  }
+  if (value instanceof Date) {
+    return { __mujaType:'timestamp', iso:value.toISOString() };
+  }
+  if (Buffer.isBuffer(value)) {
+    return { __mujaType:'bytes', base64:value.toString('base64') };
+  }
+  if (Array.isArray(value)) return value.map(normalizeForCompare);
+  if (typeof value === 'object') {
+    if (typeof value.path === 'string' && value.firestore) {
+      return { __mujaType:'reference', path:value.path };
+    }
+    if (value.constructor && value.constructor.name === 'GeoPoint' &&
+        typeof value.latitude === 'number' && typeof value.longitude === 'number') {
+      return { __mujaType:'geoPoint', latitude:value.latitude, longitude:value.longitude };
+    }
+    const out = {};
+    for (const key of Object.keys(value).sort()) out[key] = normalizeForCompare(value[key]);
+    return out;
+  }
+  return value;
+}
+
+async function syncFirestore(source, target, options = {}) {
+  const deleteMissing = options.deleteMissing === true;
+  const counts = {};
+  let totalDocuments = 0;
+
+  for (const collection of COLLECTIONS) {
+    const sourceSnapshot = await source.collection(collection).get();
+    totalDocuments += sourceSnapshot.size;
+    if (totalDocuments > MAX_SYNC_DOCUMENTS) {
+      throw new Error('AUTO_SYNC_LIMIT: jumlah dokumen melewati batas aman sinkronisasi otomatis (' + MAX_SYNC_DOCUMENTS + ').');
+    }
+
+    const targetSnapshot = deleteMissing
+      ? await target.collection(collection).get()
+      : null;
+    const sourceIds = new Set(sourceSnapshot.docs.map(doc => doc.id));
+    const operations = sourceSnapshot.docs.map(doc => ({
+      type:'set',
+      id:doc.id,
+      data:doc.data()
+    }));
+
+    if (deleteMissing && targetSnapshot) {
+      for (const doc of targetSnapshot.docs) {
+        if (!sourceIds.has(doc.id)) operations.push({ type:'delete', id:doc.id });
+      }
+    }
+
+    for (let start=0; start<operations.length; start+=400) {
+      const batch = target.batch();
+      const chunk = operations.slice(start,start+400);
+      for (const operation of chunk) {
+        const ref = target.collection(collection).doc(operation.id);
+        if (operation.type === 'delete') batch.delete(ref);
+        else batch.set(ref, operation.data);
+      }
+      await batch.commit();
+    }
+
+    const verifySnapshot = await target.collection(collection).get();
+    if (verifySnapshot.size !== sourceSnapshot.size) {
+      throw new Error('AUTO_SYNC_VERIFY_FAILED: jumlah dokumen berbeda pada koleksi ' + collection + '.');
+    }
+    const verified = new Map(verifySnapshot.docs.map(doc => [doc.id, doc.data()]));
+    for (const sourceDoc of sourceSnapshot.docs) {
+      if (!verified.has(sourceDoc.id) ||
+          JSON.stringify(normalizeForCompare(sourceDoc.data())) !== JSON.stringify(normalizeForCompare(verified.get(sourceDoc.id)))) {
+        throw new Error('AUTO_SYNC_VERIFY_FAILED: isi dokumen berbeda pada koleksi ' + collection + '.');
+      }
+    }
+    counts[collection] = sourceSnapshot.size;
+  }
+
+  return { totalDocuments, counts };
+}
+
+async function assertTemporaryEmpty(temporary) {
+  const nonEmpty = [];
+  for (const collection of COLLECTIONS) {
+    const snapshot = await temporary.collection(collection).limit(1).get();
+    if (!snapshot.empty) nonEmpty.push(collection);
+  }
+  if (nonEmpty.length) {
+    throw new Error('Firebase Temporary tidak kosong pada koleksi: ' + nonEmpty.join(', ') + '. Gunakan repair dengan konfirmasi setelah memastikan Primary adalah sumber data yang benar.');
+  }
+}
+
+async function assertAutoMode() {
+  if (String(process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase() !== 'auto') {
+    throw new Error('Ubah FIREBASE_BACKEND menjadi auto satu kali sebelum menyiapkan replika Firebase.');
+  }
+}
+
+export async function bootstrapTemporaryReplica() {
+  await assertAutoMode();
+  const release = await acquireAutoWriteLock();
+  try {
+    const state = await readState();
+    if (state.active_backend !== 'primary') {
+      throw new Error('Bootstrap hanya boleh dijalankan saat backend aktif masih Primary.');
+    }
+    if (state.temporary_ready === true) {
+      throw new Error('Firebase Temporary sudah ditandai siap. Bootstrap ulang ditolak.');
+    }
+
+    const primaryInfo = getFirebaseBackendInfo('primary');
+    const temporaryInfo = getFirebaseBackendInfo('temporary');
+    if (!primaryInfo.projectId || !temporaryInfo.projectId || primaryInfo.projectId === temporaryInfo.projectId) {
+      throw new Error('Project ID Primary dan Temporary harus tersedia dan berbeda.');
+    }
+
+    await getPool().query(
+      'UPDATE muja_firebase_failover_state SET sync_in_progress=TRUE, sync_started_at=NOW(), last_error=NULL, updated_at=NOW() WHERE id=1'
+    );
+
+    try {
+      const primary = getFirestoreForBackend('primary');
+      const temporary = getFirestoreForBackend('temporary');
+      await assertTemporaryEmpty(temporary);
+      const result = await syncFirestore(primary, temporary, { deleteMissing:false });
+      await getPool().query(
+        "UPDATE muja_firebase_failover_state SET active_backend='primary', temporary_ready=TRUE, " +
+        "sync_in_progress=FALSE, sync_started_at=NULL, last_error=NULL, updated_at=NOW() WHERE id=1"
+      );
+      return {
+        ok:true,
+        status:'replica_ready',
+        sourceProjectId:primaryInfo.projectId,
+        temporaryProjectId:temporaryInfo.projectId,
+        totalDocuments:result.totalDocuments,
+        collectionCounts:result.counts
+      };
+    } catch (error) {
+      await getPool().query(
+        'UPDATE muja_firebase_failover_state SET temporary_ready=FALSE, sync_in_progress=FALSE, ' +
+        'sync_started_at=NULL, last_error=$1, updated_at=NOW() WHERE id=1',
+        [safeErrorCode(error)]
+      );
+      throw error;
+    }
+  } finally {
+    await release();
+  }
+}
+
+export async function repairTemporaryReplica(confirmReplace) {
+  await assertAutoMode();
+  if (confirmReplace !== true) {
+    throw new Error('Repair membutuhkan confirmReplace=true karena isi Firebase Temporary akan disamakan ulang dengan Primary.');
+  }
+  const release = await acquireAutoWriteLock();
+  try {
+    const state = await readState();
+    if (state.active_backend !== 'primary') {
+      throw new Error('Repair Primary ke Temporary hanya boleh dilakukan ketika Primary masih menjadi backend aktif.');
+    }
+    const primaryInfo = getFirebaseBackendInfo('primary');
+    const temporaryInfo = getFirebaseBackendInfo('temporary');
+    if (!primaryInfo.projectId || !temporaryInfo.projectId || primaryInfo.projectId === temporaryInfo.projectId) {
+      throw new Error('Project ID Primary dan Temporary harus tersedia dan berbeda.');
+    }
+    await getPool().query(
+      'UPDATE muja_firebase_failover_state SET sync_in_progress=TRUE, sync_started_at=NOW(), temporary_ready=FALSE, last_error=NULL, updated_at=NOW() WHERE id=1'
+    );
+    try {
+      const result = await syncFirestore(
+        getFirestoreForBackend('primary'),
+        getFirestoreForBackend('temporary'),
+        { deleteMissing:true }
+      );
+      await getPool().query(
+        "UPDATE muja_firebase_failover_state SET active_backend='primary', temporary_ready=TRUE, " +
+        "sync_in_progress=FALSE, sync_started_at=NULL, last_error=NULL, updated_at=NOW() WHERE id=1"
+      );
+      return {
+        ok:true,
+        status:'replica_repaired',
+        sourceProjectId:primaryInfo.projectId,
+        temporaryProjectId:temporaryInfo.projectId,
+        totalDocuments:result.totalDocuments,
+        collectionCounts:result.counts
+      };
+    } catch (error) {
+      await getPool().query(
+        'UPDATE muja_firebase_failover_state SET temporary_ready=FALSE, sync_in_progress=FALSE, ' +
+        'sync_started_at=NULL, last_error=$1, updated_at=NOW() WHERE id=1',
+        [safeErrorCode(error)]
+      );
+      throw error;
+    }
+  } finally {
+    await release();
+  }
+}
+
+export async function suspendTemporaryFailoverForMirror() {
+  await ensureStateTable();
+  const result = await getPool().query(
+    "UPDATE muja_firebase_failover_state SET temporary_ready=FALSE, last_error='replication_in_progress', updated_at=NOW() " +
+    "WHERE id=1 AND active_backend='primary' AND temporary_ready=TRUE RETURNING id"
+  );
+  return result.rowCount > 0;
+}
+
+export async function restoreTemporaryFailoverAfterMirror() {
+  await getPool().query(
+    "UPDATE muja_firebase_failover_state SET temporary_ready=TRUE, last_error=NULL, updated_at=NOW() " +
+    "WHERE id=1 AND active_backend='primary' AND sync_in_progress=FALSE"
+  );
+}
+
+export async function markTemporaryNotReady(error) {
+  await ensureStateTable();
+  await getPool().query(
+    'UPDATE muja_firebase_failover_state SET temporary_ready=FALSE, last_error=$1, updated_at=NOW() WHERE id=1',
+    [safeErrorCode(error)]
+  );
+}
+
+export async function switchToTemporaryOnQuota() {
+  await ensureStateTable();
+  const result = await getPool().query(
+    "UPDATE muja_firebase_failover_state SET active_backend='temporary', last_failover_at=NOW(), " +
+    "last_error='primary_resource_exhausted', updated_at=NOW() " +
+    'WHERE id=1 AND temporary_ready=TRUE AND sync_in_progress=FALSE RETURNING active_backend'
+  );
+  return result.rowCount > 0;
+}
+
+async function maybeFailback() {
+  const initial = await readState();
+  if (initial.active_backend !== 'temporary' || initial.temporary_ready !== true) return;
+
+  const release = await acquireLock(false);
+  if (!release) return;
+
+  try {
+    let state = await readState();
+    if (state.active_backend !== 'temporary' || state.temporary_ready !== true) return;
+
+    if (state.sync_in_progress === true) {
+      const started = state.sync_started_at ? new Date(state.sync_started_at).getTime() : 0;
+      if (started && Date.now() - started < STALE_SYNC_MS) return;
+      await getPool().query(
+        "UPDATE muja_firebase_failover_state SET sync_in_progress=FALSE, sync_started_at=NULL, " +
+        "last_primary_probe_at=NULL, last_error='stale_sync_recovered', updated_at=NOW() WHERE id=1"
+      );
+      state = await readState();
+    }
+
+    const lastProbe = state.last_primary_probe_at ? new Date(state.last_primary_probe_at).getTime() : 0;
+    if (lastProbe && Date.now() - lastProbe < FAILBACK_PROBE_INTERVAL_MS) return;
+
+    await getPool().query(
+      'UPDATE muja_firebase_failover_state SET last_primary_probe_at=NOW(), sync_in_progress=TRUE, ' +
+      'sync_started_at=NOW(), last_error=NULL, updated_at=NOW() WHERE id=1'
+    );
+
+    try {
+      const primary = getFirestoreForBackend('primary');
+      await primary.collection('__muja_system').doc('health_probe').set({
+        checkedAt:admin.firestore.FieldValue.serverTimestamp()
+      }, { merge:true });
+
+      const temporary = getFirestoreForBackend('temporary');
+      await syncFirestore(temporary, primary, { deleteMissing:true });
+
+      await getPool().query(
+        "UPDATE muja_firebase_failover_state SET active_backend='primary', temporary_ready=TRUE, " +
+        "sync_in_progress=FALSE, sync_started_at=NULL, last_failback_at=NOW(), " +
+        "last_error=NULL, updated_at=NOW() WHERE id=1"
+      );
+    } catch (error) {
+      await getPool().query(
+        'UPDATE muja_firebase_failover_state SET sync_in_progress=FALSE, sync_started_at=NULL, ' +
+        'last_error=$1, updated_at=NOW() WHERE id=1',
+        [safeErrorCode(error)]
+      );
+    }
+  } finally {
+    await release();
+  }
+}
+
+export async function resolveAutoBackend() {
+  await ensureStateTable();
+  await recoverStaleSync();
+  await maybeFailback();
+  return getAutoBackendState();
+}
