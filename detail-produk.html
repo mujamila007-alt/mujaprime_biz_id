@@ -891,21 +891,14 @@ async function processPayment() {
 }
 
 async function getUserCurrentPoin(wa) {
-    if (!wa) return 0;
     try {
-        let snap = await db.collection('registrations').where('whatsapp', '==', wa).limit(1).get();
-        if (!snap.empty) return snap.docs[0].data().poin || 0;
-        const waClean = wa.replace(/\D/g, '');
-        if (waClean.startsWith('0')) {
-            snap = await db.collection('registrations').where('whatsapp', '==', '62' + waClean.substring(1)).limit(1).get();
-            if (!snap.empty) return snap.docs[0].data().poin || 0;
-        }
-        if (waClean.startsWith('62')) {
-            snap = await db.collection('registrations').where('whatsapp', '==', '0' + waClean.substring(2)).limit(1).get();
-            if (!snap.empty) return snap.docs[0].data().poin || 0;
-        }
-    } catch(e) {}
-    return 0;
+        const response=await fetch('/api/member/session',{credentials:'same-origin',cache:'no-store'});
+        const data=await response.json();
+        if(!response.ok||!data.authenticated||!data.user)return 0;
+        const loggedWa=String(data.user.whatsapp||'').replace(/\D/g,'');
+        const requestedWa=String(wa||'').replace(/\D/g,'');
+        return loggedWa&&loggedWa===requestedWa?Number(data.user.poin||0):0;
+    } catch(e) { return 0; }
 }
 
 async function loadProductDetail() {
