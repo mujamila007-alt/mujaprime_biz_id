@@ -1169,3 +1169,125 @@ body.light-mode #adminPanel #page-expiring .badge-pending {
   background: #f5eee8 !important;
   border-color: #e9ddd3 !important;
 }
+
+
+/* MUJAPRIME ADMIN UNIFIED FINISH — shared /adminuser-aktif/ pages */
+:root {
+  --mj-bg: #111213;
+  --mj-bg-2: #181818;
+  --mj-panel: #1c1c1c;
+  --mj-card: #222222;
+  --mj-card-2: #292929;
+  --mj-line: rgba(241,196,90,.15);
+  --mj-line-strong: rgba(241,196,90,.28);
+  --mj-text: #f8f3ec;
+  --mj-muted: #b9aea3;
+  --mj-orange: #f47721;
+  --mj-orange-deep: #e65c17;
+  --mj-gold: #f1c45a;
+}
+body, #adminPanel { color: var(--mj-text) !important; background: #111213 !important; font-family: "Inter","Outfit",system-ui,sans-serif !important; }
+#adminPanel .sidebar {
+  background: #181818 !important;
+  border-right: 1px solid rgba(241,196,90,.14) !important;
+  box-shadow: 12px 0 34px rgba(0,0,0,.16) !important;
+}
+#adminPanel .sidebar-brand { border-bottom-color: rgba(241,196,90,.12) !important; }
+#adminPanel .sidebar .nav-item {
+  color: #c5b9ad !important;
+  border-radius: 11px !important;
+}
+#adminPanel .sidebar .nav-item:hover {
+  color: #ffe0a2 !important;
+  background: rgba(244,119,33,.09) !important;
+}
+#adminPanel .sidebar .nav-item.active {
+  color: #ffe0a2 !important;
+  background: linear-gradient(100deg,rgba(244,119,33,.20),rgba(241,196,90,.07)) !important;
+  border: 1px solid rgba(241,196,90,.18) !important;
+}
+#adminPanel .topbar {
+  background: rgba(24,24,24,.94) !important;
+  border-bottom: 1px solid rgba(241,196,90,.13) !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.13) !important;
+  backdrop-filter: blur(16px) !important;
+}
+#adminPanel .topbar-title, #adminPanel .page-header-text h2 { color: #fff4e8 !important; font-weight: 800 !important; letter-spacing: -.025em !important; }
+#adminPanel .page-header-text p { color: #b9aea3 !important; }
+#adminPanel .page:not(#page-expiring) .stats-grid,
+#adminPanel #page-expiring .stats-grid { gap: 14px !important; }
+#adminPanel .page:not(#page-expiring) .stat-card,
+#adminPanel #page-expiring .stat-card {
+  background: linear-gradient(145deg,#252525,#1d1d1d) !important;
+  border: 1px solid rgba(241,196,90,.15) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 12px 28px rgba(0,0,0,.17) !important;
+}
+#adminPanel .page:not(#page-expiring) .stat-value,
+#adminPanel #page-expiring .stat-value { color: #f5c96c !important; font-weight: 850 !important; }
+#adminPanel .page:not(#page-expiring) .card,
+#adminPanel #page-expiring .card {
+  background: #1d1d1d !important;
+  border: 1px solid rgba(241,196,90,.13) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 12px 28px rgba(0,0,0,.14) !important;
+}
+#adminPanel .page:not(#page-expiring) .card-header,
+#adminPanel #page-expiring .card-header { border-bottom-color: rgba(255,255,255,.07) !important; }
+#adminPanel .page:not(#page-expiring) .card-header h3,
+#adminPanel #page-expiring .card-header h3 { color: #f8eee2 !important; font-weight: 750 !important; }
+#adminPanel .page:not(#page-expiring) .table-container,
+#adminPanel #page-expiring .table-container {
+  overflow-x: auto !important;
+  border: 1px solid rgba(241,196,90,.14) !important;
+  border-radius: 14px !important;
+  background: #171717 !important;
+}
+#adminPanel .page:not(#page-expiring) thead th,
+#adminPanel #page-expiring thead th {
+  color: #f4d38e !important;
+  background: #29231d !important;
+  border-bottom-color: rgba(241,196,90,.17) !important;
+  font-size: 11px !important;
+  letter-spacing: .045em !important;
+  text-transform: uppercase;
+}
+#adminPanel .page:not(#page-expiring) tbody td,
+#adminPanel #page-expiring tbody td { color: #e9dfd5 !important; border-bottom-color: rgba(255,255,255,.055) !important; }
+#adminPanel .page:not(#page-expiring) tbody tr:hover td,
+#adminPanel #page-expiring tbody tr:hover td { background: rgba(244,119,33,.06) !important; }
+#adminPanel .page:not(#page-expiring) .form-group input,
+#adminPanel .page:not(#page-expiring) .form-group select,
+#adminPanel .page:not(#page-expiring) .form-group textarea {
+  color: #f7f3ed !important;
+  background: #242424 !important;
+  border-color: rgba(255,255,255,.12) !important;
+  border-radius: 11px !important;
+}
+#adminPanel .page:not(#page-expiring) .btn-accent {
+  color: #21150d !important;
+  background: linear-gradient(115deg,#f47721,#f1c45a) !important;
+  border: 0 !important;
+}
+#adminPanel .page:not(#page-expiring) button:focus-visible,
+#adminPanel .page:not(#page-expiring) input:focus-visible,
+#adminPanel .page:not(#page-expiring) select:focus-visible,
+#adminPanel .page:not(#page-expiring) textarea:focus-visible {
+  outline: 2px solid #f1c45a !important;
+  outline-offset: 3px !important;
+}
+body.light-mode, body.light-mode #adminPanel { color: #30271f !important; background: #f5f1ec !important; }
+body.light-mode #adminPanel .sidebar, body.light-mode #adminPanel .topbar { background: #fffdf9 !important; }
+body.light-mode #adminPanel .page:not(#page-expiring) .card,
+body.light-mode #adminPanel #page-expiring .card,
+body.light-mode #adminPanel .page:not(#page-expiring) .stat-card,
+body.light-mode #adminPanel #page-expiring .stat-card { background: #fffdf9 !important; border-color: #eadfd3 !important; }
+body.light-mode #adminPanel .page:not(#page-expiring) .card-header h3,
+body.light-mode #adminPanel #page-expiring .card-header h3,
+body.light-mode #adminPanel .page-header-text h2 { color: #30271f !important; }
+@media (max-width: 760px) {
+  #adminPanel .page:not(#page-expiring) .stats-grid,
+  #adminPanel #page-expiring .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 10px !important; }
+  #adminPanel .page:not(#page-expiring) .table-container,
+  #adminPanel #page-expiring .table-container { max-width: 100% !important; }
+}

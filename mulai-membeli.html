@@ -41,6 +41,40 @@
     footer{padding:18px 20px 26px;text-align:center;font-size:12px;color:#777987;}
     @media(max-width:500px){header{padding:20px}.brand{font-size:16px}.status{font-size:10px;padding:7px 10px}h1{letter-spacing:-1px}.hero{padding-top:40px}.cta{width:100%}.rules{gap:12px}}
     @media(prefers-reduced-motion:reduce){.cta{transition:none}}
+  
+
+    /* MUJAPRIME premium finish for the temporary purchase hand-off page */
+    body {
+      background:
+        radial-gradient(ellipse at 12% -5%,rgba(244,119,33,.13),transparent 32rem),
+        radial-gradient(ellipse at 92% 100%,rgba(241,196,90,.08),transparent 26rem),
+        linear-gradient(180deg,#111213,#181715 58%,#111213) !important;
+    }
+    header { max-width: 1280px; width: 100%; margin: 0 auto; padding: 24px clamp(18px,4vw,48px); }
+    .brand { letter-spacing: .11em; }
+    .symbol { border-radius: 13px; box-shadow: 0 8px 22px rgba(244,119,33,.18); }
+    .status { color: #d6c9bb; background: rgba(255,255,255,.045); border-color: rgba(241,196,90,.16); }
+    main { padding-top: 26px; }
+    .hero {
+      padding: clamp(28px,5vw,48px);
+      border: 1px solid rgba(241,196,90,.17);
+      border-radius: 26px;
+      background: linear-gradient(145deg,rgba(34,33,31,.92),rgba(24,24,24,.92));
+      box-shadow: 0 24px 64px rgba(0,0,0,.26);
+    }
+    h1 { letter-spacing: -.045em; }
+    .lead { color: #c1b7ac; }
+    .cta { min-height: 56px; border-radius: 13px; box-shadow: 0 12px 26px rgba(244,119,33,.17); }
+    .cta:hover { transform: translateY(-2px); box-shadow: 0 16px 32px rgba(244,119,33,.22); }
+    .rules { gap: 10px; }
+    .rules b { border-color: rgba(241,196,90,.14); background: rgba(255,255,255,.035); }
+    footer { color: #948a80; border-top: 1px solid rgba(241,196,90,.10); }
+    @media(max-width:500px) {
+      header { align-items: flex-start; flex-direction: column; padding: 20px 18px; }
+      .hero { padding: 26px 18px; border-radius: 20px; }
+      h1 { letter-spacing: -.035em; }
+    }
+
   </style>
 </head>
 <body>
