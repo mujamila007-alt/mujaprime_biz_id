@@ -228,27 +228,33 @@ export default async function handler(req, res) {
   try {
     const selected = getFirebaseBackendInfo();
     const neon = await readNeonSnapshot();
-    const [primary, temporary] = await Promise.all([
-      inspectFirestore('primary', neon),
-      inspectFirestore('temporary', neon)
+    const [primaryInspection, temporaryInspection] = await Promise.all([
+      inspectFirestore('primary'),
+      inspectFirestore('temporary')
     ]);
+    const firestoreParity = compareFirestoreBackends(primaryInspection, temporaryInspection);
+
+    // Catalog document payloads are used only for server-side comparison.
+    const { catalogDocuments: primaryCatalogDocuments, ...primary } = primaryInspection;
+    const { catalogDocuments: temporaryCatalogDocuments, ...temporary } = temporaryInspection;
 
     const preflightChecksPassed = neon.ok &&
-      Array.isArray(neon.unknownCollections) && neon.unknownCollections.length === 0 &&
       neon.imageStorage?.available === true &&
       primary.ok && temporary.ok &&
-      primary.countsMatch && temporary.countsMatch &&
-      primary.catalogIdsMatch && temporary.catalogIdsMatch &&
-      primary.orphanedCollectionItems === 0 &&
-      temporary.orphanedCollectionItems === 0;
+      firestoreParity.available &&
+      firestoreParity.countsMatch &&
+      firestoreParity.catalogIdsMatch &&
+      firestoreParity.catalogContentMatches &&
+      firestoreParity.orphanedCollectionItemsClear;
 
     return res.status(200).json({
       ok:primary.ok && temporary.ok && neon.ok,
       selectedBackend:selected.backend,
       neonSnapshot:neon,
       firestores:{ primary, temporary },
+      firestoreParity,
       preflightChecksPassed,
-      verificationScope:'Read-only counts for all known collections, document-ID parity, and top-level field content comparison for shared products and collection_items. Only IDs and changed field names are returned; document values are not exposed.'
+      verificationScope:'Read-only parity between Firestore Primary and Temporary: counts for all known collections, document-ID parity, and top-level field content parity for products and collection_items. Neon is checked only for image-storage availability. Only IDs and changed field names are returned; document values are not exposed.'
     });
   } catch (error) {
     console.error('[firestore-audit] Preflight failed:', error.code || error.name || 'unknown');
