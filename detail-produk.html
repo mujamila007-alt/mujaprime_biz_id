@@ -892,7 +892,7 @@ async function processPayment() {
 
 async function getUserCurrentPoin(wa) {
     try {
-        const response=await fetch('/api/member/session',{credentials:'same-origin',cache:'no-store'});
+        const response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:session'})});
         const data=await response.json();
         if(!response.ok||!data.authenticated||!data.user)return 0;
         const loggedWa=String(data.user.whatsapp||'').replace(/\D/g,'');
