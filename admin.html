@@ -1200,6 +1200,7 @@ body { background-attachment: fixed !important; }
                 <div class="quick-actions">
                     <button class="btn btn-secondary" onclick="loadDashboard()">🔄 Refresh</button>
                     <button class="btn btn-secondary" onclick="exportDashboardCSV()">📥 Export Ringkasan</button>
+                    <button class="btn btn-secondary" id="firestoreAuditButton" onclick="runFirestoreAudit()">🔎 Audit Firestore (Read-only)</button>
                 </div>
             </div>
             <div class="stats-grid">
@@ -1227,6 +1228,14 @@ body { background-attachment: fixed !important; }
                 <div id="dashboardHealthList" class="health-list">
                     <div class="health-item"><div><strong>Memuat audit...</strong><span>Sistem sedang membaca data Firebase.</span></div><b class="health-badge health-warn">LOAD</b></div>
                 </div>
+            </div>
+            <div class="section-container" style="padding:16px;background:var(--surface-2);box-shadow:none;margin-top:12px;">
+                <div class="section-header" style="margin-bottom:8px;">
+                    <h2 style="font-size:16px;">🔐 Pemeriksaan Firestore Primary & Temporary</h2>
+                    <span id="firestoreAuditStatus" class="health-badge health-warn" aria-live="polite">BELUM DIJALANKAN</span>
+                </div>
+                <p style="margin:0 0 10px;color:var(--text-muted);font-size:13px;">Pemeriksaan hanya membaca jumlah dokumen dan kecocokan ID katalog. Tidak menulis, menghapus, atau memindahkan data.</p>
+                <pre id="firestoreAuditOutput" style="display:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;padding:12px;border-radius:10px;background:var(--surface);font-size:12px;line-height:1.5;"></pre>
             </div>
         </div>
 
@@ -2416,6 +2425,81 @@ let currentCollectionImageMethod = 'url';
             const label = item.level === 'danger' ? 'WAJIB' : (item.level === 'warn' ? 'CEK' : 'OK');
             return '<div class="health-item"><div><strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.desc) + '</span></div><b class="health-badge ' + cls + '">' + label + '</b></div>';
         }).join('');
+    }
+
+    async function runFirestoreAudit() {
+        const button = document.getElementById('firestoreAuditButton');
+        const status = document.getElementById('firestoreAuditStatus');
+        const output = document.getElementById('firestoreAuditOutput');
+        if (button) { button.disabled = true; button.textContent = '⏳ Memeriksa...'; }
+        if (status) { status.textContent = 'SEDANG DIPERIKSA'; status.className = 'health-badge health-warn'; }
+        if (output) { output.style.display = 'block'; output.textContent = 'Menghubungi endpoint audit dengan sesi admin yang aktif...'; }
+
+        try {
+            const response = await fetch('/api/firestore-audit', {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await response.json().catch(function(){ return {}; });
+            if (!response.ok) {
+                if (response.status === 404) throw new Error('Sesi admin tidak terdeteksi. Muat ulang panel admin, login kembali, lalu jalankan audit dari tombol ini.');
+                throw new Error(data.error || ('Audit gagal dengan HTTP ' + response.status));
+            }
+
+            function safeBackendSummary(backend) {
+                if (!backend) return { available:false };
+                const sourceCounts = backend.counts || {};
+                const collectionCounts = {};
+                ['products','collection_items','orders','manual_members','capcut_members','registrations','user_poins','access_tokens','poin_products','poin_redeems'].forEach(function(key) {
+                    collectionCounts[key] = Number(sourceCounts[key] || 0);
+                });
+                return {
+                    connected: !!backend.ok,
+                    projectConfigured: !!backend.projectConfigured,
+                    collectionCounts: collectionCounts,
+                    activeProducts: backend.activeProducts == null ? null : backend.activeProducts,
+                    orphanedCollectionItems: backend.orphanedCollectionItems == null ? null : backend.orphanedCollectionItems,
+                    countsMatchNeon: backend.countsMatch == null ? null : backend.countsMatch,
+                    catalogIdsMatchNeon: backend.catalogIdsMatch == null ? null : backend.catalogIdsMatch,
+                    catalogIdParity: backend.catalogIdParity || {}
+                };
+            }
+
+            const safeResult = {
+                selectedBackend: data.selectedBackend || 'unknown',
+                preflightChecksPassed: !!data.preflightChecksPassed,
+                neonSnapshot: {
+                    available: !!data.neonSnapshot?.ok,
+                    collectionCounts: data.neonSnapshot?.counts || {},
+                    unknownCollections: Array.isArray(data.neonSnapshot?.unknownCollections) ? data.neonSnapshot.unknownCollections.length : null,
+                    imageStorage: data.neonSnapshot?.imageStorage || null
+                },
+                firestores: {
+                    primary: safeBackendSummary(data.firestores?.primary),
+                    temporary: safeBackendSummary(data.firestores?.temporary)
+                },
+                verificationScope: data.verificationScope || 'Counts and catalog ID parity only; no writes performed.'
+            };
+            if (output) {
+                output.textContent = JSON.stringify(safeResult, null, 2);
+                output.style.display = 'block';
+            }
+            if (status) {
+                status.textContent = data.preflightChecksPassed ? 'LOLOS PEMERIKSAAN' : (data.ok ? 'PERLU DITINJAU' : 'AUDIT BELUM LENGKAP');
+                status.className = 'health-badge ' + (data.preflightChecksPassed ? 'health-ok' : 'health-warn');
+            }
+            if (typeof showToast === 'function') {
+                showToast(data.preflightChecksPassed ? '✅ Audit Firestore selesai: pemeriksaan awal lolos.' : '⚠️ Audit selesai, tetapi masih ada pemeriksaan yang perlu ditinjau.', data.preflightChecksPassed ? 'success' : 'warning');
+            }
+        } catch (error) {
+            if (status) { status.textContent = 'GAGAL'; status.className = 'health-badge health-danger'; }
+            if (output) { output.textContent = error.message || 'Audit Firestore gagal dijalankan.'; output.style.display = 'block'; }
+            if (typeof showToast === 'function') showToast('❌ ' + (error.message || 'Audit Firestore gagal.'), 'error');
+        } finally {
+            if (button) { button.disabled = false; button.textContent = '🔎 Audit Firestore (Read-only)'; }
+        }
     }
 
     async function loadDashboard() {
