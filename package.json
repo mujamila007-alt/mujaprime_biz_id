@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "migrate:to-firestore": "node scripts/migrate-to-firestore.mjs"
+    "migrate:to-firestore": "node scripts/migrate-to-firestore.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
