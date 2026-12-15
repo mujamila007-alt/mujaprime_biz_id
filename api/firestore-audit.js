@@ -32,12 +32,6 @@ function getNeonConnectionString() {
     '';
 }
 
-function parseDocumentData(value) {
-  if (typeof value === 'string') {
-    try { value = JSON.parse(value); } catch (_) { return {}; }
-  }
-  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-}
 
 function normalizeForCompare(value) {
   if (value == null) return value;
@@ -235,8 +229,10 @@ export default async function handler(req, res) {
     const firestoreParity = compareFirestoreBackends(primaryInspection, temporaryInspection);
 
     // Catalog document payloads are used only for server-side comparison.
-    const { catalogDocuments: primaryCatalogDocuments, ...primary } = primaryInspection;
-    const { catalogDocuments: temporaryCatalogDocuments, ...temporary } = temporaryInspection;
+    const primary = { ...primaryInspection };
+    const temporary = { ...temporaryInspection };
+    delete primary.catalogDocuments;
+    delete temporary.catalogDocuments;
 
     const preflightChecksPassed = neon.ok &&
       neon.imageStorage?.available === true &&
