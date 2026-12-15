@@ -665,7 +665,7 @@
     <script src="/firebase-config.js?v=20261215-network-recovery-v1"></script>
 
     <!-- MUJA PRIME Professional Responsive Upgrade -->
-    <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
+    <link rel="stylesheet" href="/professional.css?v=20261216-auth-contact-logo-v1">
     <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
 </head>
 <body>
@@ -714,7 +714,7 @@
                         <line x1="3" x2="18" y1="18" y2="18"/>
                     </svg>
                 </label>
-                <a class="site-logo" href="/"><span class="site-title">MUJA PRIME</span></a>
+                <a class="site-logo" href="/"><img class="site-logo-mark" src="/muja.svg?v=20261216-logo-v1" alt="Logo MUJA PRIME" width="38" height="38"><span class="site-title">MUJA PRIME</span></a>
             </div>
 
             <!-- KANAN: Theme Toggle + Cart -->
@@ -941,7 +941,12 @@
                     <div class="field"><label>Alamat Email *</label><input id="loginEmail" type="email" placeholder="email@contoh.com" autocomplete="email"></div>
                     <div class="field"><label>Password *</label><input id="loginPassword" type="password" placeholder="Password akun" autocomplete="current-password"></div>
                     <button class="auth-btn" id="loginBtn" onclick="doLogin()">Masuk ke Akun</button>
-                    <div id="legacyAccountNotice" style="display:none;margin-top:14px;padding:13px;border:1px solid rgba(245,158,11,.28);border-radius:12px;background:rgba(245,158,11,.08);color:var(--text-200);font-size:12px;line-height:1.6;">Member lama yang belum memiliki password perlu menghubungi admin untuk pengaturan password awal. Setelah itu, login menggunakan email dan password.</div>
+                    <div id="legacyAccountNotice" style="display:none;margin-top:14px;padding:13px;border:1px solid rgba(245,158,11,.28);border-radius:12px;background:rgba(245,158,11,.08);color:var(--text-200);font-size:12px;line-height:1.6;">Akun lama ini belum memiliki password. Hubungi admin untuk mengatur password awal. Tidak diperlukan kode aktivasi.</div>
+                    <a class="auth-contact-admin" href="https://wa.me/6282369038053?text=Halo%20Admin%20MUJA%20PRIME" onclick="return contactAdminWhatsApp(event)" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.7 7.4L3 20l1.2-4.5A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M8.7 8.5c.2-.5.5-.6.8-.6h.4c.2 0 .3.1.4.4l.6 1.4c.1.2.1.4 0 .5l-.4.5c-.2.2-.2.4-.1.6.4.7 1 1.2 1.7 1.6.2.1.4.1.6-.1l.5-.4c.2-.1.3-.1.5 0l1.4.6c.3.1.4.2.4.4v.4c0 .3-.1.6-.6.8-.5.3-1 .4-1.6.2-1.1-.3-2.4-1-3.5-2.1-1.1-1.1-1.8-2.4-2.1-3.5-.2-.6-.1-1.1.2-1.6Z"/></svg>
+                        <span class="auth-contact-copy"><strong>Hubungi Admin</strong><small>Chat WhatsApp • 082369038053</small></span>
+                    </a>
+                    <div class="auth-contact-note">Setelah berhasil masuk, Anda dapat mengganti password melalui Pengaturan Akun → Keamanan.</div>
                 </div>
 
                 <!-- Success -->
@@ -1040,7 +1045,7 @@
         <div class="settings-panel" id="settingsPanelSecurity">
             <div class="setting-card">
                 <div class="setting-title">Ubah Password</div>
-                <div class="setting-sub">Masukkan password saat ini, lalu buat password baru minimal 10 karakter. Admin tidak dapat melihat password Anda.</div>
+                <div class="setting-sub">Masukkan password saat ini, lalu buat password baru minimal 10 karakter. Password baru akan disimpan secara aman.</div>
                 <div class="field"><label>Password Saat Ini</label><input id="currentMemberPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Password saat ini"></div>
                 <div class="field"><label>Password Baru</label><input id="newMemberPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Minimal 10 karakter"></div>
                 <div class="field"><label>Konfirmasi Password Baru</label><input id="confirmMemberPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Ulangi password baru"></div>
@@ -1309,6 +1314,15 @@ function setAvatar(photo, name){
         finally{btn.disabled=false;btn.textContent='Buat Akun Sekarang';}
     };
 
+    // Chat WhatsApp admin dengan pesan otomatis dan email akun bila sudah diisi.
+    window.contactAdminWhatsApp = function(event){
+        if(event)event.preventDefault();
+        var email=(qs('loginEmail')?.value||'').trim().toLowerCase();
+        var message='Halo Admin MUJA PRIME, saya membutuhkan bantuan terkait akun saya.'+(email?'\nEmail akun: '+email:'')+'\nMohon bantu pengaturan password awal atau reset password. Terima kasih.';
+        window.open('https://wa.me/6282369038053?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
+        return false;
+    };
+
     // Login
     window.doLogin = async function(){
         var email=qs('loginEmail').value.trim().toLowerCase(),password=qs('loginPassword').value;
@@ -1320,7 +1334,7 @@ function setAvatar(photo, name){
             if(!response.ok){
                 if(data.code==='LEGACY_PASSWORD_NOT_SET'&&qs('legacyAccountNotice')){
                     qs('legacyAccountNotice').style.display='block';
-                    qs('legacyAccountNotice').textContent='Akun lama ini belum memiliki password. Hubungi admin untuk mengatur password awal. Tidak diperlukan kode aktivasi.';
+                    qs('legacyAccountNotice').textContent='Akun lama ini belum memiliki password. Hubungi admin melalui WhatsApp untuk mengatur password awal. Tidak diperlukan kode aktivasi.';
                 }
                 throw new Error(data.error||'Login gagal.');
             }
