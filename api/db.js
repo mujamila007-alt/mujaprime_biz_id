@@ -1,6 +1,6 @@
 import admin from 'firebase-admin';
 import { getFirestore, getFirestoreForBackend } from './_firebase.js';
-import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, isQuotaExceeded, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota } from './_firebase-auto.js';
+import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, isQuotaExceeded, isSafeToRestoreReplicaAfterWriteFailure, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota } from './_firebase-auto.js';
 import { Pool } from '@neondatabase/serverless';
 import { readAdminSession } from './_auth.js';
 
@@ -348,8 +348,18 @@ export default async function handler(req,res) {
       }
       return res.status(result.status).json(result.body);
     }catch(error){
+      if(mirrorSuspended){
+        try{
+          if(isSafeToRestoreReplicaAfterWriteFailure(error))await restoreTemporaryFailoverAfterMirror();
+          else await markTemporaryNotReady(error);
+        }catch(stateError){
+          // The replica was already suspended before the Primary write. If Neon
+          // cannot persist the recovery state, leave it suspended for safety.
+          console.error('[db] Could not update replica readiness after Primary write failure',{code:safeErrorCode(stateError)});
+        }
+        mirrorSuspended=false;
+      }
       if(auto&&backend==='primary'&&isQuotaExceeded(error)){
-        if(mirrorSuspended)await restoreTemporaryFailoverAfterMirror();
         let switched=await switchToTemporaryOnQuota();
         if(!switched){const current=await getAutoBackendState();switched=current.activeBackend==='temporary'&&current.temporaryReady;}
         if(switched){backend='temporary';const result=await executeDatabaseRequest(getFirestoreForBackend('temporary'),payload,isAdmin);return res.status(result.status).json(result.body);}
