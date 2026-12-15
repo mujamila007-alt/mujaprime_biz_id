@@ -18,8 +18,10 @@ function parseServiceAccount(raw, label) {
   return normalized;
 }
 
-function selectedFirebaseConfig() {
-  const backend = String(process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase();
+// FIREBASE_BACKEND is the single selector for Firestore document data.
+// Neon remains a separate image-field store and is not a Firestore selector.
+function selectedFirebaseConfig(backendOverride) {
+  const backend = String(backendOverride || process.env.FIREBASE_BACKEND || 'primary').trim().toLowerCase();
 
   if (backend === 'temporary') {
     const projectId = String(process.env.FIREBASE_TEMP_PROJECT_ID || '').trim();
@@ -57,13 +59,16 @@ function selectedFirebaseConfig() {
   return { backend, projectId, serviceAccount };
 }
 
-export function getFirebaseBackendInfo() {
-  const config = selectedFirebaseConfig();
+export function getFirebaseBackendInfo(backendOverride) {
+  const config = selectedFirebaseConfig(backendOverride);
   return { backend: config.backend, projectId: config.projectId || null };
 }
 
-export function getFirestore() {
-  const config = selectedFirebaseConfig();
+// Server-side read/write accessor for a named backend. The normal application
+// must call getFirestore(), which follows the one FIREBASE_BACKEND selector.
+// The named accessor is used only by the protected, read-only preflight audit.
+export function getFirestoreForBackend(backendOverride) {
+  const config = selectedFirebaseConfig(backendOverride);
   const appName = 'muja-prime-' + config.backend + '-' + (config.projectId || 'default');
   let app = admin.apps.find(item => item.name === appName);
 
@@ -75,4 +80,8 @@ export function getFirestore() {
   }
 
   return admin.firestore(app);
+}
+
+export function getFirestore() {
+  return getFirestoreForBackend();
 }
