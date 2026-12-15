@@ -1241,7 +1241,7 @@ function setAvatar(photo, name){
         r.onload=async function(ev){
             var d=ev.target.result;
             try{
-                var sessionResponse=await fetch('/api/member/session',{credentials:'same-origin',cache:'no-store'});
+                var sessionResponse=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:session'})});
                 var sessionData=await sessionResponse.json();
                 if(!sessionResponse.ok||!sessionData.authenticated||!sessionData.user.registrationId)throw new Error('Sesi login tidak valid. Silakan login kembali.');
                 await db.collection('registrations').doc(sessionData.user.registrationId).update({photo:d});
@@ -1293,7 +1293,7 @@ function setAvatar(photo, name){
         if(password!==confirmPassword){alert('Konfirmasi password tidak sama!');return;}
         var btn=qs('regBtn');btn.disabled=true;btn.textContent='Mendaftarkan...';
         try{
-            var response=await fetch('/api/member/register',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,whatsapp:wa,email,password,photo:tempRegPhoto||''})});
+            var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:register',name,whatsapp:wa,email,password,photo:tempRegPhoto||''})});
             var data=await response.json().catch(function(){return {};});if(!response.ok)throw new Error(data.error||'Pendaftaran gagal.');
             var ud=data.user||{};
             lss('muja_user_registered','true');lss('muja_user_name',ud.name||name);lss('muja_user_email',ud.email||email);lss('muja_user_whatsapp',ud.whatsapp||wa);lss('muja_user_poin',String(ud.poin||0));
@@ -1312,7 +1312,7 @@ function setAvatar(photo, name){
         if(!email||!email.includes('@')){alert('Masukkan email yang valid!');return;}
         var btn=qs('loginBtn');btn.disabled=true;btn.textContent='Memeriksa...';
         try{
-            var response=await fetch('/api/member/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+            var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:login',email,password})});
             var data=await response.json().catch(function(){return {};});
             if(!response.ok){
                 if(data.code==='PASSWORD_SETUP_REQUIRED'){
@@ -1338,7 +1338,7 @@ function setAvatar(photo, name){
         if(password!==confirmPassword){alert('Konfirmasi password tidak sama.');return;}
         var btn=qs('setupPasswordBtn');btn.disabled=true;btn.textContent='Mengamankan akun...';
         try{
-            var response=await fetch('/api/member/set-password',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,code,password,confirmPassword})});
+            var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:set-password',email,code,password,confirmPassword})});
             var data=await response.json().catch(function(){return {};});if(!response.ok)throw new Error(data.error||'Aktivasi password gagal.');
             var ud=data.user||{};
             lss('muja_user_registered','true');lss('muja_user_name',ud.name||'');lss('muja_user_email',ud.email||email);lss('muja_user_whatsapp',ud.whatsapp||'');lss('muja_user_poin',String(ud.poin||0));
@@ -1352,7 +1352,7 @@ function setAvatar(photo, name){
     // Logout
     window.doLogout = async function(){
         if(!confirm('Keluar dari akun ini?')) return;
-        await fetch('/api/member/logout',{method:'POST',credentials:'same-origin'}).catch(function(){});
+        await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:logout'})}).catch(function(){});
         ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin','mujaCart','muja_active_package'].forEach(function(k){lsr(k);});
         window.location.href='/akun-saya/?out='+Date.now();
     };
@@ -1369,7 +1369,7 @@ function setAvatar(photo, name){
         var name=qs('editName').value.trim(),wa=qs('editWa').value.trim();
         if(!name||!wa){alert('Nama dan WhatsApp wajib diisi.');return;}
         try{
-            var response=await fetch('/api/member/profile',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,whatsapp:wa})});
+            var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:profile',name,whatsapp:wa})});
             var data=await response.json().catch(function(){return {};});if(!response.ok)throw new Error(data.error||'Profil gagal diperbarui.');
             lss('muja_user_name',data.name||name);lss('muja_user_whatsapp',data.whatsapp||wa);
             closeEditModal();await loadPage();alert('Profil diperbarui!');
