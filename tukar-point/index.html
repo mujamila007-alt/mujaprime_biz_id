@@ -509,88 +509,30 @@
     }
 
     window.executeRedeem = async function(){
-        if(!pendingRedeem) return;
+        if(!pendingRedeem||!userData||!userData.id)return;
         var btn=document.getElementById('btnConfirm');
-        btn.disabled=true; btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Memproses...';
-
-        const {productId,productName,cost} = pendingRedeem;
-
-        try {
-            var pSnap = await db.collection('poin_products').doc(productId).get();
-            if(!pSnap.exists){ showToast('Produk tidak ditemukan!','error'); closeModal(); return; }
-            var stock = pSnap.data().stock||1;
-            if(stock<=0){ showToast('Stok habis!','error'); closeModal(); loadProducts(); return; }
-
-            var newPoin = userPoin - cost;
-            var batch = db.batch();
-            batch.update(db.collection('poin_products').doc(productId),{
-                stock: stock-1, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-
-            if(userData && userData.id && !String(userData.id).startsWith('local_')){
-                batch.update(db.collection('registrations').doc(userData.id),{
-                    poin: newPoin, lastPoinUpdate: firebase.firestore.FieldValue.serverTimestamp()
-                });
-            } else if(userData){
-                var wa=userData.whatsapp||ls('muja_user_whatsapp','');
-                var em=userData.email||ls('muja_user_email','');
-                var sn=null;
-                if(wa) sn=await db.collection('registrations').where('whatsapp','==',wa).limit(1).get();
-                if((!sn||sn.empty)&&em) sn=await db.collection('registrations').where('email','==',em.toLowerCase()).limit(1).get();
-                if(sn&&!sn.empty){ var did=sn.docs[0].id; batch.update(db.collection('registrations').doc(did),{ poin:newPoin, lastPoinUpdate:firebase.firestore.FieldValue.serverTimestamp() }); userData.id=did; }
-            }
-
-            var rRef = db.collection('poin_redeems').doc();
-            var redeemUserId = (userData && userData.id) ? userData.id : 'local';
-            var redeemName = (userData && (userData.name || userData.userName)) ? (userData.name || userData.userName) : ls('muja_user_name','-');
-            var redeemWa = (userData && (userData.whatsapp || userData.userWa)) ? (userData.whatsapp || userData.userWa) : ls('muja_user_whatsapp','-');
-            var redeemEmail = (userData && (userData.email || userData.userEmail)) ? (userData.email || userData.userEmail) : ls('muja_user_email','-');
-            batch.set(rRef,{
-                userId: redeemUserId,
-                userName: redeemName || '-',
-                userWa: redeemWa || '-',
-                userEmail: redeemEmail || '-',
-                whatsapp: redeemWa || '-',
-                email: redeemEmail || '-',
-                productId: productId,
-                productName: productName,
-                cost: Number(cost || 0),
-                poinCost: Number(cost || 0),
-                previousPoin: Number(userPoin || 0),
-                remainingPoin: Number(newPoin || 0),
-                sisaPoin: Number(newPoin || 0),
-                stockBefore: Number(stock || 0),
-                stockAfter: Number((stock || 0) - 1),
-                status:'pending',
-                statusText:'Menunggu',
-                source:'tukar-point-page',
-                userAgent: navigator.userAgent || '',
-                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-
-            await batch.commit();
-            userPoin = newPoin;
-            lss('muja_user_poin', newPoin.toString());
-            if(userData) userData.poin=newPoin;
-            document.getElementById('poinDisplay').textContent = fmtNum(userPoin);
-            closeModal();
-            await loadProducts();
-            showToast('Berhasil! Sisa poin: '+fmtNum(newPoin),'success');
-
+        btn.disabled=true;btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Memproses...';
+        const {productId,productName,cost}=pendingRedeem;
+        try{
+            const response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:redeem-points',productId})});
+            const data=await response.json().catch(function(){return {};});
+            if(!response.ok)throw new Error(data.error||'Penukaran poin gagal.');
+            userPoin=Number(data.remainingPoin||0);userData.poin=userPoin;lss('muja_user_poin',String(userPoin));
+            document.getElementById('poinDisplay').textContent=fmtNum(userPoin);
+            closeModal();await loadProducts();showToast('Berhasil! Sisa poin: '+fmtNum(userPoin),'success');
             sendTelegram(
-                '🎁 *TUKAR POIN BARU!*\n\n'+
-                '👤 *Nama:* '+(userData?.name||ls('muja_user_name','-'))+'\n'+
-                '📱 *WA:* '+(userData?.whatsapp||ls('muja_user_whatsapp','-'))+'\n'+
-                '📧 *Email:* '+(userData?.email||ls('muja_user_email','-'))+'\n'+
-                '📦 *Produk:* '+productName+'\n'+
-                '⭐ *Poin Ditukar:* '+fmtNum(cost)+'\n'+
-                '💰 *Sisa Poin:* '+fmtNum(newPoin)+'\n\n'+
+                '🎁 *TUKAR POIN BARU!*\\n\\n'+
+                '👤 *Nama:* '+(userData.name||'-')+'\\n'+
+                '📱 *WA:* '+(userData.whatsapp||'-')+'\\n'+
+                '📧 *Email:* '+(userData.email||'-')+'\\n'+
+                '📦 *Produk:* '+(data.productName||productName)+'\\n'+
+                '⭐ *Poin Ditukar:* '+fmtNum(data.cost||cost)+'\\n'+
+                '💰 *Sisa Poin:* '+fmtNum(userPoin)+'\\n\\n'+
                 '📅 *Waktu:* '+new Date().toLocaleString('id-ID')
             );
-        } catch(e){
-            showToast('Gagal: '+e.message,'error');
-        } finally {
+        }catch(error){
+            showToast('Gagal: '+(error.message||'Transaksi gagal.'),'error');
+        }finally{
             btn.disabled=false;
             btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Tukar Sekarang';
         }
@@ -606,41 +548,28 @@
     }
 
     async function loadUserData(){
-        var localPoin=parseInt(ls('muja_user_poin','0'))||0;
-        var isReg=ls('muja_user_registered','false')==='true';
-        var wa=ls('muja_user_whatsapp','');
-        var em=ls('muja_user_email','');
-        userPoin=localPoin;
-
-        if(!isReg&&!wa&&!em){
-            showToast('Silakan login terlebih dahulu','error');
-            setTimeout(function(){ window.location.href='/akun-saya/'; },2000);
+        try{
+            var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:session'})});
+            var data=await response.json().catch(function(){return {};});
+            if(!response.ok||!data.authenticated||!data.user){
+                showToast('Silakan login dengan email dan password terlebih dahulu.','error');
+                setTimeout(function(){window.location.href='/akun-saya/';},1800);
+                return null;
+            }
+            var user=data.user;
+            userData={id:user.registrationId,name:user.name||'',whatsapp:user.whatsapp||'',email:user.email||'',poin:Number(user.poin||0),photo:user.photo||''};
+            userPoin=Number(user.poin||0);
+            lss('muja_user_registered','true');lss('muja_user_name',userData.name);lss('muja_user_email',userData.email);lss('muja_user_whatsapp',userData.whatsapp);lss('muja_user_poin',String(userPoin));
+            if(userData.photo)lss('muja_user_photo',userData.photo);
+            document.getElementById('poinDisplay').textContent=fmtNum(userPoin);
+            return userData;
+        }catch(error){
+            showToast('Sesi akun tidak dapat diverifikasi. Silakan login kembali.','error');
+            setTimeout(function(){window.location.href='/akun-saya/';},1800);
             return null;
         }
-
-        userData={ id:'local_'+Date.now(), name:ls('muja_user_name',''), whatsapp:wa, email:em, poin:localPoin };
-
-        if(isReg&&(wa||em)){
-            try{
-                var sn=null;
-                if(wa) sn=await db.collection('registrations').where('whatsapp','==',wa).limit(1).get();
-                if((!sn||sn.empty)&&em) sn=await db.collection('registrations').where('email','==',em.toLowerCase()).limit(1).get();
-                if(sn&&!sn.empty){
-                    var doc=sn.docs[0]; userData={id:doc.id,...doc.data()};
-                    var fp=Number(userData.poin||0);
-                    if(fp>=localPoin){ userPoin=fp; lss('muja_user_poin',fp.toString()); }
-                    else {
-                        try{ await db.collection('registrations').doc(doc.id).update({poin:localPoin,lastPoinUpdate:firebase.firestore.FieldValue.serverTimestamp()}); userData.poin=localPoin; }catch(e){}
-                    }
-                    if(userData.name) lss('muja_user_name',userData.name);
-                }
-            }catch(e){}
-        }
-
-        document.getElementById('poinDisplay').textContent = fmtNum(userPoin);
-        return userData;
     }
-    
+
     function getMoonIconInner() {
     return '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
 }
