@@ -2463,7 +2463,9 @@ let currentCollectionImageMethod = 'url';
                     orphanedCollectionItems: backend.orphanedCollectionItems == null ? null : backend.orphanedCollectionItems,
                     countsMatchNeon: backend.countsMatch == null ? null : backend.countsMatch,
                     catalogIdsMatchNeon: backend.catalogIdsMatch == null ? null : backend.catalogIdsMatch,
-                    catalogIdParity: backend.catalogIdParity || {}
+                    catalogIdParity: backend.catalogIdParity || {},
+                    catalogContentMatchesNeon: backend.catalogContentMatches == null ? null : backend.catalogContentMatches,
+                    catalogContentParity: backend.catalogContentParity || {}
                 };
             }
 
