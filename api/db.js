@@ -1,6 +1,6 @@
 import admin from 'firebase-admin';
 import { getFirestore, getFirestoreForBackend } from './_firebase.js';
-import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, isQuotaExceeded, isSafeToRestoreReplicaAfterWriteFailure, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota } from './_firebase-auto.js';
+import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, resolveManualBackend, cloneForTargetFirestore, isQuotaExceeded, isSafeToRestoreReplicaAfterWriteFailure, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota } from './_firebase-auto.js';
 import { Pool } from '@neondatabase/serverless';
 import { readAdminSession } from './_auth.js';
 
@@ -308,26 +308,51 @@ async function executeDatabaseRequest(db, payload, isAdmin) {
   return {status:400,body:{error:'Action database tidak dikenal.'}};
 }
 
-async function mirrorWrite(db, payload, isAdmin) {
-  const action=String(payload.action||'');
-  if(['add','set','update','delete'].includes(action)) return singleWrite(db,{type:action,collection:payload.collection,id:payload.id,data:payload.data,merge:payload.merge,expectedVersion:null},isAdmin);
-  if(action==='batch') return batchWrite(db,(payload.ops||[]).map(op=>({...op,expectedVersion:null})),isAdmin);
+async function mirrorWrite(sourceDb, targetDb, payload) {
+  const action = String(payload.action || '');
+  const operations = ['add','set','update','delete'].includes(action)
+    ? [{ collection:payload.collection, id:payload.id }]
+    : action === 'batch' && Array.isArray(payload.ops)
+      ? payload.ops.map(op => ({ collection:op.collection, id:op.id }))
+      : [];
+  const unique = new Map();
+  for (const op of operations) {
+    validateCollection(op.collection);
+    validateId(op.id);
+    unique.set(op.collection + '/' + op.id, op);
+  }
+  const refs = [...unique.values()];
+  for (let start=0; start<refs.length; start+=400) {
+    const chunk = refs.slice(start,start+400);
+    const snapshots = await Promise.all(chunk.map(op => sourceDb.collection(op.collection).doc(op.id).get()));
+    const batch = targetDb.batch();
+    snapshots.forEach((snapshot, index) => {
+      const op = chunk[index];
+      const targetRef = targetDb.collection(op.collection).doc(op.id);
+      if (!snapshot.exists) batch.delete(targetRef);
+      else batch.set(targetRef, cloneForTargetFirestore(snapshot.data(), targetDb));
+    });
+    if (snapshots.length) await batch.commit();
+  }
 }
 
 function safeErrorCode(error) { return String(error&&(error.code||error.name)||'unknown').slice(0,80); }
 
 export default async function handler(req,res) {
   if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
-  let auto=false,backend='primary',release=null,mirrorSuspended=false;
+  let auto=false,manual=false,managed=false,backend='primary',release=null,mirrorSuspended=false;
   let action='unknown',collection='unknown';
   try {
     const payload=jsonBody(req),isAdmin=!!readAdminSession(req);
     action=String(payload.action||'');collection=String(payload.collection||(action==='batch'?'batch':'unknown'));
     if(process.env.CATALOG_SOURCE==='neon'&&['products','collection_items'].includes(String(payload.collection||''))&&['getDoc','query'].includes(action))return res.status(200).json(await runNeonCatalogRead(payload,isAdmin));
-    auto=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase()==='auto';
+    const mode=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase();
+    auto=mode==='auto';
+    manual=mode==='manual';
+    managed=auto||manual;
     let state=null;
-    if(auto){
-      state=await resolveAutoBackend();
+    if(managed){
+      state=auto?await resolveAutoBackend():await resolveManualBackend();
       if(['add','set','update','delete','batch'].includes(action)){
         release=await acquireAutoWriteLock();
         state=await getAutoBackendState();
@@ -335,14 +360,14 @@ export default async function handler(req,res) {
       }
       backend=state.activeBackend;
     }
-    const selectedDb=auto?getFirestoreForBackend(backend):getFirestore();
-    if(auto&&backend==='primary'&&state.temporaryReady&&['add','set','update','delete','batch'].includes(action))mirrorSuspended=await suspendTemporaryFailoverForMirror();
+    const selectedDb=managed?getFirestoreForBackend(backend):getFirestore();
+    if(managed&&backend==='primary'&&state.temporaryReady&&['add','set','update','delete','batch'].includes(action))mirrorSuspended=await suspendTemporaryFailoverForMirror();
     try{
       const result=await executeDatabaseRequest(selectedDb,payload,isAdmin);
       if(mirrorSuspended){
         if(result.status>=400)await restoreTemporaryFailoverAfterMirror();
         else{
-          try{await mirrorWrite(getFirestoreForBackend('temporary'),payload,isAdmin);await restoreTemporaryFailoverAfterMirror();}
+          try{await mirrorWrite(selectedDb,getFirestoreForBackend('temporary'),payload);await restoreTemporaryFailoverAfterMirror();}
           catch(mirrorError){await markTemporaryNotReady(mirrorError);console.error('[db] Temporary mirror disabled',{action,collection,code:safeErrorCode(mirrorError)});}
         }
       }
@@ -368,10 +393,10 @@ export default async function handler(req,res) {
     }
   }catch(error){
     if(isQuotaExceeded(error)){
-      let state=null;if(auto){try{state=await getAutoBackendState();}catch(_){}}
-      const notReady=auto&&backend==='primary'&&!state?.temporaryReady;
+      let state=null;if(managed){try{state=await getAutoBackendState();}catch(_){}}
+      const notReady=managed&&backend==='primary'&&!state?.temporaryReady;
       res.setHeader('Retry-After','60');
-      return res.status(429).json({error:notReady?'Kuota Primary tercapai, tetapi Temporary belum siap dan terverifikasi. Sistem tidak berpindah agar data tidak hilang.':'Kuota Firestore tercapai. Coba kembali setelah kuota pulih.',code:'RESOURCE_EXHAUSTED',backend,failover:notReady?'not_ready':(auto?'attempted':'manual')});
+      return res.status(429).json({error:notReady?'Kuota Primary tercapai, tetapi Temporary belum siap dan terverifikasi. Sistem tidak berpindah agar data tidak hilang.':'Kuota Firestore tercapai. Coba kembali setelah kuota pulih.',code:'RESOURCE_EXHAUSTED',backend,failover:notReady?'not_ready':(auto?'automatic':(manual?'manual':'disabled'))});
     }
     if(!error.status||error.status>=500)console.error(error);
     return res.status(error.status||500).json({error:error.message||'Database error.',code:error.code||undefined});
