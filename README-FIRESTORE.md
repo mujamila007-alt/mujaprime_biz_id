@@ -76,3 +76,14 @@ For a manual switch after that follow-up stage:
 2. Redeploy Production so the new environment value is applied.
 3. Check `/api/health` and run the read-only preflight again.
 4. Keep the previous database and Neon snapshot unchanged until the new backend has been verified.
+
+
+## Automatic Firebase failover
+
+Set Production FIREBASE_BACKEND=auto once after deploying this change. Active backend state is stored in Neon table muja_firebase_failover_state.
+
+Before failover can occur, call POST /api/firebase-replica with {"action":"bootstrap"} while authenticated as admin. This copies supported collections from Primary to an empty Temporary project and verifies document IDs and contents. It refuses to bootstrap over a non-empty temporary project. If a mirror write fails, Temporary is marked not-ready until an explicit repair action {"action":"repair","confirmReplace":true} rebuilds it from Primary.
+
+When Primary returns Firestore RESOURCE_EXHAUSTED, the API switches to Temporary only if the replica is ready, then retries the failed operation. Other errors do not trigger failover. While Primary is active, successful writes are mirrored to Temporary. While Temporary is active, a health request probes Primary every 15 minutes; if healthy, writes are locked, all supported collections are synchronized from Temporary to Primary, and document counts and contents are verified before traffic returns to Primary.
+
+Neon is required for persistent active-backend state and remains the image-field store. Automatic synchronization is capped at 10,000 documents per run. Keep the existing Firebase service-account credentials for both projects. One initial Vercel redeploy is needed after setting FIREBASE_BACKEND=auto; failover and failback then require no environment-variable changes or redeploys.

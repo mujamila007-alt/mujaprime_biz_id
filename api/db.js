@@ -1,5 +1,6 @@
 import admin from 'firebase-admin';
-import { getFirestore } from './_firebase.js';
+import { getFirestore, getFirestoreForBackend } from './_firebase.js';
+import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, isQuotaExceeded, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota } from './_firebase-auto.js';
 import { Pool } from '@neondatabase/serverless';
 import { readAdminSession } from './_auth.js';
 
@@ -277,52 +278,92 @@ async function batchWrite(db, ops, isAdmin) {
   return prepared.map(x => ({id:x.id,deleted:x.deleted||undefined}));
 }
 
-export default async function handler(req,res) {
-  if (req.method !== 'POST') return res.status(405).json({error:'Method not allowed'});
-  let requestAction = 'unknown';
-  let requestCollection = 'unknown';
-  try {
-    const payload=jsonBody(req), action=String(payload.action||''), isAdmin=!!readAdminSession(req);
-    requestAction = action;
-    requestCollection = String(payload.collection || (action === 'batch' ? 'batch' : 'unknown'));
-    // Switch only public catalog reads to Neon on the staged branch. Writes,
-    // member records, orders, points, and every other collection stay unchanged.
-    if (process.env.CATALOG_SOURCE === 'neon' &&
-        ['products', 'collection_items'].includes(String(payload.collection || '')) &&
-        ['getDoc', 'query'].includes(action)) {
-      const result = await runNeonCatalogRead(payload, isAdmin);
-      return res.status(200).json(result);
-    }
-    const db=getFirestore();
-    if (action === 'getDoc') { validateCollection(payload.collection); validateId(payload.id); if (!isAdmin && !publicReadAllowed(action,payload.collection,payload)) return res.status(403).json({error:'Data ini memerlukan login admin.'}); const snap=await db.collection(payload.collection).doc(payload.id).get(); if (!snap.exists) return res.status(200).json({doc:{id:payload.id,exists:false}}); return res.status(200).json({doc:(await hydrateDocs(payload.collection,[snap]))[0]}); }
-    if (action === 'query') return res.status(200).json({docs:await runQuery(db,payload,isAdmin)});
-    if (action === 'multiQuery') { if (!isAdmin) return res.status(403).json({error:'Multi query memerlukan login admin.'}); const queries=Array.isArray(payload.queries)?payload.queries.slice(0,12):[]; const results=await Promise.all(queries.map(q=>runQuery(db,q,true))); return res.status(200).json({results:results.map(docs=>({docs}))}); }
-    // Prevent product edits from diverging between the Neon snapshot and Firestore.
-    // Re-enable these writes only after the Firestore catalog has been restored.
-    if (process.env.CATALOG_SOURCE === 'neon') {
-      const catalogWrite = ['add','set','update','delete'].includes(action) &&
-        ['products','collection_items'].includes(String(payload.collection || ''));
-      const batchTouchesCatalog = action === 'batch' && Array.isArray(payload.ops) &&
-        payload.ops.some(op => ['products','collection_items'].includes(String(op?.collection || '')));
-      if (catalogWrite || batchTouchesCatalog) {
-        return res.status(503).json({error:'Katalog sementara hanya-baca. Perubahan produk dibuka kembali setelah Firestore dipulihkan.'});
-      }
-    }
-    if (['add','set','update','delete'].includes(action)) return res.status(200).json({ok:true,...await singleWrite(db,{type:action,collection:payload.collection,id:payload.id,data:payload.data,merge:payload.merge,expectedVersion:payload.expectedVersion},isAdmin)});
-    if (action === 'batch') { const ops=Array.isArray(payload.ops)?payload.ops:[]; if (!ops.length||ops.length>500) return res.status(400).json({error:'Batch kosong atau terlalu besar.'}); return res.status(200).json({ok:true,results:await batchWrite(db,ops,isAdmin)}); }
-    return res.status(400).json({error:'Action database tidak dikenal.'});
-  } catch(e) {
-    const quotaExceeded = Number(e.code) === 8 || e.code === 'RESOURCE_EXHAUSTED' || /RESOURCE_EXHAUSTED|Quota exceeded/i.test(String(e.message || ''));
-    if (quotaExceeded) {
-      console.error('[db] Firestore quota exceeded', { action:requestAction, collection:requestCollection, code:e.code });
-      res.setHeader('Retry-After','60');
-      return res.status(429).json({
-        error:'Kuota Firestore sedang tercapai. Pendaftaran dan pembacaan data belum dapat diproses sampai kuota pulih atau penagihan Firebase diaktifkan.',
-        code:'RESOURCE_EXHAUSTED'
-      });
-    }
-    // Penolakan akses 4xx adalah respons keamanan yang diharapkan, bukan error server.
-    if (!e.status || e.status >= 500) console.error(e);
-    return res.status(e.status||500).json({error:e.message||'Database error.',code:e.code||undefined});
+async function executeDatabaseRequest(db, payload, isAdmin) {
+  const action = String(payload.action || '');
+  if (action === 'getDoc') {
+    validateCollection(payload.collection); validateId(payload.id);
+    if (!isAdmin && !publicReadAllowed(action,payload.collection,payload)) return {status:403,body:{error:'Data ini memerlukan login admin.'}};
+    const snap = await db.collection(payload.collection).doc(payload.id).get();
+    if (!snap.exists) return {status:200,body:{doc:{id:payload.id,exists:false}}};
+    return {status:200,body:{doc:(await hydrateDocs(payload.collection,[snap]))[0]}};
   }
+  if (action === 'query') return {status:200,body:{docs:await runQuery(db,payload,isAdmin)}};
+  if (action === 'multiQuery') {
+    if (!isAdmin) return {status:403,body:{error:'Multi query memerlukan login admin.'}};
+    const queries=Array.isArray(payload.queries)?payload.queries.slice(0,12):[];
+    const results=await Promise.all(queries.map(q=>runQuery(db,q,true)));
+    return {status:200,body:{results:results.map(docs=>({docs}))}};
+  }
+  if (process.env.CATALOG_SOURCE === 'neon') {
+    const catalogWrite=['add','set','update','delete'].includes(action)&&['products','collection_items'].includes(String(payload.collection||''));
+    const batchTouchesCatalog=action==='batch'&&Array.isArray(payload.ops)&&payload.ops.some(op=>['products','collection_items'].includes(String(op?.collection||'')));
+    if(catalogWrite||batchTouchesCatalog)return {status:503,body:{error:'Katalog sementara hanya-baca. Perubahan produk dibuka kembali setelah Firestore dipulihkan.'}};
+  }
+  if (['add','set','update','delete'].includes(action)) return {status:200,body:{ok:true,...await singleWrite(db,{type:action,collection:payload.collection,id:payload.id,data:payload.data,merge:payload.merge,expectedVersion:payload.expectedVersion},isAdmin)}};
+  if (action === 'batch') {
+    const ops=Array.isArray(payload.ops)?payload.ops:[];
+    if(!ops.length||ops.length>500)return {status:400,body:{error:'Batch kosong atau terlalu besar.'}};
+    return {status:200,body:{ok:true,results:await batchWrite(db,ops,isAdmin)}};
+  }
+  return {status:400,body:{error:'Action database tidak dikenal.'}};
+}
+
+async function mirrorWrite(db, payload, isAdmin) {
+  const action=String(payload.action||'');
+  if(['add','set','update','delete'].includes(action)) return singleWrite(db,{type:action,collection:payload.collection,id:payload.id,data:payload.data,merge:payload.merge,expectedVersion:null},isAdmin);
+  if(action==='batch') return batchWrite(db,(payload.ops||[]).map(op=>({...op,expectedVersion:null})),isAdmin);
+}
+
+function safeErrorCode(error) { return String(error&&(error.code||error.name)||'unknown').slice(0,80); }
+
+export default async function handler(req,res) {
+  if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
+  let auto=false,backend='primary',release=null,mirrorSuspended=false;
+  let action='unknown',collection='unknown';
+  try {
+    const payload=jsonBody(req),isAdmin=!!readAdminSession(req);
+    action=String(payload.action||'');collection=String(payload.collection||(action==='batch'?'batch':'unknown'));
+    if(process.env.CATALOG_SOURCE==='neon'&&['products','collection_items'].includes(String(payload.collection||''))&&['getDoc','query'].includes(action))return res.status(200).json(await runNeonCatalogRead(payload,isAdmin));
+    auto=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase()==='auto';
+    let state=null;
+    if(auto){
+      state=await resolveAutoBackend();
+      if(['add','set','update','delete','batch'].includes(action)){
+        release=await acquireAutoWriteLock();
+        state=await getAutoBackendState();
+        if(state.syncInProgress){res.setHeader('Retry-After','5');return res.status(503).json({error:'Sinkronisasi Firebase sedang berlangsung. Coba kembali sebentar lagi.',code:'FIREBASE_SYNC_IN_PROGRESS'});}
+      }
+      backend=state.activeBackend;
+    }
+    const selectedDb=auto?getFirestoreForBackend(backend):getFirestore();
+    if(auto&&backend==='primary'&&state.temporaryReady&&['add','set','update','delete','batch'].includes(action))mirrorSuspended=await suspendTemporaryFailoverForMirror();
+    try{
+      const result=await executeDatabaseRequest(selectedDb,payload,isAdmin);
+      if(mirrorSuspended){
+        if(result.status>=400)await restoreTemporaryFailoverAfterMirror();
+        else{
+          try{await mirrorWrite(getFirestoreForBackend('temporary'),payload,isAdmin);await restoreTemporaryFailoverAfterMirror();}
+          catch(mirrorError){await markTemporaryNotReady(mirrorError);console.error('[db] Temporary mirror disabled',{action,collection,code:safeErrorCode(mirrorError)});}
+        }
+      }
+      return res.status(result.status).json(result.body);
+    }catch(error){
+      if(auto&&backend==='primary'&&isQuotaExceeded(error)){
+        if(mirrorSuspended)await restoreTemporaryFailoverAfterMirror();
+        let switched=await switchToTemporaryOnQuota();
+        if(!switched){const current=await getAutoBackendState();switched=current.activeBackend==='temporary'&&current.temporaryReady;}
+        if(switched){backend='temporary';const result=await executeDatabaseRequest(getFirestoreForBackend('temporary'),payload,isAdmin);return res.status(result.status).json(result.body);}
+      }
+      throw error;
+    }
+  }catch(error){
+    if(isQuotaExceeded(error)){
+      let state=null;if(auto){try{state=await getAutoBackendState();}catch(_){}}
+      const notReady=auto&&backend==='primary'&&!state?.temporaryReady;
+      res.setHeader('Retry-After','60');
+      return res.status(429).json({error:notReady?'Kuota Primary tercapai, tetapi Temporary belum siap dan terverifikasi. Sistem tidak berpindah agar data tidak hilang.':'Kuota Firestore tercapai. Coba kembali setelah kuota pulih.',code:'RESOURCE_EXHAUSTED',backend,failover:notReady?'not_ready':(auto?'attempted':'manual')});
+    }
+    if(!error.status||error.status>=500)console.error(error);
+    return res.status(error.status||500).json({error:error.message||'Database error.',code:error.code||undefined});
+  }finally{if(release){try{await release();}catch(error){console.error('[db] Auto lock release failed',{code:safeErrorCode(error)});}}}
 }
