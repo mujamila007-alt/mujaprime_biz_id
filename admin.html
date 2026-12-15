@@ -1405,6 +1405,15 @@ body { background-attachment: fixed !important; }
                     <button class="btn btn-primary" onclick="initAllPoin()">⭐ Init Poin</button>
                 </div>
             </div>
+            <div class="section-card" style="margin:16px 0;padding:16px;border:1px solid var(--border-2);border-radius:14px;">
+                <h3 style="margin:0 0 6px;">Aktivasi Password Member Lama</h3>
+                <p style="margin:0 0 12px;color:var(--text-secondary);font-size:12px;line-height:1.6;">Cari email member lama untuk membuat kode aktivasi sekali pakai. Pastikan identitas member diperiksa terlebih dahulu, lalu kirim kode ke nomor WhatsApp yang terdaftar. Kode berlaku 20 menit.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <input id="memberSetupEmail" type="email" placeholder="Email member lama" style="min-width:240px;flex:1;padding:10px;border-radius:9px;border:1px solid var(--border-2);background:var(--bg-card);color:var(--text-primary);">
+                    <button class="btn btn-primary" id="memberSetupGenerateBtn" type="button" onclick="generateMemberSetupCode()">Buat Kode Aktivasi</button>
+                </div>
+                <div id="memberSetupCodeResult" style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:var(--bg-card2);font-size:13px;line-height:1.7;"></div>
+            </div>
             <div class="stats-grid">
                 <div class="stat-card"><h3>Total</h3><div class="value" id="totalRegistrations">0</div></div>
                 <div class="stat-card"><h3>Hari Ini</h3><div class="value" id="todayRegistrations">0</div></div>
@@ -3249,6 +3258,27 @@ function dragEnd(e) {
         }).join('');
     }
     
+    async function generateMemberSetupCode(){
+        const email=(document.getElementById('memberSetupEmail')?.value||'').trim().toLowerCase();
+        const btn=document.getElementById('memberSetupGenerateBtn'),box=document.getElementById('memberSetupCodeResult');
+        if(!email){alert('Masukkan email member terlebih dahulu.');return;}
+        if(!confirm('Pastikan identitas member sudah diperiksa sebelum menerbitkan kode aktivasi. Lanjutkan?'))return;
+        btn.disabled=true;btn.textContent='Membuat kode...';box.style.display='block';box.textContent='Memproses permintaan...';
+        try{
+            const response=await fetch('/api/member/setup-code',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+            const data=await response.json().catch(()=>({}));
+            if(!response.ok)throw new Error(data.error||'Kode aktivasi gagal dibuat.');
+            box.textContent='Member: '+(data.name||'-')+' | Email: '+data.email+' | WhatsApp: '+(data.whatsapp||'-')+' | Kode aktivasi: '+data.code+' | Berlaku 20 menit. ';
+            const wa=String(data.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62');
+            if(wa){
+                const message='Halo '+(data.name||'Member')+', ini kode aktivasi untuk mengamankan akun MUJAPRIME Anda: '+data.code+'. Kode berlaku 20 menit dan hanya dapat digunakan satu kali. Masukkan kode ini pada halaman Akun Saya untuk membuat password.';
+                const link=document.createElement('a');link.href='https://wa.me/'+wa+'?text='+encodeURIComponent(message);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Kirim kode melalui WhatsApp';
+                link.style.display='inline-block';link.style.marginTop='8px';link.style.color='var(--ember-500)';link.style.fontWeight='700';box.appendChild(link);
+            }
+        }catch(error){box.textContent=error.message||'Kode aktivasi gagal dibuat.';}
+        finally{btn.disabled=false;btn.textContent='Buat Kode Aktivasi';}
+    }
+    window.generateMemberSetupCode=generateMemberSetupCode;
     function searchRegistrations(){const q=document.getElementById('regSearchInput').value.trim().toLowerCase();renderRegistrationsTable(q?allRegistrations.filter(r=>(r.name||'').toLowerCase().includes(q)||(r.whatsapp||'').includes(q)||(r.email||'').includes(q)):allRegistrations);}
     function resetRegSearch(){document.getElementById('regSearchInput').value='';renderRegistrationsTable(allRegistrations);}
     
