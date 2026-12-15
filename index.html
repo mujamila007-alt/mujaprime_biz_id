@@ -1407,7 +1407,7 @@ async function refreshUserDataFromFirestore() {
     var hadLegacyLocalSession=localStorage.getItem(USER_REGISTERED)==='true';
     var previousEmail=localStorage.getItem('muja_user_email')||'';
     try {
-        var response=await fetch('/api/member/session',{credentials:'same-origin',cache:'no-store'});
+        var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:session'})});
         var data=await response.json().catch(function(){return {};});
         if(!response.ok)throw new Error(data.error||'Layanan akun belum tersedia.');
         if(!data.authenticated||!data.user){
@@ -1527,7 +1527,7 @@ async function submitLogin() {
     if(!email||!email.includes('@')){alert('Masukkan email yang valid!');return;}
     var btn=document.getElementById('loginSubmitBtn');btn.disabled=true;btn.innerHTML='⏳ Memeriksa...';
     try{
-        var response=await fetch('/api/member/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+        var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:login',email,password})});
         var data=await response.json().catch(function(){return {};});
         if(!response.ok){
             if(data.code==='PASSWORD_SETUP_REQUIRED'){window.location.href='/akun-saya/?secure=1&email='+encodeURIComponent(email);return;}
@@ -1560,7 +1560,7 @@ window.submitRegistration = async function(event) {
     if(password!==confirmPassword){alert('Konfirmasi password tidak sama!');return;}
     var btn=document.getElementById('regSubmitBtn');if(btn){btn.disabled=true;btn.textContent='Mendaftarkan...';}
     try{
-        var response=await fetch('/api/member/register',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,whatsapp,email,password,photo:tempRegPhoto||''})});
+        var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:register',name,whatsapp,email,password,photo:tempRegPhoto||''})});
         var data=await response.json().catch(function(){return {};});if(!response.ok)throw new Error(data.error||'Pendaftaran gagal.');
         var user=data.user||{};localStorage.setItem('muja_user_registered','true');localStorage.setItem('muja_user_name',user.name||name);
         localStorage.setItem('muja_user_email',user.email||email);localStorage.setItem('muja_user_whatsapp',user.whatsapp||whatsapp);localStorage.setItem('muja_user_poin',String(user.poin||0));
