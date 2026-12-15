@@ -941,15 +941,7 @@
                     <div class="field"><label>Alamat Email *</label><input id="loginEmail" type="email" placeholder="email@contoh.com" autocomplete="email"></div>
                     <div class="field"><label>Password *</label><input id="loginPassword" type="password" placeholder="Password akun" autocomplete="current-password"></div>
                     <button class="auth-btn" id="loginBtn" onclick="doLogin()">Masuk ke Akun</button>
-                    <div id="legacyAccountNotice" style="display:block;margin-top:14px;padding:13px;border:1px solid rgba(245,158,11,.28);border-radius:12px;background:rgba(245,158,11,.08);color:var(--text-200);font-size:12px;line-height:1.6;">Sudah punya akun sebelum fitur password? Masukkan email Anda lalu tekan Login. Jika akun lama belum memiliki password, langkah aktivasi akan muncul otomatis.</div>
-                    <div id="legacyPasswordSetup" style="display:none;margin-top:14px;padding:14px;border:1px solid var(--border-2);border-radius:14px;background:var(--bg-card2);">
-                        <div style="font-weight:700;margin-bottom:8px;">Amankan Akun Lama</div>
-                        <div class="field"><label>Kode Aktivasi dari Admin</label><input id="setupCode" type="text" inputmode="numeric" maxlength="8" placeholder="8 digit kode aktivasi" autocomplete="one-time-code"></div>
-                        <div class="field"><label>Password Baru</label><input id="setupPassword" type="password" minlength="10" maxlength="128" placeholder="Minimal 10 karakter" autocomplete="new-password"></div>
-                        <div class="field"><label>Ulangi Password Baru</label><input id="setupPasswordConfirm" type="password" minlength="10" maxlength="128" placeholder="Ulangi password baru" autocomplete="new-password"></div>
-                        <button class="auth-btn" id="setupPasswordBtn" type="button" onclick="activateLegacyPassword()">Aktifkan Password</button>
-                        <div style="font-size:11px;color:var(--text-500);margin-top:8px;">Kode hanya berlaku 20 menit dan hanya dapat digunakan satu kali.</div>
-                    </div>
+                    <div id="legacyAccountNotice" style="display:block;margin-top:14px;padding:13px;border:1px solid rgba(245,158,11,.28);border-radius:12px;background:rgba(245,158,11,.08);color:var(--text-200);font-size:12px;line-height:1.6;">Member lama yang belum memiliki password perlu menghubungi admin untuk pengaturan password awal. Setelah itu, login menggunakan email dan password.</div>
                 </div>
 
                 <!-- Success -->
@@ -1028,6 +1020,7 @@
         <div class="settings-modal-body">
         <div class="settings-tabs">
             <button class="settings-tab active" data-settings-tab="profile" onclick="switchSettingsTab('profile')">Profil</button>
+            <button class="settings-tab" data-settings-tab="security" onclick="switchSettingsTab('security')">Keamanan</button>
             <button class="settings-tab" data-settings-tab="theme" onclick="switchSettingsTab('theme')">Tema Warna</button>
             <button class="settings-tab" data-settings-tab="language" onclick="switchSettingsTab('language')">Bahasa</button>
             <button class="settings-tab" data-settings-tab="orders" onclick="switchSettingsTab('orders')">Pesanan</button>
@@ -1043,6 +1036,16 @@
                 <button class="btn btn-primary" onclick="closeSettingsModal(); openEditModal();">Edit Profil</button>
             </div>
             <button class="btn-logout" onclick="doLogout()">Keluar dari Akun</button>
+        </div>
+        <div class="settings-panel" id="settingsPanelSecurity">
+            <div class="setting-card">
+                <div class="setting-title">Ubah Password</div>
+                <div class="setting-sub">Masukkan password saat ini, lalu buat password baru minimal 10 karakter. Admin tidak dapat melihat password Anda.</div>
+                <div class="field"><label>Password Saat Ini</label><input id="currentMemberPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Password saat ini"></div>
+                <div class="field"><label>Password Baru</label><input id="newMemberPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Minimal 10 karakter"></div>
+                <div class="field"><label>Konfirmasi Password Baru</label><input id="confirmMemberPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Ulangi password baru"></div>
+                <button class="btn btn-primary" id="changeMemberPasswordBtn" type="button" onclick="changeMemberPassword()">Simpan Password Baru</button>
+            </div>
         </div>
 
         <div class="settings-panel" id="settingsPanelTheme">
@@ -1315,9 +1318,9 @@ function setAvatar(photo, name){
             var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:login',email,password})});
             var data=await response.json().catch(function(){return {};});
             if(!response.ok){
-                if(data.code==='PASSWORD_SETUP_REQUIRED'){
-                    qs('legacyAccountNotice').style.display='block';qs('legacyPasswordSetup').style.display='block';qs('setupCode').focus();
-                    throw new Error(data.error||'Akun lama memerlukan aktivasi password.');
+                if(data.code==='LEGACY_PASSWORD_NOT_SET'&&qs('legacyAccountNotice')){
+                    qs('legacyAccountNotice').style.display='block';
+                    qs('legacyAccountNotice').textContent='Akun lama ini belum memiliki password. Hubungi admin untuk mengatur password awal. Tidak diperlukan kode aktivasi.';
                 }
                 throw new Error(data.error||'Login gagal.');
             }
@@ -1330,23 +1333,24 @@ function setAvatar(photo, name){
         finally{btn.disabled=false;btn.textContent='Masuk ke Akun';}
     };
 
-    window.activateLegacyPassword = async function(){
-        var email=qs('loginEmail').value.trim().toLowerCase(),code=qs('setupCode').value.trim();
-        var password=qs('setupPassword').value,confirmPassword=qs('setupPasswordConfirm').value;
-        if(!email||!code||!password||!confirmPassword){alert('Email, kode aktivasi, dan password wajib diisi.');return;}
-        if(password.length<10){alert('Password minimal 10 karakter.');return;}
+
+    // Member mengganti password hanya setelah sesi login dan password saat ini diverifikasi.
+    window.changeMemberPassword = async function(){
+        var currentPassword=qs('currentMemberPassword').value;
+        var password=qs('newMemberPassword').value;
+        var confirmPassword=qs('confirmMemberPassword').value;
+        if(!currentPassword||!password||!confirmPassword){alert('Semua kolom password wajib diisi.');return;}
+        if(password.length<10){alert('Password baru minimal 10 karakter.');return;}
         if(password!==confirmPassword){alert('Konfirmasi password tidak sama.');return;}
-        var btn=qs('setupPasswordBtn');btn.disabled=true;btn.textContent='Mengamankan akun...';
+        var btn=qs('changeMemberPasswordBtn');btn.disabled=true;btn.textContent='Menyimpan...';
         try{
-            var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:set-password',email,code,password,confirmPassword})});
-            var data=await response.json().catch(function(){return {};});if(!response.ok)throw new Error(data.error||'Aktivasi password gagal.');
-            var ud=data.user||{};
-            lss('muja_user_registered','true');lss('muja_user_name',ud.name||'');lss('muja_user_email',ud.email||email);lss('muja_user_whatsapp',ud.whatsapp||'');lss('muja_user_poin',String(ud.poin||0));
-            if(ud.photo)lss('muja_user_photo',ud.photo);
-            if(ud.registeredAt)lss('muja_user_registered_date',new Date(ud.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}));
-            showSuccess('Password berhasil dibuat. Akun lama Anda sekarang sudah diamankan.');setTimeout(function(){window.location.reload();},1200);
-        }catch(er){alert(er.message||'Aktivasi password gagal.');}
-        finally{btn.disabled=false;btn.textContent='Aktifkan Password';}
+            var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:change-password',currentPassword,password,confirmPassword})});
+            var data=await response.json().catch(function(){return {};});
+            if(!response.ok)throw new Error(data.error||'Password gagal diganti.');
+            qs('currentMemberPassword').value='';qs('newMemberPassword').value='';qs('confirmMemberPassword').value='';
+            alert('Password berhasil diganti. Gunakan password baru saat login berikutnya.');
+        }catch(error){alert(error.message||'Password gagal diganti.');}
+        finally{btn.disabled=false;btn.textContent='Simpan Password Baru';}
     };
 
     // Logout
@@ -1442,7 +1446,7 @@ async function loadPage(){
         qs('notRegisteredState').style.display='block';
         if(hadLegacyLocalSession){
             switchTab('login');if(qs('loginEmail'))qs('loginEmail').value=legacyEmail;
-            if(qs('legacyAccountNotice')){qs('legacyAccountNotice').style.display='block';qs('legacyAccountNotice').textContent='Sesi lama di perangkat ini tidak lagi cukup untuk membuka akun. Login dengan password. Jika belum pernah membuat password, minta kode aktivasi kepada admin melalui WhatsApp.';}
+            if(qs('legacyAccountNotice')){qs('legacyAccountNotice').style.display='block';qs('legacyAccountNotice').textContent='Sesi lama di perangkat ini tidak lagi cukup untuk membuka akun. Login dengan email dan password. Jika akun lama belum memiliki password, hubungi admin untuk pengaturan password awal.';}
         }
     }catch(error){
         ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(lsr);
