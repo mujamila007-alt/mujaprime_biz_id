@@ -1221,10 +1221,16 @@ async function loadAllProducts() {
         }
         
     } catch(e) {
-        console.error('Error:', e);
+        console.error('Error memuat katalog:', e);
         const categoryList = document.getElementById('mainCategoryList');
-        if (categoryList) categoryList.innerHTML = '<div class="main-category-empty">Gagal memuat kategori</div>';
-        container.insertAdjacentHTML('beforeend', '<div class="empty-products" style="text-align:center;padding:60px;">❌ Gagal memuat produk</div>');
+        if (categoryList) categoryList.innerHTML = '<div class="main-category-empty">Kategori belum dapat dimuat.</div>';
+        container.querySelectorAll('.empty-products').forEach(function(node){ node.remove(); });
+        container.insertAdjacentHTML('beforeend',
+            '<div class="empty-products" style="text-align:center;padding:44px 20px;margin:20px 0;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(16,36,58,.92);color:#f8fafc;">' +
+            '<strong style="font-size:17px;">Produk belum dapat dimuat</strong>' +
+            '<p style="font-size:13px;margin:8px 0 14px;color:#d7e2ef;">Muat ulang halaman. Jika masih gagal, coba ganti jaringan Wi-Fi ke data seluler atau sebaliknya.</p>' +
+            '<button type="button" onclick="window.location.reload()" style="border:0;border-radius:9px;padding:10px 16px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;">Muat ulang halaman</button>' +
+            '</div>');
     }
 }
 
