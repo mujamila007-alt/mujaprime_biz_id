@@ -3,11 +3,12 @@ import { getFirestore, getFirestoreForBackend } from './_firebase.js';
 import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, resolveManualBackend, cloneForTargetFirestore, isQuotaExceeded, isSafeToRestoreReplicaAfterWriteFailure, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota } from './_firebase-auto.js';
 import { Pool } from '@neondatabase/serverless';
 import { readAdminSession } from './_auth.js';
+import { getValidatedMemberSession } from './_member-auth.js';
 
 const COLLECTIONS = new Set(['access_tokens','ai_chat_logs','app_installs','app_stats','collection_items','deleted_accounts','email_logs','leaderboard','manual_members','capcut_members','orders','poin_products','poin_redeems','products','registered_emails','registrations','sections','settings','user_poins']);
 const PUBLIC_READ_ALL = new Set(['products','collection_items','settings','sections','leaderboard','poin_products']);
-const PUBLIC_ADD = new Set(['registrations','registered_emails','orders','access_tokens','user_poins','poin_redeems','ai_chat_logs']);
-const PUBLIC_UPDATE = new Set(['registrations','registered_emails','access_tokens','poin_products','ai_chat_logs']);
+const PUBLIC_ADD = new Set(['registered_emails','orders','access_tokens','user_poins','poin_redeems','ai_chat_logs']);
+const PUBLIC_UPDATE = new Set(['registered_emails','access_tokens','poin_products','ai_chat_logs']);
 const PUBLIC_SET = new Set(['poin_redeems','ai_chat_logs']);
 
 // Hanya nilai gambar yang tetap disimpan di Neon. Data lain masuk Firestore.
@@ -82,6 +83,15 @@ async function loadImages(collection, ids, excluded = []) {
   const map = new Map();
   for (const row of rows) { if (excluded.includes(row.field_name)) continue; if (!map.has(row.document_id)) map.set(row.document_id, {}); map.get(row.document_id)[row.field_name] = row.value; }
   return map;
+}
+
+export async function saveMemberPhoto(registrationId, photo) {
+  if (!photo) return;
+  await saveImages('registrations', registrationId, { photo });
+}
+export async function getMemberPhoto(registrationId) {
+  const images = await loadImages('registrations', [registrationId], []);
+  return images.get(registrationId)?.photo || '';
 }
 
 function parseNeonDocumentData(value) {
@@ -202,13 +212,22 @@ async function hydrateDocs(collection, snapshots, excluded = []) {
 }
 
 function hasFilter(filters, fields) { return (filters || []).some(f => fields.includes(f.field) && f.op === '==' && String(f.value || '').length > 0); }
-function publicReadAllowed(action, collection, payload) {
+function memberOwnsFilter(filters, memberSession) {
+  if (!memberSession) return false;
+  return (filters || []).some(f => f?.op === '==' && (
+    (f.field === 'email' && String(f.value || '').trim().toLowerCase() === memberSession.email) ||
+    (f.field === 'whatsapp' && String(f.value || '').replace(/\D/g,'') === String(memberSession.whatsapp || '').replace(/\D/g,''))
+  ));
+}
+function publicReadAllowed(action, collection, payload, memberSession = null) {
   if (PUBLIC_READ_ALL.has(collection)) return true;
   if (action === 'getDoc' && collection === 'ai_chat_logs') return true;
   if (action === 'getDoc' && collection === 'access_tokens') return true;
+  if (action === 'getDoc' && collection === 'registrations') return !!memberSession && payload.id === memberSession.registrationId;
   if (action !== 'query') return false;
   const filters = payload.filters || [];
-  if (collection === 'registrations') return hasFilter(filters,['email','whatsapp']) && (!payload.limit || payload.limit <= 10);
+  if (collection === 'registrations') return !!memberSession && memberOwnsFilter(filters,memberSession) && (!payload.limit || payload.limit <= 5);
+  if (collection === 'orders' || collection === 'poin_redeems') return !!memberSession && memberOwnsFilter(filters,memberSession) && (!payload.limit || payload.limit <= 80);
   if (collection === 'registered_emails') return hasFilter(filters,['email']) && (!payload.limit || payload.limit <= 20);
   if (collection === 'access_tokens') return hasFilter(filters,['token']) && (!payload.limit || payload.limit <= 5);
   if (collection === 'deleted_accounts') return hasFilter(filters,['email','whatsapp']) && (!payload.limit || payload.limit <= 10);
@@ -231,9 +250,9 @@ if (op.collection === 'access_tokens') {
   return false;
 }
 
-async function runQuery(db, payload, isAdmin) {
+async function runQuery(db, payload, isAdmin, memberSession = null) {
   validateCollection(payload.collection);
-  if (!isAdmin && !publicReadAllowed('query',payload.collection,payload)) throw Object.assign(new Error('Query ini memerlukan login admin.'), {status:403});
+  if (!isAdmin && !publicReadAllowed('query',payload.collection,payload,memberSession)) throw Object.assign(new Error('Query ini memerlukan login admin.'), {status:403});
   let query = db.collection(payload.collection);
   for (const f of (payload.filters || [])) if (f?.op === '==' && f.field && !IMAGE_FIELDS.has(f.field)) query = query.where(f.field,'==',decode(f.value));
   if (payload.orderBy?.field && !IMAGE_FIELDS.has(payload.orderBy.field)) query = query.orderBy(payload.orderBy.field,payload.orderBy.direction === 'desc' ? 'desc':'asc');
@@ -241,30 +260,33 @@ async function runQuery(db, payload, isAdmin) {
   return hydrateDocs(payload.collection,(await query.get()).docs,payload.excludeFields || []);
 }
 
-async function authorizeWrite(db, op, isAdmin, current) {
-  if (!isAdmin && !publicWriteAllowed(op,current.exists)) throw Object.assign(new Error('Operasi database ini memerlukan login admin.'), {status:403});
+async function authorizeWrite(db, op, isAdmin, current, memberSession = null) {
+  const ownProfileUpdate = !isAdmin && !!memberSession && op.collection === 'registrations' &&
+    op.type === 'update' && op.id === memberSession.registrationId &&
+    Object.keys(op.data || {}).every(key => ['name','whatsapp','photo','updatedAt'].includes(key));
+  if (!isAdmin && !ownProfileUpdate && !publicWriteAllowed(op,current.exists)) throw Object.assign(new Error('Operasi database ini memerlukan sesi akun yang sah.'), {status:403});
   if (op.type === 'delete' && !isAdmin) throw Object.assign(new Error('Hapus data memerlukan login admin.'), {status:403});
   if (op.type === 'update' && !current.exists) throw Object.assign(new Error('Dokumen tidak ditemukan.'), {status:404});
   if (op.expectedVersion != null && current.exists && current.updateTime && Number(op.expectedVersion) !== current.updateTime.toMillis()) throw Object.assign(new Error('DATA_CHANGED'), {status:409,code:'DATA_CHANGED'});
   if (!isAdmin && op.collection === 'poin_products' && op.type === 'update' && Number(op.data?.stock) > Number(current.data()?.stock || 0)) throw Object.assign(new Error('Stok tidak boleh ditambah dari halaman publik.'), {status:403});
 }
 
-async function singleWrite(db, op, isAdmin) {
+async function singleWrite(db, op, isAdmin, memberSession = null) {
   validateCollection(op.collection); validateId(op.id); const ref = db.collection(op.collection).doc(op.id); const current = op.type === 'add' ? { exists:false, data:() => undefined, updateTime:null } : await ref.get();
-  await authorizeWrite(db,op,isAdmin,current); const {document,images} = splitImages(op.data || {});
+  await authorizeWrite(db,op,isAdmin,current,memberSession); const {document,images} = splitImages(op.data || {});
   if (op.type === 'delete') { await ref.delete(); const pool = await ensureImageSchema(); if (pool) await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2',[op.collection,op.id]); return {id:op.id,deleted:true}; }
   const decoded = decodeWrite(document);
   if (op.type === 'update') await ref.update(decoded); else await ref.set(decoded,{merge:op.type === 'set' && !!op.merge});
   await saveImages(op.collection,op.id,images); return {id:op.id};
 }
 
-async function batchWrite(db, ops, isAdmin) {
+async function batchWrite(db, ops, isAdmin, memberSession = null) {
   // Semua pembacaan dilakukan sebelum penulisan seperti syarat transaksi Firestore.
   const prepared = await db.runTransaction(async tx => {
     const items = [];
     for (const op of ops) { validateCollection(op.collection); validateId(op.id); const ref=db.collection(op.collection).doc(op.id); const current=await tx.get(ref); items.push({op,ref,current,...splitImages(op.data||{})}); }
     for (const item of items) {
-      await authorizeWrite(db,item.op,isAdmin,item.current);
+      await authorizeWrite(db,item.op,isAdmin,item.current,memberSession);
       if (item.op.type === 'delete') tx.delete(item.ref);
       else if (item.op.type === 'update') tx.update(item.ref,decodeWrite(item.document));
       else tx.set(item.ref,decodeWrite(item.document),{merge:item.op.type === 'set' && !!item.op.merge});
@@ -278,20 +300,20 @@ async function batchWrite(db, ops, isAdmin) {
   return prepared.map(x => ({id:x.id,deleted:x.deleted||undefined}));
 }
 
-async function executeDatabaseRequest(db, payload, isAdmin) {
+async function executeDatabaseRequest(db, payload, isAdmin, memberSession = null) {
   const action = String(payload.action || '');
   if (action === 'getDoc') {
     validateCollection(payload.collection); validateId(payload.id);
-    if (!isAdmin && !publicReadAllowed(action,payload.collection,payload)) return {status:403,body:{error:'Data ini memerlukan login admin.'}};
+    if (!isAdmin && !publicReadAllowed(action,payload.collection,payload,memberSession)) return {status:403,body:{error:'Data ini memerlukan login admin.'}};
     const snap = await db.collection(payload.collection).doc(payload.id).get();
     if (!snap.exists) return {status:200,body:{doc:{id:payload.id,exists:false}}};
     return {status:200,body:{doc:(await hydrateDocs(payload.collection,[snap]))[0]}};
   }
-  if (action === 'query') return {status:200,body:{docs:await runQuery(db,payload,isAdmin)}};
+  if (action === 'query') return {status:200,body:{docs:await runQuery(db,payload,isAdmin,memberSession)}};
   if (action === 'multiQuery') {
     if (!isAdmin) return {status:403,body:{error:'Multi query memerlukan login admin.'}};
     const queries=Array.isArray(payload.queries)?payload.queries.slice(0,12):[];
-    const results=await Promise.all(queries.map(q=>runQuery(db,q,true)));
+    const results=await Promise.all(queries.map(q=>runQuery(db,q,true,memberSession)));
     return {status:200,body:{results:results.map(docs=>({docs}))}};
   }
   if (process.env.CATALOG_SOURCE === 'neon') {
@@ -299,11 +321,11 @@ async function executeDatabaseRequest(db, payload, isAdmin) {
     const batchTouchesCatalog=action==='batch'&&Array.isArray(payload.ops)&&payload.ops.some(op=>['products','collection_items'].includes(String(op?.collection||'')));
     if(catalogWrite||batchTouchesCatalog)return {status:503,body:{error:'Katalog sementara hanya-baca. Perubahan produk dibuka kembali setelah Firestore dipulihkan.'}};
   }
-  if (['add','set','update','delete'].includes(action)) return {status:200,body:{ok:true,...await singleWrite(db,{type:action,collection:payload.collection,id:payload.id,data:payload.data,merge:payload.merge,expectedVersion:payload.expectedVersion},isAdmin)}};
+  if (['add','set','update','delete'].includes(action)) return {status:200,body:{ok:true,...await singleWrite(db,{type:action,collection:payload.collection,id:payload.id,data:payload.data,merge:payload.merge,expectedVersion:payload.expectedVersion},isAdmin,memberSession)}};
   if (action === 'batch') {
     const ops=Array.isArray(payload.ops)?payload.ops:[];
     if(!ops.length||ops.length>500)return {status:400,body:{error:'Batch kosong atau terlalu besar.'}};
-    return {status:200,body:{ok:true,results:await batchWrite(db,ops,isAdmin)}};
+    return {status:200,body:{ok:true,results:await batchWrite(db,ops,isAdmin,memberSession)}};
   }
   return {status:400,body:{error:'Action database tidak dikenal.'}};
 }
@@ -343,7 +365,7 @@ export default async function handler(req,res) {
   let auto=false,manual=false,managed=false,backend='primary',release=null,mirrorSuspended=false;
   let action='unknown',collection='unknown';
   try {
-    const payload=jsonBody(req),isAdmin=!!readAdminSession(req);
+    const payload=jsonBody(req),isAdmin=!!readAdminSession(req),memberSession=isAdmin?null:await getValidatedMemberSession(req);
     action=String(payload.action||'');collection=String(payload.collection||(action==='batch'?'batch':'unknown'));
     if(process.env.CATALOG_SOURCE==='neon'&&['products','collection_items'].includes(String(payload.collection||''))&&['getDoc','query'].includes(action))return res.status(200).json(await runNeonCatalogRead(payload,isAdmin));
     const mode=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase();
@@ -363,7 +385,7 @@ export default async function handler(req,res) {
     const selectedDb=managed?getFirestoreForBackend(backend):getFirestore();
     if(managed&&backend==='primary'&&state.temporaryReady&&['add','set','update','delete','batch'].includes(action))mirrorSuspended=await suspendTemporaryFailoverForMirror();
     try{
-      const result=await executeDatabaseRequest(selectedDb,payload,isAdmin);
+      const result=await executeDatabaseRequest(selectedDb,payload,isAdmin,memberSession);
       if(mirrorSuspended){
         if(result.status>=400)await restoreTemporaryFailoverAfterMirror();
         else{
@@ -387,7 +409,7 @@ export default async function handler(req,res) {
       if(auto&&backend==='primary'&&isQuotaExceeded(error)){
         let switched=await switchToTemporaryOnQuota();
         if(!switched){const current=await getAutoBackendState();switched=current.activeBackend==='temporary'&&current.temporaryReady;}
-        if(switched){backend='temporary';const result=await executeDatabaseRequest(getFirestoreForBackend('temporary'),payload,isAdmin);return res.status(result.status).json(result.body);}
+        if(switched){backend='temporary';const result=await executeDatabaseRequest(getFirestoreForBackend('temporary'),payload,isAdmin,memberSession);return res.status(result.status).json(result.body);}
       }
       throw error;
     }
