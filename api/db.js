@@ -398,10 +398,20 @@ async function runNeonCatalogRead(payload, isAdmin) {
 
 async function hydrateDocs(collection, snapshots, excluded = [], recovery = null) {
   let images;
-  try { images = recovery?.skipImages ? new Map() : await loadImages(collection, snapshots.map(s => s.id), excluded); }
-  catch (error) {
-    if (!recovery || !isNeonUnavailable(error)) throw error;
-    recovery.imagesUnavailable = true;
+  try {
+    images = recovery?.skipImages
+      ? new Map()
+      : await loadImages(collection, snapshots.map(s => s.id), excluded);
+  } catch (error) {
+    // Neon hanya menyimpan field gambar. Gangguan/kuota Neon tidak boleh
+    // menggagalkan pembacaan dokumen katalog yang sumber utamanya Firestore.
+    // Kembalikan data produk tanpa gambar sampai layanan gambar pulih.
+    if (!isNeonUnavailable(error)) throw error;
+    if (recovery) recovery.imagesUnavailable = true;
+    console.warn('[db] image store unavailable; returning Firestore documents without image fields', {
+      collection,
+      code: safeErrorCode(error)
+    });
     images = new Map();
   }
   return snapshots.map(s => { const data = encode(s.data()); for (const field of excluded) delete data[field]; return { id:s.id, data:{...data,...(images.get(s.id)||{})}, version:s.updateTime ? s.updateTime.toMillis() : null, exists:true }; });
