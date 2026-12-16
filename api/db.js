@@ -722,6 +722,49 @@ export default async function handler(req,res) {
     const isAdmin=!!readAdminSession(req);
     const mode=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase();
     collection=String(payload.collection||(action==='batch'?'batch':'unknown'));
+    // Production may be pinned to the temporary Firestore while its catalog
+    // replica is incomplete. For public catalog reads only, recover from the
+    // primary Firestore when the temporary snapshot is empty/unavailable.
+    // This is strictly read-only: it never changes the selected write backend.
+    if (mode==='temporary' && isPublicCatalogRead(payload,isAdmin)) {
+      const isEmptyCatalog = output => output?.status===200 &&
+        (Array.isArray(output.body?.docs) ? output.body.docs.length===0 : output.body?.doc?.exists===false);
+      let temporaryOutput=null;
+      let temporaryError=null;
+      try {
+        temporaryOutput=await executeDatabaseRequest(getFirestoreForBackend('temporary'),payload,false,null,{});
+      } catch (error) {
+        temporaryError=error;
+        if (!isFirestoreReadUnavailable(error,isQuotaExceeded) && !isNeonUnavailable(error)) throw error;
+      }
+      if (temporaryError || isEmptyCatalog(temporaryOutput)) {
+        try {
+          const primaryOutput=await executeDatabaseRequest(getFirestoreForBackend('primary'),payload,false,null,{});
+          if (primaryOutput?.status===200 && !isEmptyCatalog(primaryOutput)) {
+            primaryOutput.body.recovery={
+              backend:'primary',
+              readOnly:true,
+              reason:temporaryError?'temporary_unavailable':'temporary_catalog_empty',
+              imagesUnavailable:!!primaryOutput.body.recovery?.imagesUnavailable
+            };
+            console.warn('[db] public catalog served from primary read-only fallback', {
+              collection,
+              reason:primaryOutput.body.recovery.reason
+            });
+            return res.status(primaryOutput.status).json(primaryOutput.body);
+          }
+        } catch (primaryError) {
+          if (!isFirestoreReadUnavailable(primaryError,isQuotaExceeded) && !isNeonUnavailable(primaryError)) throw primaryError;
+          console.error('[db] both Firestore catalog reads unavailable', {
+            collection,
+            temporaryCode:safeErrorCode(temporaryError),
+            primaryCode:safeErrorCode(primaryError)
+          });
+        }
+      }
+      if (temporaryError) throw temporaryError;
+      return res.status(temporaryOutput.status).json(temporaryOutput.body);
+    }
     // Public product reads have never needed a member identity. Keep credentials,
     // private collections and every mutation on the authenticated managed path.
     if (process.env.CATALOG_SOURCE !== 'neon' && ['auto','manual'].includes(mode) && isPublicCatalogRead(payload,isAdmin)) {
