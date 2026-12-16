@@ -77,7 +77,26 @@ test('permission failures never trigger fallback; sync in progress never promote
   await assert.rejects(()=>readPublicCatalog(options),quota);assert.deepEqual(calls,[]);
 });
 
-test('backup outage returns failure, never silently empty data',async()=>{
+test('both backends unavailable returns failure, never silently empty data',async()=>{
   const {options}=setup({resolveState:async()=>{throw neon;},read:async()=>{throw quota;}});
   await assert.rejects(()=>readPublicCatalog(options),quota);
+});
+
+
+test('empty backup during Neon outage reads nonempty primary without promotion',async()=>{
+  const {options,calls}=setup({resolveState:async()=>{throw neon;}});
+  options.read=async (backend,recovery)=>{calls.push([backend,recovery.reason]);return {status:200,body:{docs:backend==='primary'?[{id:'p1'}]:[]},backend};};
+  const result=await readPublicCatalog(options);assert.equal(result.backend,'primary');assert.equal(result.body.docs.length,1);
+  assert.deepEqual(calls,[['temporary','control_unavailable'],['primary','control_unavailable']]);
+});
+test('unreachable backup during control outage reads primary in recovery mode',async()=>{
+  const {options,calls}=setup({resolveState:async()=>{throw neon;}});
+  options.read=async (backend,recovery)=>{calls.push([backend,recovery.reason]);if(backend==='temporary')throw quota;return {status:200,body:{docs:[{id:'p1'}]}};};
+  assert.equal((await readPublicCatalog(options)).body.docs.length,1);
+  assert.deepEqual(calls,[['temporary','control_unavailable'],['primary','control_unavailable']]);
+});
+test('unavailable Primary does not turn an empty backup into an authoritative result',async()=>{
+  const {options}=setup({resolveState:async()=>{throw neon;}});
+  options.read=async (backend,recovery)=>{if(backend==='primary')throw quota;return {status:200,body:{docs:[],recovery}};};
+  assert.deepEqual((await readPublicCatalog(options)).body.recovery,{reason:'control_unavailable'});
 });

@@ -204,7 +204,7 @@
     const title = notice.querySelector('[data-role="title"]');
     const message = notice.querySelector('[data-role="message"]');
     if (kind === 'catalog_recovery') {
-      title.textContent = 'Katalog sementara dari cadangan';
+      title.textContent = error.scope === 'admin_dashboard' ? 'Ringkasan admin sementara (hanya-baca)' : error.backend === 'primary' ? 'Katalog sementara dari Firebase Utama' : error.backend === 'temporary' ? 'Katalog sementara dari Firebase Cadangan' : 'Data sementara hanya-baca';
       message.textContent = 'Salinan mungkin belum terbaru. Harga atau stok perlu dikonfirmasi. Transaksi yang belum dapat diverifikasi tidak diproses.';
     } else if (kind === 'images_unavailable') {
       title.textContent = 'Sebagian gambar belum tersedia';
@@ -277,7 +277,7 @@
           }
           const result = data || {};
           if (result.recovery) {
-            showDatabaseRecoveryNotice({code:result.recovery.readOnly?'CATALOG_READ_ONLY':'CATALOG_IMAGES_UNAVAILABLE'});
+            showDatabaseRecoveryNotice({code:result.recovery.readOnly?'CATALOG_READ_ONLY':'CATALOG_IMAGES_UNAVAILABLE',backend:result.recovery.backend,scope:result.recovery.scope});
           } else if (cacheable) cacheRead(payload, result);
           if (isWrite) {
             const changedCollections = payload.action === 'batch'

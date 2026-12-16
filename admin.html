@@ -2650,6 +2650,7 @@ let currentCollectionImageMethod = 'url';
             // Field besar (foto profil dan bukti pembayaran base64) tidak ikut dikirim ke dashboard.
             const multi = await window.mujaDbApi({
                 action: 'multiQuery',
+                dashboardSnapshot: true,
                 queries: [
                     { collection: 'products' },
                     { collection: 'registrations', excludeFields: ['photo'] },
@@ -2694,6 +2695,10 @@ let currentCollectionImageMethod = 'url';
             setDashText('dashRedeemDone', doneRedeems);
             setDashText('dashRedeemCost', formatNumber(redeemedCost));
 
+            if (multi.recovery && multi.recovery.readOnly) {
+                renderHealth([{level:'danger',title:'Ringkasan sementara — hanya-baca',desc:'Data diambil dari Firebase ' + (multi.recovery.backend==='primary'?'Utama':'Cadangan') + '. Jumlah mungkin belum lengkap atau terbaru. Jangan gunakan angka ini untuk memproses pesanan, poin, atau sinkronisasi sampai kontrol failover kembali tersedia.'}]);
+                return;
+            }
             if (emptyStock > 0) health.push({ level: 'danger', title: 'Ada produk aktif stok habis', desc: emptyStock + ' produk aktif memiliki stok 0. Nonaktifkan produk atau tambah stok agar pembeli tidak salah order.' });
             else health.push({ level: 'ok', title: 'Stok produk aman', desc: 'Tidak ada produk aktif dengan stok kosong.' });
 

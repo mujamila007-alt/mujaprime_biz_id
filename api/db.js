@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { getFirestore, getFirestoreForBackend } from './_firebase.js';
 import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, resolveManualBackend, cloneForTargetFirestore, isQuotaExceeded, isSafeToRestoreReplicaAfterWriteFailure, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota, switchToTemporaryOnReadQuota } from './_firebase-auto.js';
 import { Pool } from '@neondatabase/serverless';
-import { isPublicCatalogRead, isNeonUnavailable, readPublicCatalog } from './_catalog-recovery.js';
+import { isPublicCatalogRead, isNeonUnavailable, readPublicCatalog, isFirestoreReadUnavailable } from './_catalog-recovery.js';
 import { readAdminSession } from './_auth.js';
 import { clearMemberSessionCookie, createMemberSession, ensureMemberAuthSchema, getMemberFirestore, getMemberPool, getValidatedMemberSession, hashMemberPassword, memberSessionCookie, normalizeMemberEmail, publicMemberProfile, validateMemberPassword, verifyMemberPassword, writeMemberRegistration } from './_member-auth.js';
 
@@ -398,7 +398,7 @@ async function runNeonCatalogRead(payload, isAdmin) {
 
 async function hydrateDocs(collection, snapshots, excluded = [], recovery = null) {
   let images;
-  try { images = await loadImages(collection, snapshots.map(s => s.id), excluded); }
+  try { images = recovery?.skipImages ? new Map() : await loadImages(collection, snapshots.map(s => s.id), excluded); }
   catch (error) {
     if (!recovery || !isNeonUnavailable(error)) throw error;
     recovery.imagesUnavailable = true;
@@ -509,7 +509,7 @@ async function executeDatabaseRequest(db, payload, isAdmin, memberSession = null
   if (action === 'multiQuery') {
     if (!isAdmin) return {status:403,body:{error:'Multi query memerlukan login admin.'}};
     const queries=Array.isArray(payload.queries)?payload.queries.slice(0,12):[];
-    const results=await Promise.all(queries.map(q=>runQuery(db,q,true,memberSession)));
+    const results=await Promise.all(queries.map(q=>runQuery(db,q,true,memberSession,recovery)));
     return {status:200,body:{results:results.map(docs=>({docs}))}};
   }
   if (process.env.CATALOG_SOURCE === 'neon') {
@@ -730,6 +730,37 @@ export default async function handler(req,res) {
           return output;
         }
       });
+      return res.status(result.status).json(result.body);
+    }
+    // The signed-in admin dashboard may inspect a single Firestore snapshot
+    // while the routing state is unavailable. Never merge counts across projects
+    // or infer that a read-only snapshot is the transaction owner.
+    if (isAdmin && action==='multiQuery' && payload.dashboardSnapshot===true && ['auto','manual'].includes(mode)) {
+      const readSnapshot=async (selectedBackend, reason=null) => {
+        const recovery={skipImages:true,reason};
+        const output=await executeDatabaseRequest(getFirestoreForBackend(selectedBackend),payload,true,null,recovery);
+        if(reason && output.status===200) output.body.recovery={backend:selectedBackend,scope:'admin_dashboard',readOnly:true,reason,imagesUnavailable:false};
+        return output;
+      };
+      let state;
+      try {state=await (mode==='auto'?resolveAutoBackend():resolveManualBackend());}
+      catch(error){
+        if(!isNeonUnavailable(error))throw error;
+        let result;
+        try {result=await readSnapshot('primary','control_unavailable');}
+        catch(readError){if(!isFirestoreReadUnavailable(readError,isQuotaExceeded))throw readError;result=await readSnapshot('temporary','control_unavailable');}
+        return res.status(result.status).json(result.body);
+      }
+      let result;
+      try {result=await readSnapshot(state.activeBackend);}
+      catch(error){
+        if(state.activeBackend!=='primary'||!isQuotaExceeded(error)||state.syncInProgress)throw error;
+        let changed=false;
+        if(mode==='auto'){
+          try{changed=await switchToTemporaryOnReadQuota();}catch(controlError){if(!isNeonUnavailable(controlError))throw controlError;}
+        }
+        result=await readSnapshot('temporary',changed?null:'replica_unverified');
+      }
       return res.status(result.status).json(result.body);
     }
     const memberSession=isAdmin?null:await getValidatedMemberSession(req);

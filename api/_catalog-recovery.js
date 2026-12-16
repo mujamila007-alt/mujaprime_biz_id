@@ -9,7 +9,34 @@ export function isNeonUnavailable(error) {
     ['57P01', '57P02', '57P03', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN'].includes(code) ||
     /your account or project has exceeded the quota/i.test(String(error?.message || ''));
 }
-// All callbacks are reads. on normal successful routing, use the persisted state.
+// A recovery snapshot can be empty because replication was incomplete, not
+// because the store has no products. During control outages only, try the other
+// Firestore if the first snapshot is empty/unreachable. Never promote either.
+export function isFirestoreReadUnavailable(error, isFirestoreQuota) {
+  const code = String(error?.code || '').toUpperCase().replace(/-/g, '_');
+  return isFirestoreQuota(error) || ['4','14','DEADLINE_EXCEEDED','UNAVAILABLE','ECONNRESET','ETIMEDOUT','ECONNREFUSED'].includes(code);
+}
+function emptySnapshot(result) {
+  return result?.status === 200 && (Array.isArray(result.body?.docs) ? result.body.docs.length === 0 : result.body?.doc?.exists === false);
+}
+async function readWhenControlUnavailable(read, isFirestoreQuota) {
+  const recovery = () => ({ reason:'control_unavailable' });
+  let temporary;
+  try { temporary = await read('temporary', recovery()); }
+  catch (error) {
+    if (!isFirestoreReadUnavailable(error,isFirestoreQuota)) throw error;
+    return read('primary', recovery());
+  }
+  if (!emptySnapshot(temporary)) return temporary;
+  try {
+    const primary = await read('primary', recovery());
+    if (!emptySnapshot(primary)) return primary;
+  } catch (error) {
+    if (!isFirestoreReadUnavailable(error,isFirestoreQuota)) throw error;
+  }
+  return temporary;
+}
+// All callbacks are reads. On normal successful routing, use persisted state.
 // If it cannot be read (e.g. Neon SQLSTATE 53000), use a labeled, potentially
 // stale read-only catalog from the configured replica; never guess the write owner.
 export async function readPublicCatalog({payload, resolveState, read, isFirestoreQuota, switchOnQuota, getState, onRecovery}) {
@@ -19,7 +46,7 @@ export async function readPublicCatalog({payload, resolveState, read, isFirestor
   catch (error) {
     if (!isNeonUnavailable(error)) throw error;
     onRecovery?.('control_unavailable');
-    return read('temporary', { reason: 'control_unavailable' });
+    return readWhenControlUnavailable(read, isFirestoreQuota);
   }
   try { return await read(state.activeBackend, {}); }
   catch (error) {
