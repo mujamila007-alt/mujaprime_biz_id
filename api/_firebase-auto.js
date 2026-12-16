@@ -1,6 +1,7 @@
 import admin from 'firebase-admin';
 import { Pool } from '@neondatabase/serverless';
 import { getFirebaseBackendInfo, getFirestoreForBackend } from './_firebase.js';
+import { verifyReplicaParity } from './_replica-parity.js';
 
 const COLLECTIONS = [
   'access_tokens','ai_chat_logs','app_installs','app_stats','collection_items',
@@ -17,10 +18,17 @@ const STALE_SYNC_MS = 15 * 60 * 1000;
 let pool;
 let schemaPromise;
 
+export function usesDedicatedControl() { return !!String(process.env.FIREBASE_CONTROL_DATABASE_URL||'').trim(); }
+function legacyConnectionString() { return process.env.DATABASE_URL || process.env.DATABASE_POSTGRES_URL || process.env.DATABASE_POSTGRES_PRISMA_URL; }
 function getPool() {
-  const connectionString = process.env.DATABASE_URL ||
-    process.env.DATABASE_POSTGRES_URL ||
-    process.env.DATABASE_POSTGRES_PRISMA_URL;
+  const connectionString = usesDedicatedControl() ? process.env.FIREBASE_CONTROL_DATABASE_URL.trim() : legacyConnectionString();
+  if (usesDedicatedControl()) {
+    const control = new URL(connectionString);
+    const sameEndpoint = legacyConnectionString() && control.hostname.replace('-pooler','') === new URL(legacyConnectionString()).hostname.replace('-pooler','');
+    if (!['postgres:','postgresql:'].includes(control.protocol) || control.hostname.includes('-pooler') || sameEndpoint) {
+      throw Object.assign(new Error('Kontrol failover harus memakai koneksi Neon terpisah dan direct (bukan pooler).'),{code:'CONTROL_CONFIGURATION_INVALID'});
+    }
+  }
   if (!connectionString) {
     throw new Error('Mode Firebase auto memerlukan koneksi Neon untuk menyimpan status failover secara persisten.');
   }
@@ -40,9 +48,10 @@ async function ensureStateTable() {
       "sync_started_at TIMESTAMPTZ, last_primary_probe_at TIMESTAMPTZ, " +
       "last_failover_at TIMESTAMPTZ, last_failback_at TIMESTAMPTZ, " +
       "last_error TEXT, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
-    ).then(() => db.query(
-      "INSERT INTO muja_firebase_failover_state (id) VALUES (1) ON CONFLICT (id) DO NOTHING"
-    )).catch(error => {
+    ).then(() => usesDedicatedControl()
+      ? db.query("CREATE TABLE IF NOT EXISTS muja_control_verification (id SMALLINT PRIMARY KEY CHECK(id=1), checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), report JSONB NOT NULL)")
+      : db.query("INSERT INTO muja_firebase_failover_state (id) VALUES (1) ON CONFLICT (id) DO NOTHING")
+    ).catch(error => {
       schemaPromise = null;
       throw error;
     });
@@ -66,7 +75,7 @@ export function isQuotaExceeded(error) {
 // These errors are rejected before Firestore commits the write. Keeping the
 // replica ready is safe; ambiguous server errors must force a repair instead.
 export function isSafeToRestoreReplicaAfterWriteFailure(error) {
-  return isQuotaExceeded(error) ||
+  return error?.beforeFirestoreCommit === true || isQuotaExceeded(error) ||
     [400, 403, 404, 409].includes(Number(error?.status));
 }
 
@@ -74,7 +83,7 @@ async function readState(queryable = getPool()) {
   const result = await queryable.query(
     'SELECT active_backend, temporary_ready, sync_in_progress, sync_started_at, last_primary_probe_at, last_failover_at, last_failback_at, last_error FROM muja_firebase_failover_state WHERE id=1'
   );
-  if (!result.rows[0]) throw new Error('Status Firebase auto belum tersedia di Neon.');
+  if (!result.rows[0]) throw Object.assign(new Error(usesDedicatedControl()?'Kontrol failover baru belum dapat diaktifkan sampai kedua Firestore diverifikasi.':'Status Firebase auto belum tersedia di Neon.'),{code:usesDedicatedControl()?'FIREBASE_CONTROL_UNVERIFIED':'FAILOVER_STATE_UNAVAILABLE'});
   return result.rows[0];
 }
 
@@ -139,10 +148,10 @@ async function recoverStaleSync() {
 function normalizeForCompare(value) {
   if (value == null) return value;
   if (value instanceof admin.firestore.Timestamp) {
-    return { __mujaType:'timestamp', iso:value.toDate().toISOString() };
+    return { __mujaType:'timestamp', seconds:value.seconds, nanoseconds:value.nanoseconds };
   }
   if (value instanceof Date) {
-    return { __mujaType:'timestamp', iso:value.toISOString() };
+    return { __mujaType:'timestamp', seconds:Math.floor(value.getTime()/1000), nanoseconds:((value.getTime()%1000+1000)%1000)*1000000 };
   }
   if (Buffer.isBuffer(value)) {
     return { __mujaType:'bytes', base64:value.toString('base64') };
@@ -183,6 +192,38 @@ export function cloneForTargetFirestore(value, targetDb) {
     return output;
   }
   return value;
+}
+
+// Optional dedicated control plane bootstrap. All app mutations remain blocked
+// until the managed data is equal. Only the state row is written, never business
+// documents; an administrator must explicitly initiate the bounded verification.
+export async function getDedicatedControlReport() {
+  if (!usesDedicatedControl()) return null;
+  await ensureStateTable();
+  const result=await getPool().query('SELECT checked_at,report FROM muja_control_verification WHERE id=1');
+  return result.rows[0] ? {...result.rows[0].report,checkedAt:result.rows[0].checked_at} : null;
+}
+export async function verifyDedicatedControl() {
+  if (!usesDedicatedControl()) throw Object.assign(new Error('Database kontrol terpisah belum dikonfigurasi.'), {code:'CONTROL_CONFIGURATION_INVALID'});
+  await assertManagedMode();
+  // Hold the same direct-connection advisory lock used by all normal writers.
+  const release=await acquireLock(false);
+  if (!release) throw Object.assign(new Error('Verifikasi atau transaksi sedang berlangsung.'),{code:'FIREBASE_SYNC_IN_PROGRESS'});
+  try {
+    let existing=null;
+    try { existing=await readState(); } catch(error){if(error.code!=='FIREBASE_CONTROL_UNVERIFIED')throw error;}
+    if (existing) return {ok:true,status:'already_initialized',...publicState(existing)};
+    const a=getFirebaseBackendInfo('primary'),b=getFirebaseBackendInfo('temporary');
+    if(!a.projectId||!b.projectId||a.projectId===b.projectId) throw Object.assign(new Error('Project Firestore harus berbeda dan tersedia.'),{code:'CONTROL_CONFIGURATION_INVALID'});
+    const report=await verifyReplicaParity({primary:getFirestoreForBackend('primary'),temporary:getFirestoreForBackend('temporary'),collections:COLLECTIONS,maxDocuments:MAX_SYNC_DOCUMENTS,normalize:normalizeForCompare,requiredNonEmpty:['products']});
+    // Record aggregate evidence only; no document IDs, values or credentials.
+    await getPool().query('INSERT INTO muja_control_verification(id,report) VALUES(1,$1::jsonb) ON CONFLICT(id) DO UPDATE SET report=EXCLUDED.report,checked_at=NOW()',[JSON.stringify(report)]);
+    if(!report.verified) return {ok:false,status:'replica_mismatch',...report};
+    // Equal datasets mean both are safe as the initial owner. No automatic merge
+    // of divergent documents or selection based on counts alone is permitted.
+    await getPool().query("INSERT INTO muja_firebase_failover_state(id,active_backend,temporary_ready,last_error) VALUES(1,'primary',TRUE,'control_verified') ON CONFLICT(id) DO NOTHING");
+    return {ok:true,status:'control_verified',...report,...publicState(await readState())};
+  } finally { await release(); }
 }
 
 async function syncFirestore(source, target, options = {}) {

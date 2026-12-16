@@ -100,3 +100,9 @@ test('unavailable Primary does not turn an empty backup into an authoritative re
   options.read=async (backend,recovery)=>{if(backend==='primary')throw quota;return {status:200,body:{docs:[],recovery}};};
   assert.deepEqual((await readPublicCatalog(options)).body.recovery,{reason:'control_unavailable'});
 });
+
+test('unverified new failover control leaves public recovery read-only',async()=>{
+  const {options,calls}=setup({resolveState:async()=>{throw Object.assign(new Error('Not verified'),{code:'FIREBASE_CONTROL_UNVERIFIED'});}});
+  assert.deepEqual(await readPublicCatalog(options),{backend:'temporary',recovery:{reason:'control_unavailable'}});
+  assert.deepEqual(calls,[['read','temporary',{reason:'control_unavailable'}]]);
+});

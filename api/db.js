@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { getFirestore, getFirestoreForBackend } from './_firebase.js';
 import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, resolveManualBackend, cloneForTargetFirestore, isQuotaExceeded, isSafeToRestoreReplicaAfterWriteFailure, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota, switchToTemporaryOnReadQuota } from './_firebase-auto.js';
 import { Pool } from '@neondatabase/serverless';
-import { isPublicCatalogRead, isNeonUnavailable, readPublicCatalog, isFirestoreReadUnavailable } from './_catalog-recovery.js';
+import { isPublicCatalogRead, isNeonUnavailable, isControlUnavailable, readPublicCatalog, isFirestoreReadUnavailable } from './_catalog-recovery.js';
 import { readAdminSession } from './_auth.js';
 import { clearMemberSessionCookie, createMemberSession, ensureMemberAuthSchema, getMemberFirestore, getMemberPool, getValidatedMemberSession, hashMemberPassword, memberSessionCookie, normalizeMemberEmail, publicMemberProfile, validateMemberPassword, verifyMemberPassword, writeMemberRegistration } from './_member-auth.js';
 
@@ -467,9 +467,20 @@ async function authorizeWrite(db, op, isAdmin, current, memberSession = null) {
   if (!isAdmin && op.collection === 'poin_products' && op.type === 'update' && Number(op.data?.stock) > Number(current.data()?.stock || 0)) throw Object.assign(new Error('Stok tidak boleh ditambah dari halaman publik.'), {status:403});
 }
 
+async function preflightImageStorage(ops) {
+  if (!ops.some(op=>op.type==='delete'||Object.keys(splitImages(op.data||{}).images).length)) return;
+  try {
+    const pool=await ensureImageSchema();
+    if(!pool)throw Object.assign(new Error('Penyimpanan gambar belum dikonfigurasi.'),{code:'IMAGE_STORAGE_UNAVAILABLE'});
+    await pool.query('SELECT 1');
+  } catch(error) {
+    throw Object.assign(new Error('Penyimpanan gambar belum tersedia. Data Firestore belum diubah.'),{status:503,code:'IMAGE_STORAGE_UNAVAILABLE',beforeFirestoreCommit:true,cause:error});
+  }
+}
+
 async function singleWrite(db, op, isAdmin, memberSession = null) {
   validateCollection(op.collection); validateId(op.id); const ref = db.collection(op.collection).doc(op.id); const current = op.type === 'add' ? { exists:false, data:() => undefined, updateTime:null } : await ref.get();
-  await authorizeWrite(db,op,isAdmin,current,memberSession); const {document,images} = splitImages(op.data || {});
+  await authorizeWrite(db,op,isAdmin,current,memberSession); await preflightImageStorage([op]); const {document,images} = splitImages(op.data || {});
   if (op.type === 'delete') { await ref.delete(); const pool = await ensureImageSchema(); if (pool) await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2',[op.collection,op.id]); return {id:op.id,deleted:true}; }
   const decoded = decodeWrite(document);
   if (op.type === 'update') await ref.update(decoded); else await ref.set(decoded,{merge:op.type === 'set' && !!op.merge});
@@ -477,6 +488,7 @@ async function singleWrite(db, op, isAdmin, memberSession = null) {
 }
 
 async function batchWrite(db, ops, isAdmin, memberSession = null) {
+  await preflightImageStorage(ops);
   // Semua pembacaan dilakukan sebelum penulisan seperti syarat transaksi Firestore.
   const prepared = await db.runTransaction(async tx => {
     const items = [];
@@ -745,7 +757,7 @@ export default async function handler(req,res) {
       let state;
       try {state=await (mode==='auto'?resolveAutoBackend():resolveManualBackend());}
       catch(error){
-        if(!isNeonUnavailable(error))throw error;
+        if(!isControlUnavailable(error))throw error;
         let result;
         try {result=await readSnapshot('primary','control_unavailable');}
         catch(readError){if(!isFirestoreReadUnavailable(readError,isQuotaExceeded))throw readError;result=await readSnapshot('temporary','control_unavailable');}
@@ -757,7 +769,7 @@ export default async function handler(req,res) {
         if(state.activeBackend!=='primary'||!isQuotaExceeded(error)||state.syncInProgress)throw error;
         let changed=false;
         if(mode==='auto'){
-          try{changed=await switchToTemporaryOnReadQuota();}catch(controlError){if(!isNeonUnavailable(controlError))throw controlError;}
+          try{changed=await switchToTemporaryOnReadQuota();}catch(controlError){if(!isControlUnavailable(controlError))throw controlError;}
         }
         result=await readSnapshot('temporary',changed?null:'replica_unverified');
       }
@@ -816,6 +828,7 @@ export default async function handler(req,res) {
       res.setHeader('Retry-After','60');
       return res.status(429).json({error:notReady?'Kuota Primary tercapai, tetapi Temporary belum siap dan terverifikasi. Sistem tidak berpindah agar data tidak hilang.':'Kuota Firestore tercapai. Coba kembali setelah kuota pulih.',code:'RESOURCE_EXHAUSTED',backend,failover:notReady?'not_ready':(auto?'automatic':(manual?'manual':'disabled'))});
     }
+    if(isControlUnavailable(error)&&!isNeonUnavailable(error)) return res.status(503).json({error:'Kontrol Firestore belum terverifikasi; operasi perubahan data belum dapat diproses.',code:error.code});
     if(isNeonUnavailable(error)){
       console.error('[db] Neon unavailable',{action,collection,code:safeErrorCode(error)});
       return res.status(503).json({error:'Penyimpanan Neon sedang tidak tersedia. Operasi yang membutuhkan data terverifikasi belum dapat diproses.',code:'NEON_UNAVAILABLE'});

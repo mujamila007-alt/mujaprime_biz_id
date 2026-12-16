@@ -9,6 +9,9 @@ export function isNeonUnavailable(error) {
     ['57P01', '57P02', '57P03', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN'].includes(code) ||
     /your account or project has exceeded the quota/i.test(String(error?.message || ''));
 }
+export function isControlUnavailable(error) {
+  return isNeonUnavailable(error) || ['FIREBASE_CONTROL_UNVERIFIED','CONTROL_CONFIGURATION_INVALID','FAILOVER_STATE_UNAVAILABLE'].includes(String(error?.code||''));
+}
 // A recovery snapshot can be empty because replication was incomplete, not
 // because the store has no products. During control outages only, try the other
 // Firestore if the first snapshot is empty/unreachable. Never promote either.
@@ -44,7 +47,7 @@ export async function readPublicCatalog({payload, resolveState, read, isFirestor
   let state;
   try { state = await resolveState(); }
   catch (error) {
-    if (!isNeonUnavailable(error)) throw error;
+    if (!isControlUnavailable(error)) throw error;
     onRecovery?.('control_unavailable');
     return readWhenControlUnavailable(read, isFirestoreQuota);
   }
@@ -60,7 +63,7 @@ export async function readPublicCatalog({payload, resolveState, read, isFirestor
         changed = current.activeBackend === 'temporary' && current.temporaryReady === true;
       }
     } catch (stateError) {
-      if (!isNeonUnavailable(stateError)) throw stateError;
+      if (!isControlUnavailable(stateError)) throw stateError;
       onRecovery?.('control_unavailable');
       return read('temporary', { reason: 'control_unavailable' });
     }

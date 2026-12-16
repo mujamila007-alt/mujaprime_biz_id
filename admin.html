@@ -1246,6 +1246,7 @@ body { background-attachment: fixed !important; }
                 <div id="firebaseFailoverDetails" style="padding:12px;border-radius:10px;background:var(--surface);font-size:13px;margin-bottom:12px;">Memeriksa status cadangan...</div>
                 <div class="quick-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button class="btn btn-secondary" id="firebaseFailoverRefresh" type="button" onclick="loadFirebaseFailoverStatus()">🔄 Periksa Status</button>
+                    <button class="btn btn-secondary" id="firebaseVerifyControlButton" type="button" onclick="verifyFirebaseControl()" disabled style="display:none;">Verifikasi Kontrol Baru</button>
                     <button class="btn btn-primary" id="firebaseRepairButton" type="button" onclick="repairFirebaseBackup()" disabled>Samakan Temporary</button>
                     <button class="btn btn-primary" id="firebaseUseTempButton" type="button" onclick="changeFirebaseBackend('temporary')" disabled>Gunakan Cadangan</button>
                     <button class="btn btn-secondary" id="firebaseUsePrimaryButton" type="button" onclick="changeFirebaseBackend('primary')" disabled>Kembali ke Utama</button>
@@ -2555,11 +2556,16 @@ let currentCollectionImageMethod = 'url';
             const autoMode = state.mode === 'auto';
             const managedMode = manualMode || autoMode;
             const ready = state.temporaryReady === true;
+            const verifyControl=document.getElementById('firebaseVerifyControlButton');
+            if(verifyControl){verifyControl.style.display=state.verificationRequired?'':'none';verifyControl.disabled=!state.verificationRequired;}
             if (state.controlAvailable === false) {
                 if (badge) { badge.textContent='KONTROL FAILOVER TERGANGGU'; badge.className='health-badge health-danger'; }
                 const status = function(probe) { return probe && probe.reachable ? 'Dapat dibaca' : ('Tidak dapat dibaca (' + (probe && probe.code || 'unknown') + ')'); };
                 if (details) details.textContent='Primary: ' + status(state.primary) + ' | Temporary: ' + status(state.temporary) + ' | Status kontrol Neon: ' + (state.code || 'tidak tersedia');
-                if (message) message.textContent='Database aktif belum dapat dipastikan. Katalog publik dapat menggunakan salinan cadangan hanya-baca. Perpindahan transaksi dan sinkronisasi dikunci sampai status persisten dapat diverifikasi.';
+                if (state.verificationRequired) {
+                    if(message)message.textContent='Kontrol baru belum diaktifkan. Jalankan Verifikasi Kontrol Baru untuk membandingkan semua dokumen tanpa menghapus atau menimpa data. Jika ada perbedaan, perpindahan tetap dikunci.';
+                    if(details && state.verificationReport?.mismatches?.length) details.textContent+=' | Koleksi berbeda: '+state.verificationReport.mismatches.map(item=>item.collection+' ('+item.primary+'/'+item.temporary+')').join(', ');
+                } else if (message) message.textContent='Database aktif belum dapat dipastikan. Katalog publik dapat menggunakan salinan cadangan hanya-baca. Perpindahan transaksi dan sinkronisasi dikunci sampai status persisten dapat diverifikasi.';
                 return state;
             }
             if (badge) {
@@ -2597,6 +2603,17 @@ let currentCollectionImageMethod = 'url';
             if (message) message.textContent='Tidak ada perpindahan database yang dilakukan.';
             return null;
         }
+    }
+
+    async function verifyFirebaseControl() {
+        if(!confirm('Verifikasi semua koleksi Primary dan Temporary tanpa menimpa data? Kontrol baru hanya diaktifkan bila isinya sama.'))return;
+        const button=document.getElementById('firebaseVerifyControlButton');
+        if(button){button.disabled=true;button.textContent='Memverifikasi...';}
+        try{
+            const result=await firebaseReplicaRequest('POST',{action:'verifyDedicatedControl'});
+            showToast(result.ok?'Kontrol failover terpisah terverifikasi.':'Cadangan berbeda. Tidak ada dokumen yang dipindah atau ditimpa.',result.ok?'success':'error');
+        }catch(error){showToast(error.message||'Verifikasi belum berhasil.','error');}
+        finally{if(button)button.textContent='Verifikasi Kontrol Baru';await loadFirebaseFailoverStatus();}
     }
 
     async function repairFirebaseBackup() {
@@ -2639,6 +2656,7 @@ let currentCollectionImageMethod = 'url';
     }
 
     window.loadFirebaseFailoverStatus=loadFirebaseFailoverStatus;
+    window.verifyFirebaseControl=verifyFirebaseControl;
     window.repairFirebaseBackup=repairFirebaseBackup;
     window.changeFirebaseBackend=changeFirebaseBackend;
 
