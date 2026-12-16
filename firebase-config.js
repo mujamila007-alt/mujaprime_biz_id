@@ -152,6 +152,9 @@
   function recoveryKind(error) {
     const status = Number(error && error.status || 0);
     const code = String(error && error.code || '');
+    if (code === 'CATALOG_READ_ONLY') return 'catalog_recovery';
+    if (code === 'CATALOG_IMAGES_UNAVAILABLE') return 'images_unavailable';
+    if (code === 'NEON_UNAVAILABLE') return 'neon';
     if (code === 'RESOURCE_EXHAUSTED' || status === 429) return 'quota';
     if (code === 'REQUEST_TIMEOUT' || (error && error.name === 'AbortError') ||
         (error && error.name === 'TypeError') ||
@@ -200,7 +203,16 @@
 
     const title = notice.querySelector('[data-role="title"]');
     const message = notice.querySelector('[data-role="message"]');
-    if (kind === 'quota') {
+    if (kind === 'catalog_recovery') {
+      title.textContent = 'Katalog sementara dari cadangan';
+      message.textContent = 'Salinan mungkin belum terbaru. Harga atau stok perlu dikonfirmasi. Transaksi yang belum dapat diverifikasi tidak diproses.';
+    } else if (kind === 'images_unavailable') {
+      title.textContent = 'Sebagian gambar belum tersedia';
+      message.textContent = 'Data produk dapat dimuat, tetapi penyimpanan gambar sedang terganggu.';
+    } else if (kind === 'neon') {
+      title.textContent = 'Penyimpanan data sedang terganggu';
+      message.textContent = 'Operasi akun atau transaksi yang memerlukan verifikasi belum dapat diproses. Coba kembali nanti.';
+    } else if (kind === 'quota') {
       title.textContent = 'Layanan data sedang mencapai batas penggunaan';
       message.textContent = 'Produk atau data belum dapat dimuat. Coba kembali beberapa saat lagi. Mengganti Wi-Fi atau data seluler tidak mengatasi batas penggunaan server.';
     } else if (kind === 'network') {
@@ -220,6 +232,12 @@
 
   async function api(payload) {
     const isSafeRead = payload && (payload.action === 'query' || payload.action === 'getDoc');
+    // A signed-in admin opening the storefront still needs its public read path.
+    // The server always downgrades such requests to public permissions.
+    if (isSafeRead && ['products','collection_items','sections'].includes(payload.collection) &&
+        typeof window !== 'undefined' && /^(?:\/|\/index\.html|\/(?:list-produk(?:-2)?|detail-produk)\.html)$/.test(window.location.pathname)) {
+      payload = {...payload,publicCatalog:true};
+    }
     const isWrite = payload && ['add', 'set', 'update', 'delete', 'batch'].includes(payload.action);
     const cacheable = isCacheableRead(payload);
     const cached = cacheable ? getCachedRead(payload) : null;
@@ -258,7 +276,9 @@
             throw err;
           }
           const result = data || {};
-          if (cacheable) cacheRead(payload, result);
+          if (result.recovery) {
+            showDatabaseRecoveryNotice({code:result.recovery.readOnly?'CATALOG_READ_ONLY':'CATALOG_IMAGES_UNAVAILABLE'});
+          } else if (cacheable) cacheRead(payload, result);
           if (isWrite) {
             const changedCollections = payload.action === 'batch'
               ? (payload.ops || []).map(op => op && op.collection)
@@ -545,3 +565,4 @@
   window.MujaTimestamp = MujaTimestamp;
   window.initMujaFirebase();
 })();
+
