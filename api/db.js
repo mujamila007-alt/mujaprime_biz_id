@@ -1,4 +1,5 @@
 import admin from 'firebase-admin';
+import { useR2Images, readR2Images, writeR2Images, deleteR2Images } from './_r2-images.js';
 import crypto from 'node:crypto';
 import { getFirestore, getFirestoreForBackend } from './_firebase.js';
 import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, resolveManualBackend, cloneForTargetFirestore, isQuotaExceeded, isSafeToRestoreReplicaAfterWriteFailure, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota, switchToTemporaryOnReadQuota } from './_firebase-auto.js';
@@ -70,6 +71,7 @@ function splitImages(data) { const document = {}, images = {}; for (const [k,v] 
 
 async function saveImages(collection, id, images) {
   const entries = Object.entries(images || {}); if (!entries.length) return;
+  if (useR2Images(collection)) return writeR2Images(collection,id,images);
   const pool = await ensureImageSchema();
   if (!pool) throw Object.assign(new Error('DATABASE_URL Neon wajib diisi untuk menyimpan gambar.'), { status: 500 });
   for (const [field,value] of entries) {
@@ -78,13 +80,33 @@ async function saveImages(collection, id, images) {
   }
 }
 
-async function loadImages(collection, ids, excluded = []) {
+async function loadLegacyImages(collection, ids, excluded = []) {
   if (!ids.length || !getNeonPool()) return new Map();
   const pool = await ensureImageSchema();
   const { rows } = await pool.query('SELECT document_id,field_name,value FROM muja_images WHERE collection_name=$1 AND document_id=ANY($2::text[]) AND NOT (field_name=ANY($3::text[]))', [collection,ids,excluded]);
   const map = new Map();
   for (const row of rows) { if (excluded.includes(row.field_name)) continue; if (!map.has(row.document_id)) map.set(row.document_id, {}); map.get(row.document_id)[row.field_name] = row.value; }
   return map;
+}
+
+async function loadImages(collection,ids,excluded=[],recovery=null){
+  if(!ids.length||!useR2Images(collection))return loadLegacyImages(collection,ids,excluded);
+  let r2=new Map(),legacy=new Map();
+  try{r2=await readR2Images(collection,ids,excluded);}
+  catch(error){if(recovery)recovery.imagesUnavailable=true;console.warn('[db] R2 catalog image read unavailable',{collection});}
+  // Preserve legacy fields for any document not completely represented in R2.
+  const missing=ids.filter(id=>[...IMAGE_FIELDS].some(field=>!excluded.includes(field)&&!Object.prototype.hasOwnProperty.call(r2.get(id)||{},field)));
+  if(missing.length){
+    try{legacy=await loadLegacyImages(collection,missing,excluded);}
+    catch(error){if(!isNeonUnavailable(error))throw error;if(recovery)recovery.imagesUnavailable=true;console.warn('[db] Legacy catalog images unavailable',{collection});}
+  }
+  for(const [id,images] of r2)legacy.set(id,{...(legacy.get(id)||{}),...images});
+  return legacy;
+}
+async function removeImages(collection,id){
+  if(useR2Images(collection))return deleteR2Images(collection,id);
+  const pool=await ensureImageSchema();
+  if(pool)await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2',[collection,id]);
 }
 
 export async function saveMemberPhoto(registrationId, photo) {
@@ -401,7 +423,7 @@ async function hydrateDocs(collection, snapshots, excluded = [], recovery = null
   try {
     images = recovery?.skipImages
       ? new Map()
-      : await loadImages(collection, snapshots.map(s => s.id), excluded);
+      : await loadImages(collection, snapshots.map(s => s.id), excluded,recovery);
   } catch (error) {
     // Neon hanya menyimpan field gambar. Gangguan/kuota Neon tidak boleh
     // menggagalkan pembacaan dokumen katalog yang sumber utamanya Firestore.
@@ -480,7 +502,7 @@ async function authorizeWrite(db, op, isAdmin, current, memberSession = null) {
 async function singleWrite(db, op, isAdmin, memberSession = null) {
   validateCollection(op.collection); validateId(op.id); const ref = db.collection(op.collection).doc(op.id); const current = op.type === 'add' ? { exists:false, data:() => undefined, updateTime:null } : await ref.get();
   await authorizeWrite(db,op,isAdmin,current,memberSession); const {document,images} = splitImages(op.data || {});
-  if (op.type === 'delete') { await ref.delete(); const pool = await ensureImageSchema(); if (pool) await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2',[op.collection,op.id]); return {id:op.id,deleted:true}; }
+  if (op.type === 'delete') { await ref.delete(); await removeImages(op.collection,op.id); return {id:op.id,deleted:true}; }
   const decoded = decodeWrite(document);
   if (op.type === 'update') await ref.update(decoded); else await ref.set(decoded,{merge:op.type === 'set' && !!op.merge});
   await saveImages(op.collection,op.id,images); return {id:op.id};
@@ -500,7 +522,7 @@ async function batchWrite(db, ops, isAdmin, memberSession = null) {
     return items.map(({op,images}) => ({collection:op.collection,id:op.id,deleted:op.type==='delete',images}));
   });
   for (const item of prepared) {
-    if (item.deleted) { const pool=await ensureImageSchema(); if (pool) await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2',[item.collection,item.id]); }
+    if (item.deleted) { await removeImages(item.collection,item.id); }
     else await saveImages(item.collection,item.id,item.images);
   }
   return prepared.map(x => ({id:x.id,deleted:x.deleted||undefined}));
