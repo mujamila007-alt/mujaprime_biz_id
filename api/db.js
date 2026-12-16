@@ -3,8 +3,9 @@ import crypto from 'node:crypto';
 import { getFirestore, getFirestoreForBackend } from './_firebase.js';
 import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, resolveManualBackend, cloneForTargetFirestore, isQuotaExceeded, isSafeToRestoreReplicaAfterWriteFailure, markTemporaryNotReady, restoreTemporaryFailoverAfterMirror, suspendTemporaryFailoverForMirror, switchToTemporaryOnQuota, switchToTemporaryOnReadQuota } from './_firebase-auto.js';
 import { Pool } from '@neondatabase/serverless';
-import { isPublicCatalogRead, isNeonUnavailable, readPublicCatalog, isFirestoreReadUnavailable } from './_catalog-recovery.js';
+import { isPublicCatalogRead, isNeonUnavailable, readPublicCatalog, isFirestoreReadUnavailable, readFixedPublicCatalog } from './_catalog-recovery.js';
 import { readAdminSession } from './_auth.js';
+import { getCloudflareSupportStatus } from '../lib/muja-cloudflare-support.js';
 import { clearMemberSessionCookie, createMemberSession, ensureMemberAuthSchema, getMemberFirestore, getMemberPool, getValidatedMemberSession, hashMemberPassword, memberSessionCookie, normalizeMemberEmail, publicMemberProfile, validateMemberPassword, verifyMemberPassword, writeMemberRegistration } from './_member-auth.js';
 
 const COLLECTIONS = new Set(['access_tokens','ai_chat_logs','app_installs','app_stats','collection_items','deleted_accounts','email_logs','leaderboard','manual_members','capcut_members','orders','poin_products','poin_redeems','products','registered_emails','registrations','sections','settings','user_poins']);
@@ -702,6 +703,11 @@ async function runMemberPointsMutation(req,session,kind,payload) {
 }
 
 export default async function handler(req,res) {
+  if(req.method==='GET' && req.query?.action==='cloudflare-health') {
+    res.setHeader('Cache-Control','no-store');
+    const result=await getCloudflareSupportStatus();
+    return res.status(result.status).json(result.body);
+  }
   if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
   let auto=false,manual=false,managed=false,backend='primary',release=null,mirrorSuspended=false;
   let action='unknown',collection='unknown';
@@ -714,6 +720,13 @@ export default async function handler(req,res) {
     collection=String(payload.collection||(action==='batch'?'batch':'unknown'));
     // Public product reads have never needed a member identity. Keep credentials,
     // private collections and every mutation on the authenticated managed path.
+    if (process.env.CATALOG_SOURCE !== 'neon' && ['primary','temporary'].includes(mode) && isPublicCatalogRead(payload,isAdmin)) {
+      const result=await readFixedPublicCatalog({
+        payload,isAdmin,backend:mode,
+        read:(selectedBackend,recovery)=>executeDatabaseRequest(getFirestoreForBackend(selectedBackend),payload,false,null,recovery)
+      });
+      return res.status(result.status).json(result.body);
+    }
     if (process.env.CATALOG_SOURCE !== 'neon' && ['auto','manual'].includes(mode) && isPublicCatalogRead(payload,isAdmin)) {
       const result=await readPublicCatalog({
         payload,
@@ -735,6 +748,13 @@ export default async function handler(req,res) {
     // The signed-in admin dashboard may inspect a single Firestore snapshot
     // while the routing state is unavailable. Never merge counts across projects
     // or infer that a read-only snapshot is the transaction owner.
+    if (isAdmin && action==='multiQuery' && payload.dashboardSnapshot===true && ['primary','temporary'].includes(mode)) {
+      const output=await executeDatabaseRequest(getFirestoreForBackend(mode),payload,true,null,{skipImages:true});
+      // Cadangan belum diaudit secara penuh. Jangan mengesankan angka dashboard
+      // telah terverifikasi sebagai salinan lengkap atau menggabungkan proyek.
+      if(mode==='temporary' && output.status===200) output.body.recovery={backend:mode,scope:'admin_dashboard',readOnly:true,reason:'replica_unverified',imagesUnavailable:false};
+      return res.status(output.status).json(output.body);
+    }
     if (isAdmin && action==='multiQuery' && payload.dashboardSnapshot===true && ['auto','manual'].includes(mode)) {
       const readSnapshot=async (selectedBackend, reason=null) => {
         const recovery={skipImages:true,reason};
