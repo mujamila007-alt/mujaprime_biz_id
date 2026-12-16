@@ -71,3 +71,16 @@ export async function readPublicCatalog({payload, resolveState, read, isFirestor
     return read('temporary', { reason: 'replica_unverified' });
   }
 }
+
+// Explicit primary/temporary modes already select exactly one backend. Public
+// reads do not need an auth session or Neon control state, and image outages
+// must not hide otherwise valid Firestore documents. Never switch or retry writes.
+export async function readFixedPublicCatalog({payload,isAdmin=false,backend,read}) {
+  if (!['primary','temporary'].includes(backend) || !isPublicCatalogRead(payload,isAdmin)) throw new Error('Invalid fixed catalog read');
+  const recovery={};
+  const result=await read(backend,recovery);
+  if (result.status===200 && recovery.imagesUnavailable) {
+    result.body.recovery={backend,readOnly:false,reason:'images_unavailable',imagesUnavailable:true};
+  }
+  return result;
+}
