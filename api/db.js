@@ -6,7 +6,7 @@ import { acquireAutoWriteLock, getAutoBackendState, resolveAutoBackend, resolveM
 import { Pool } from '@neondatabase/serverless';
 import { isPublicCatalogRead, isNeonUnavailable, readPublicCatalog, isFirestoreReadUnavailable } from './_catalog-recovery.js';
 import { readAdminSession } from './_auth.js';
-import { clearMemberSessionCookie, createMemberSession, ensureMemberAuthSchema, getMemberFirestore, getMemberPool, getValidatedMemberSession, hashMemberPassword, memberSessionCookie, normalizeMemberEmail, publicMemberProfile, validateMemberPassword, verifyMemberPassword, writeMemberRegistration } from './_member-auth.js';
+import { clearMemberSessionCookie, createMemberSession, memberAuthRequest, getMemberFirestore, getValidatedMemberSession, hashMemberPassword, memberSessionCookie, normalizeMemberEmail, publicMemberProfile, validateMemberPassword, verifyMemberPassword, writeMemberRegistration } from './_member-auth.js';
 
 const COLLECTIONS = new Set(['access_tokens','ai_chat_logs','app_installs','app_stats','collection_items','deleted_accounts','email_logs','leaderboard','manual_members','capcut_members','orders','poin_products','poin_redeems','products','registered_emails','registrations','sections','settings','user_poins']);
 const PUBLIC_READ_ALL = new Set(['products','collection_items','settings','sections','leaderboard','poin_products']);
@@ -114,8 +114,13 @@ export async function saveMemberPhoto(registrationId, photo) {
   await saveImages('registrations', registrationId, { photo });
 }
 export async function getMemberPhoto(registrationId) {
-  const images = await loadImages('registrations', [registrationId], []);
-  return images.get(registrationId)?.photo || '';
+  try {
+    const images=await loadImages('registrations',[registrationId],[]);
+    return images.get(registrationId)?.photo||'';
+  } catch(error) {
+    console.warn('[member-photo] Legacy image unavailable',safeErrorCode(error));
+    return '';
+  }
 }
 
 
@@ -134,7 +139,6 @@ async function handleMemberAuthAction(req,res,payload) {
   }
 
   if(action==='register') {
-    let client;
     try {
       const name=String(b.name||'').trim(),whatsapp=String(b.whatsapp||'').replace(/\D/g,''),email=normalizeMemberEmail(b.email),password=validateMemberPassword(b.password);
       if(name.length<2||name.length>80)return res.status(400).json({error:'Nama harus terdiri dari 2 sampai 80 karakter.'});
@@ -145,49 +149,52 @@ async function handleMemberAuthAction(req,res,payload) {
       const db=await getMemberFirestore();
       const [byEmail,byWa]=await Promise.all([db.collection('registrations').where('email','==',email).limit(1).get(),db.collection('registrations').where('whatsapp','==',whatsapp).limit(1).get()]);
       if(!byEmail.empty||!byWa.empty)return res.status(409).json({error:'Email atau WhatsApp sudah terdaftar. Gunakan Login atau aktivasi akun lama.',code:'ACCOUNT_EXISTS'});
-      await ensureMemberAuthSchema();
-      const id=crypto.randomUUID(),passwordHash=await hashMemberPassword(password);
-      client=await getMemberPool().connect();await client.query('BEGIN');
-      await client.query('INSERT INTO muja_member_auth(email,whatsapp,registration_id,password_hash) VALUES($1,$2,$3,$4)',[email,whatsapp,id,passwordHash]);
+      let id=crypto.randomUUID();
+      const passwordHash=await hashMemberPassword(password);
+      let reserved=await memberAuthRequest({action:'reserve',email,id,whatsapp,hash:passwordHash});
+      if(!reserved.row){
+        const {row}=await memberAuthRequest({action:'get',email});
+        if(!row||row.status!=='pending'||row.whatsapp!==whatsapp||!await verifyMemberPassword(password,row.password_hash))return res.status(409).json({error:'Email sudah terdaftar atau pendaftaran sebelumnya belum selesai. Hubungi admin.',code:'ACCOUNT_EXISTS'});
+        id=row.registration_id;reserved={row};
+      }
       const user={name,whatsapp,email,poin:0,registeredAt:admin.firestore.FieldValue.serverTimestamp()};
       await writeMemberRegistration(id,user,false);
       if(photo)await saveMemberPhoto(id,photo).catch(()=>console.error('[member-register] Optional profile photo was not saved.'));
-      await client.query('COMMIT');
+      const activated=await memberAuthRequest({action:'success',email,id,ver:reserved.row.session_version});
+      if(!activated.row)return res.status(503).json({error:'Pendaftaran belum dapat dikonfirmasi. Coba login atau hubungi admin.'});
       const profile=publicMemberProfile({...user,registeredAt:new Date()},id);profile.photo=photo;
-      res.setHeader('Set-Cookie',memberSessionCookie(createMemberSession(email,id,1)));
+      res.setHeader('Set-Cookie',memberSessionCookie(createMemberSession(email,id,activated.row.session_version)));
       return res.status(201).json({ok:true,user:profile});
     } catch(error) {
-      if(client)await client.query('ROLLBACK').catch(()=>{});
       if(error.code==='23505')return res.status(409).json({error:'Email sudah memiliki akun. Silakan login.',code:'ACCOUNT_EXISTS'});
       if(error.status&&error.status<500)return res.status(error.status).json({error:error.message});
       console.error('[member-register]',error?.code||error?.name||'error');
       return res.status(500).json({error:'Pendaftaran belum berhasil. Silakan coba kembali.'});
-    } finally { if(client)client.release(); }
+    }
   }
 
   if(action==='login') {
     try {
       const email=normalizeMemberEmail(b.email),password=String(b.password||'');
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Masukkan email yang valid.'});
-      await ensureMemberAuthSchema();
-      const q=await getMemberPool().query('SELECT email,whatsapp,registration_id,password_hash,locked_until,session_version FROM muja_member_auth WHERE email=$1 LIMIT 1',[email]);
-      const row=q.rows[0];
+      const {row}=await memberAuthRequest({action:'get',email});
       if(!row||!row.password_hash) {
         const db=await getMemberFirestore(),legacy=await db.collection('registrations').where('email','==',email).limit(1).get();
-        if(!legacy.empty)return res.status(403).json({error:'Akun lama Anda belum memiliki password. Hubungi admin untuk mengatur password awal. Setelah itu Anda dapat login dan mengganti password sendiri.',code:'LEGACY_PASSWORD_NOT_SET'});
+        if(!legacy.empty)return res.status(403).json({error:'Password akun lama belum tersedia di sistem login baru. Hubungi admin untuk mengatur ulang password. Setelah itu Anda dapat login dan mengganti password sendiri.',code:'LEGACY_PASSWORD_NOT_SET'});
         return res.status(401).json({error:'Email atau password salah.'});
       }
-      if(!password)return res.status(400).json({error:'Password wajib diisi.'});
+      if(!password||password.length>128)return res.status(400).json({error:'Password tidak valid.'});
       if(row.locked_until&&new Date(row.locked_until).getTime()>Date.now())return res.status(429).json({error:'Terlalu banyak percobaan login. Coba lagi setelah 15 menit.',code:'LOGIN_TEMPORARILY_LOCKED'});
       if(!await verifyMemberPassword(password,row.password_hash)) {
-        await getMemberPool().query("UPDATE muja_member_auth SET failed_attempts=failed_attempts+1,locked_until=CASE WHEN failed_attempts+1>=8 THEN NOW()+INTERVAL '15 minutes' ELSE locked_until END WHERE email=$1",[email]);
+        await memberAuthRequest({action:'fail',email,id:row.registration_id,ver:row.session_version});
         return res.status(401).json({error:'Email atau password salah.'});
       }
-      await getMemberPool().query('UPDATE muja_member_auth SET failed_attempts=0,locked_until=NULL WHERE email=$1',[email]);
       const db=await getMemberFirestore(),snap=await db.collection('registrations').doc(row.registration_id).get();
-      if(!snap.exists)return res.status(401).json({error:'Data akun tidak ditemukan. Hubungi admin.'});
+      if(!snap.exists||normalizeMemberEmail(snap.data()?.email)!==email)return res.status(401).json({error:'Data akun tidak ditemukan. Hubungi admin.'});
+      const accepted=await memberAuthRequest({action:'success',email,id:row.registration_id,ver:row.session_version});
+      if(!accepted.row)return res.status(409).json({error:'Status akun berubah. Silakan login kembali.'});
       const profile=publicMemberProfile(snap.data(),row.registration_id);profile.photo=await getMemberPhoto(row.registration_id);
-      res.setHeader('Set-Cookie',memberSessionCookie(createMemberSession(email,row.registration_id,row.session_version)));
+      res.setHeader('Set-Cookie',memberSessionCookie(createMemberSession(email,row.registration_id,accepted.row.session_version)));
       return res.status(200).json({ok:true,user:profile});
     } catch(error) {
       if(error.status&&error.status<500)return res.status(error.status).json({error:error.message});
@@ -213,7 +220,7 @@ async function handleMemberAuthAction(req,res,payload) {
   if(action==='logout') {
     try {
       const session=await getValidatedMemberSession(req);
-      if(session)await getMemberPool().query('UPDATE muja_member_auth SET session_version=session_version+1 WHERE email=$1',[session.email]);
+      if(session)await memberAuthRequest({action:'logout',email:session.email,id:session.registrationId,ver:session.sessionVersion});
     } catch(error) { console.error('[member-logout]',error?.code||error?.name||'error'); }
     res.setHeader('Set-Cookie',clearMemberSessionCookie());
     return res.status(200).json({ok:true});
@@ -221,7 +228,6 @@ async function handleMemberAuthAction(req,res,payload) {
 
   if(action==='admin-set-password') {
     if(!readAdminSession(req))return res.status(401).json({error:'Akses admin diperlukan.'});
-    let client;
     try {
       const email=normalizeMemberEmail(b.email),password=validateMemberPassword(b.password);
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Email member tidak valid.'});
@@ -230,27 +236,15 @@ async function handleMemberAuthAction(req,res,payload) {
       if(snap.empty)return res.status(404).json({error:'Member dengan email tersebut tidak ditemukan.'});
       if(snap.size!==1)return res.status(409).json({error:'Email terhubung ke lebih dari satu akun. Periksa data member terlebih dahulu.'});
       const doc=snap.docs[0],member=doc.data()||{},passwordHash=await hashMemberPassword(password);
-      await ensureMemberAuthSchema();
-      client=await getMemberPool().connect();await client.query('BEGIN');
-      const existing=await client.query('SELECT email,registration_id FROM muja_member_auth WHERE email=$1 OR registration_id=$2 FOR UPDATE',[email,doc.id]);
-      if(existing.rows.some(row=>row.email!==email||row.registration_id!==doc.id)){
-        await client.query('ROLLBACK');
-        return res.status(409).json({error:'Data autentikasi email dan akun tidak cocok. Periksa akun ini sebelum mengubah password.'});
-      }
-      if(existing.rows.length){
-        await client.query('UPDATE muja_member_auth SET whatsapp=$1,password_hash=$2,password_set_at=NOW(),failed_attempts=0,locked_until=NULL,session_version=session_version+1 WHERE email=$3 AND registration_id=$4',[String(member.whatsapp||''),passwordHash,email,doc.id]);
-      }else{
-        await client.query('INSERT INTO muja_member_auth(email,whatsapp,registration_id,password_hash,password_set_at,failed_attempts,session_version) VALUES($1,$2,$3,$4,NOW(),0,1)',[email,String(member.whatsapp||''),doc.id,passwordHash]);
-      }
-      await client.query('COMMIT');
+      const result=await memberAuthRequest({action:'adminSet',email,id:doc.id,whatsapp:String(member.whatsapp||''),hash:passwordHash});
+      if(!result.row)return res.status(409).json({error:'Data autentikasi email dan akun tidak cocok. Periksa akun ini sebelum mengubah password.'});
       return res.status(200).json({ok:true,email,name:String(member.name||''),passwordUpdated:true});
     }catch(error){
-      if(client)await client.query('ROLLBACK').catch(()=>{});
       if(error.code==='23505')return res.status(409).json({error:'Email atau akun sudah terhubung ke data autentikasi lain.'});
       if(error.status&&error.status<500)return res.status(error.status).json({error:error.message});
       console.error('[member-admin-password]',error?.code||error?.name||'error');
       return res.status(500).json({error:'Password member belum dapat diperbarui.'});
-    }finally{if(client)client.release();}
+    }
   }
 
   if(action==='change-password') {
@@ -261,15 +255,13 @@ async function handleMemberAuthAction(req,res,payload) {
       if(b.confirmPassword!==undefined&&String(b.confirmPassword)!==newPassword)return res.status(400).json({error:'Konfirmasi password tidak sama.'});
       if(!currentPassword)return res.status(400).json({error:'Password saat ini wajib diisi.'});
       if(currentPassword===newPassword)return res.status(400).json({error:'Password baru harus berbeda dari password saat ini.'});
-      await ensureMemberAuthSchema();
-      const pool=getMemberPool();
-      const q=await pool.query('SELECT password_hash FROM muja_member_auth WHERE email=$1 AND registration_id=$2 LIMIT 1',[session.email,session.registrationId]);
-      if(!q.rows[0]||!q.rows[0].password_hash)return res.status(409).json({error:'Akun belum memiliki password. Hubungi admin untuk mengatur password awal.'});
-      if(!await verifyMemberPassword(currentPassword,q.rows[0].password_hash))return res.status(401).json({error:'Password saat ini tidak benar.'});
+      const {row}=await memberAuthRequest({action:'get',email:session.email});
+      if(!row||row.registration_id!==session.registrationId||Number(row.session_version)!==session.sessionVersion)return res.status(401).json({error:'Sesi akun sudah berubah. Silakan login kembali.'});
+      if(!await verifyMemberPassword(currentPassword,row.password_hash))return res.status(401).json({error:'Password saat ini tidak benar.'});
       const passwordHash=await hashMemberPassword(newPassword);
-      const updated=await pool.query('UPDATE muja_member_auth SET password_hash=$1,password_set_at=NOW(),failed_attempts=0,locked_until=NULL,session_version=session_version+1 WHERE email=$2 AND registration_id=$3 RETURNING session_version',[passwordHash,session.email,session.registrationId]);
-      if(!updated.rows[0])return res.status(401).json({error:'Sesi akun sudah berubah. Silakan login kembali.'});
-      res.setHeader('Set-Cookie',memberSessionCookie(createMemberSession(session.email,session.registrationId,updated.rows[0].session_version)));
+      const updated=await memberAuthRequest({action:'change',email:session.email,id:session.registrationId,ver:session.sessionVersion,hash:passwordHash});
+      if(!updated.row)return res.status(401).json({error:'Sesi akun sudah berubah. Silakan login kembali.'});
+      res.setHeader('Set-Cookie',memberSessionCookie(createMemberSession(session.email,session.registrationId,updated.row.session_version)));
       return res.status(200).json({ok:true,message:'Password berhasil diganti.'});
     }catch(error){
       if(error.status&&error.status<500)return res.status(error.status).json({error:error.message});
@@ -279,28 +271,24 @@ async function handleMemberAuthAction(req,res,payload) {
   }
 
   if(action==='profile') {
-    let client;
     try {
       const session=await getValidatedMemberSession(req);
       if(!session)return res.status(401).json({error:'Silakan login kembali.'});
       const name=String(b.name||'').trim(),whatsapp=String(b.whatsapp||'').replace(/\D/g,'');
       if(name.length<2||name.length>80)return res.status(400).json({error:'Nama harus terdiri dari 2 sampai 80 karakter.'});
       if(!/^[0-9]{10,15}$/.test(whatsapp))return res.status(400).json({error:'Nomor WhatsApp harus terdiri dari 10 sampai 15 digit.'});
-      await ensureMemberAuthSchema();
       const db=await getMemberFirestore(),dupes=await db.collection('registrations').where('whatsapp','==',whatsapp).limit(5).get();
       if(dupes.docs.some(doc=>doc.id!==session.registrationId))return res.status(409).json({error:'Nomor WhatsApp sudah digunakan akun lain.'});
-      client=await getMemberPool().connect();await client.query('BEGIN');
-      await client.query('UPDATE muja_member_auth SET whatsapp=$1 WHERE email=$2',[whatsapp,session.email]);
       await writeMemberRegistration(session.registrationId,{name,whatsapp,updatedAt:admin.firestore.FieldValue.serverTimestamp()},true);
-      await client.query('COMMIT');
+      const updated=await memberAuthRequest({action:'profile',email:session.email,id:session.registrationId,ver:session.sessionVersion,whatsapp});
+      if(!updated.row)return res.status(409).json({error:'Sesi akun berubah. Silakan login kembali.'});
       return res.status(200).json({ok:true,name,whatsapp,email:session.email});
     } catch(error) {
-      if(client)await client.query('ROLLBACK').catch(()=>{});
       if(error.code==='23505')return res.status(409).json({error:'Nomor WhatsApp sudah digunakan akun lain.'});
       if(error.status&&error.status<500)return res.status(error.status).json({error:error.message});
       console.error('[member-profile]',error?.code||error?.name||'error');
       return res.status(500).json({error:'Profil belum dapat diperbarui.'});
-    } finally { if(client)client.release(); }
+    }
   }
 
   return res.status(400).json({error:'Aksi autentikasi member tidak dikenal.'});

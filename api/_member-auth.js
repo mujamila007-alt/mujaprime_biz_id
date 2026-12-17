@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
-import { Pool } from '@neondatabase/serverless';
 import { getFirestore, getFirestoreForBackend } from './_firebase.js';
 import {
   acquireAutoWriteLock, cloneForTargetFirestore, getAutoBackendState,
@@ -11,30 +10,18 @@ import {
 const scrypt = promisify(crypto.scrypt);
 const COOKIE_NAME = 'muja_member_session';
 const SESSION_AGE_SECONDS = 60 * 60 * 24 * 7;
-let pool, schemaPromise;
-
-export function getMemberPool() {
-  const url = process.env.DATABASE_URL || process.env.DATABASE_POSTGRES_URL || process.env.DATABASE_POSTGRES_PRISMA_URL;
-  if (!url) throw new Error('Koneksi Neon belum tersedia untuk layanan autentikasi member.');
-  if (!pool) pool = new Pool({ connectionString:url, max:4 });
-  return pool;
-}
-
-export async function ensureMemberAuthSchema() {
-  if (!schemaPromise) {
-    const db = getMemberPool();
-    schemaPromise = (async () => {
-      await db.query('CREATE TABLE IF NOT EXISTS muja_member_auth (' +
-        'email TEXT PRIMARY KEY, whatsapp TEXT NOT NULL, registration_id TEXT NOT NULL UNIQUE, ' +
-        'password_hash TEXT, failed_attempts INTEGER NOT NULL DEFAULT 0, locked_until TIMESTAMPTZ, ' +
-        'session_version INTEGER NOT NULL DEFAULT 1, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ' +
-        'password_set_at TIMESTAMPTZ)');
-      await db.query('CREATE INDEX IF NOT EXISTS muja_member_auth_whatsapp_idx ON muja_member_auth (whatsapp)');
-    })().catch(error => { schemaPromise=null; throw error; });
+export function d1MemberConfigured(){return Boolean(process.env.D1_MEMBER_AUTH_URL&&process.env.D1_MEMBER_AUTH_TOKEN);}
+export async function memberAuthRequest(payload){
+  if(!d1MemberConfigured())throw Object.assign(new Error('Layanan autentikasi D1 belum dikonfigurasi.'),{status:503,code:'MEMBER_AUTH_UNAVAILABLE'});
+  try{
+    const response=await fetch(process.env.D1_MEMBER_AUTH_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+process.env.D1_MEMBER_AUTH_TOKEN},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
+    if(!response.ok)throw new Error('D1 request '+response.status);
+    return await response.json();
+  }catch(error){
+    console.error('[member-auth-d1]',payload.action,error?.name);
+    throw Object.assign(new Error('Layanan login sementara tidak tersedia. Coba kembali.'),{status:503,code:'MEMBER_AUTH_UNAVAILABLE'});
   }
-  await schemaPromise;
 }
-
 function secret() {
   const value=process.env.AUTH_SECRET||'';
   if(value.length<24) throw new Error('AUTH_SECRET belum dikonfigurasi dengan benar.');
@@ -76,7 +63,7 @@ export async function verifyMemberPassword(password,encoded) {
   } catch (_) { return false; }
 }
 export function createMemberSession(email,registrationId,sessionVersion=1) {
-  const payload={email:normalizeMemberEmail(email),registrationId:String(registrationId),ver:Number(sessionVersion)||1,exp:Math.floor(Date.now()/1000)+SESSION_AGE_SECONDS};
+  const payload={store:'d1-v1',email:normalizeMemberEmail(email),registrationId:String(registrationId),ver:Number(sessionVersion)||1,exp:Math.floor(Date.now()/1000)+SESSION_AGE_SECONDS};
   const body=Buffer.from(JSON.stringify(payload)).toString('base64url');
   return body+'.'+sign(body);
 }
@@ -87,18 +74,18 @@ export function readMemberSession(req) {
     const [body,sig]=token.split('.');
     if(!body||!sig||!safeEqual(sig,sign(body))) return null;
     const p=JSON.parse(Buffer.from(body,'base64url').toString('utf8'));
-    if(!p.email||!p.registrationId||!p.exp||p.exp<Math.floor(Date.now()/1000)) return null;
+    if(p.store!=='d1-v1'||!p.email||!p.registrationId||!p.exp||p.exp<Math.floor(Date.now()/1000)) return null;
     return p;
   } catch (_) { return null; }
 }
 export async function getValidatedMemberSession(req) {
   const p=readMemberSession(req);
   if(!p) return null;
-  await ensureMemberAuthSchema();
-  const q=await getMemberPool().query('SELECT email,whatsapp,registration_id,session_version FROM muja_member_auth WHERE email=$1 LIMIT 1',[p.email]);
-  const row=q.rows[0];
-  if(!row||row.registration_id!==p.registrationId||Number(row.session_version)!==Number(p.ver)) return null;
-  return {email:row.email,whatsapp:row.whatsapp,registrationId:row.registration_id,sessionVersion:Number(row.session_version)};
+  const {row}=await memberAuthRequest({action:'get',email:p.email});
+  if(!row||row.status!=='active'||row.registration_id!==p.registrationId||Number(row.session_version)!==Number(p.ver))return null;
+  const db=await getMemberFirestore(),snap=await db.collection('registrations').doc(row.registration_id).get();
+  if(!snap.exists||normalizeMemberEmail(snap.data()?.email)!==row.email)return null;
+  return {email:row.email,whatsapp:String(snap.data()?.whatsapp||''),registrationId:row.registration_id,sessionVersion:Number(row.session_version)};
 }
 export function memberSessionCookie(token) {
   const secure=process.env.VERCEL_ENV==='production'?'; Secure':'';
@@ -119,7 +106,7 @@ export async function getMemberFirestore() {
 export async function writeMemberRegistration(id,data,merge=false) {
   const mode=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase();
   if(mode!=='auto'&&mode!=='manual') {
-    await getFirestore().collection('registrations').doc(id).set(data,{merge}); return;
+    const ref=getFirestore().collection('registrations').doc(id); if(merge)await ref.set(data,{merge:true});else await ref.create(data); return;
   }
   if(mode==='auto') await resolveAutoBackend(); else await resolveManualBackend();
   const release=await acquireAutoWriteLock();
@@ -129,7 +116,7 @@ export async function writeMemberRegistration(id,data,merge=false) {
     if(state.syncInProgress) throw Object.assign(new Error('Sinkronisasi Firebase sedang berlangsung. Coba kembali sebentar lagi.'),{status:503});
     const source=getFirestoreForBackend(state.activeBackend);
     if(mode==='auto'&&state.activeBackend==='primary'&&state.temporaryReady) suspended=await suspendTemporaryFailoverForMirror();
-    await source.collection('registrations').doc(id).set(data,{merge});
+    const ref=source.collection('registrations').doc(id); if(merge)await ref.set(data,{merge:true});else await ref.create(data);
     committed=true;
     if(suspended) {
       try {
