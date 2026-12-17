@@ -291,3 +291,56 @@ body.light-mode .auth-theme-toggle {
   body:not(.light-mode) #loginFormState .registration-icon::before,body.light-mode #loginFormState .registration-icon::before {width:62px;height:62px}
   body:not(.light-mode) .auth-body,body.light-mode .auth-body {padding:20px 17px}
 }
+
+
+/* Premium floating glass login card, inspired by supplied reference.
+   Shared geometry in both modes; DM Sans only. */
+#notRegisteredState{position:relative;isolation:isolate;width:100%;min-height:calc(100svh - 150px);padding:28px 14px 104px;overflow:hidden}
+#notRegisteredState::before,#notRegisteredState::after{content:"";position:absolute;z-index:0;width:170px;height:170px;border-radius:50%;filter:blur(22px);pointer-events:none;opacity:.8}
+#notRegisteredState::before{top:8%;left:calc(50% - 205px);background:radial-gradient(circle,rgba(255,173,42,.9),rgba(249,103,0,.4) 48%,transparent 73%)}
+#notRegisteredState::after{right:calc(50% - 205px);bottom:9%;background:radial-gradient(circle,rgba(108,188,11,.8),rgba(254,191,24,.3) 48%,transparent 74%)}
+#notRegisteredState .auth-hero{position:relative;isolation:isolate;width:min(100%,410px);margin:10px auto 18px;overflow:hidden;border-radius:30px;border:1px solid rgba(255,255,255,.25);-webkit-backdrop-filter:blur(28px) saturate(165%);backdrop-filter:blur(28px) saturate(165%);box-shadow:0 30px 78px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.08);transform:translateZ(0);z-index:1}
+#notRegisteredState .auth-hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.035) 38%,rgba(255,255,255,.09) 72%,rgba(255,255,255,.015))}
+#notRegisteredState .auth-hero::after{content:"";position:absolute;top:-110px;right:-100px;z-index:-1;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(249,103,0,.25),rgba(254,191,24,.10) 45%,transparent 72%);filter:blur(9px);pointer-events:none}
+#notRegisteredState .auth-hero-top{position:relative;padding:36px 24px 27px;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.025));border-bottom:1px solid rgba(255,255,255,.16)}
+#notRegisteredState .auth-avatar-placeholder{width:86px;height:86px;margin:0 auto 18px;border-radius:24px;border:1px solid rgba(255,255,255,.34);background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.055));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 14px 32px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.42)}
+#notRegisteredState .auth-avatar-placeholder::before{width:60px;height:60px;background:url('/muja.svg?v=20261217-glass-card-v3') center/contain no-repeat;filter:drop-shadow(0 6px 12px rgba(249,103,0,.35))}
+#notRegisteredState .auth-title{font-family:'DM Sans',sans-serif!important;font-size:27px;font-weight:800;letter-spacing:-.7px;margin-bottom:7px}
+#notRegisteredState .auth-sub{max-width:310px;margin:0 auto;font-family:'DM Sans',sans-serif!important;font-size:13px;line-height:1.65;letter-spacing:1px}
+#notRegisteredState .auth-body{position:relative;padding:23px 22px 25px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+#notRegisteredState .auth-tabs{display:flex;gap:5px;padding:5px;margin-bottom:22px;border:1px solid rgba(255,255,255,.18);border-radius:16px;background:rgba(0,0,0,.13);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#notRegisteredState .auth-tab{min-height:46px;border-radius:12px;font-family:'DM Sans',sans-serif!important;font-size:13px;font-weight:700;transition:all .22s ease}
+#notRegisteredState .auth-tab.active{color:#fff2cf;border:1px solid rgba(255,255,255,.25);background:linear-gradient(135deg,rgba(249,103,0,.35),rgba(254,191,24,.20),rgba(108,188,11,.18));box-shadow:0 7px 20px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.25);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#notRegisteredState .field{margin-bottom:16px}
+#notRegisteredState .field label{font-family:'DM Sans',sans-serif!important;font-size:10px;font-weight:800;letter-spacing:1px}
+#notRegisteredState .field input{min-height:58px;padding:14px 17px;border-radius:15px;font-family:'DM Sans',sans-serif!important;font-size:14px;border:1px solid rgba(255,255,255,.25);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:all .2s ease}
+#notRegisteredState .auth-btn{min-height:60px;margin-top:8px;border-radius:17px;font-family:'DM Sans',sans-serif!important;font-size:15px;font-weight:800;letter-spacing:.35px;color:#1d2415;background:linear-gradient(105deg,#f96700 0%,#febf18 54%,#6cbc0b 100%);border:1px solid rgba(255,255,255,.34);box-shadow:0 12px 28px rgba(249,103,0,.24),inset 0 1px 0 rgba(255,255,255,.44)}
+#notRegisteredState .auth-btn:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(249,103,0,.3),inset 0 1px 0 rgba(255,255,255,.48)}
+#notRegisteredState .auth-contact-admin{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:15px}
+#notRegisteredState .auth-contact-note{font-family:'DM Sans',sans-serif!important;line-height:1.6}
+
+/* Dark mode: smoked transparent glass, visible highlights */
+body:not(.light-mode) #notRegisteredState .auth-hero{background:linear-gradient(145deg,rgba(43,49,57,.60),rgba(16,20,27,.48));border-color:rgba(255,255,255,.25)}
+body:not(.light-mode) #notRegisteredState .auth-title{color:#fff}
+body:not(.light-mode) #notRegisteredState .auth-sub{color:rgba(255,255,255,.76)}
+body:not(.light-mode) #notRegisteredState .auth-tab{color:rgba(255,255,255,.72)}
+body:not(.light-mode) #notRegisteredState .field label{color:rgba(255,255,255,.78)}
+body:not(.light-mode) #notRegisteredState .field input{color:#fff;background:rgba(255,255,255,.105);border-color:rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 7px 18px rgba(0,0,0,.10)}
+body:not(.light-mode) #notRegisteredState .field input::placeholder{color:rgba(255,255,255,.5)}
+body:not(.light-mode) #notRegisteredState .field input:focus{border-color:rgba(254,191,24,.75);background:rgba(255,255,255,.16);box-shadow:0 0 0 3px rgba(254,191,24,.14),inset 0 1px 0 rgba(255,255,255,.13)}
+
+/* Light mode: pearl glass, still translucent */
+body.light-mode #notRegisteredState::before{background:radial-gradient(circle,rgba(255,173,42,.58),rgba(249,103,0,.20) 48%,transparent 74%)}
+body.light-mode #notRegisteredState::after{background:radial-gradient(circle,rgba(108,188,11,.48),rgba(254,191,24,.18) 48%,transparent 74%)}
+body.light-mode #notRegisteredState .auth-hero{background:linear-gradient(145deg,rgba(255,255,255,.70),rgba(255,255,255,.38));border-color:rgba(255,255,255,.82);box-shadow:0 28px 70px rgba(82,91,58,.16),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.32)}
+body.light-mode #notRegisteredState .auth-hero-top{background:linear-gradient(145deg,rgba(255,255,255,.56),rgba(255,255,255,.12));border-bottom-color:rgba(255,255,255,.66)}
+body.light-mode #notRegisteredState .auth-title{color:#26351b}
+body.light-mode #notRegisteredState .auth-sub{color:rgba(38,53,27,.75)}
+body.light-mode #notRegisteredState .auth-tabs{background:rgba(255,255,255,.30);border-color:rgba(255,255,255,.78)}
+body.light-mode #notRegisteredState .auth-tab{color:#65715a}
+body.light-mode #notRegisteredState .auth-tab.active{color:#8d4709;background:linear-gradient(135deg,rgba(249,103,0,.16),rgba(254,191,24,.18),rgba(108,188,11,.12));border-color:rgba(255,255,255,.85)}
+body.light-mode #notRegisteredState .field label{color:#59664d}
+body.light-mode #notRegisteredState .field input{color:#26351b;background:rgba(255,255,255,.44);border-color:rgba(255,255,255,.82);box-shadow:inset 0 1px 0 rgba(255,255,255,.78),0 7px 18px rgba(72,92,46,.06)}
+body.light-mode #notRegisteredState .field input::placeholder{color:rgba(38,53,27,.45)}
+body.light-mode #notRegisteredState .field input:focus{border-color:rgba(249,103,0,.55);background:rgba(255,255,255,.70);box-shadow:0 0 0 3px rgba(249,103,0,.10),inset 0 1px 0 rgba(255,255,255,.85)}
+@media(max-width:520px){#notRegisteredState{min-height:calc(100svh - 128px);padding:20px 13px 94px}#notRegisteredState .auth-hero{width:100%;max-width:390px;margin:8px auto 14px;border-radius:26px}#notRegisteredState .auth-hero-top{padding:29px 18px 23px}#notRegisteredState .auth-body{padding:20px 18px 22px}#notRegisteredState .auth-title{font-size:25px}#notRegisteredState .auth-avatar-placeholder{width:78px;height:78px;border-radius:22px}#notRegisteredState .auth-avatar-placeholder::before{width:54px;height:54px}}
