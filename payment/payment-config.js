@@ -119,41 +119,50 @@ function renderPaymentDetail() {
             <p style="font-size: 12px; margin-top: 8px;">Setelah transfer, upload bukti pembayaran di bawah.</p>
         `;
     } else if (method === 'qris') {
-        const qrisImagesByName = {
-            'CANVA PRO TIM 1 BULAN': 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiSJKIh4Uw_kqpNo_ZPH0vcFvYX8HGOi-c5DHAg8ido8Uo31HW8GPTLEiRCgHshOd1IbQZwEU1BfZOzDnzpbrQlae47QjDMet6ukg8OlZxscU_Bn7PbwysQqTscArb9CCxp2YQ8MRMxMG7OONKt-xTDf-SvLSzVidB_cqvBycf6srvh0uj0DPQH3xpfo-0N/s670/QRIS%203.420.jpg',
-            'CANVA PRO TIM 2 BULAN': 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEganr42AzWExzosFMVl-DeAyX288Mh2KKzl4NOGUztqPdfbb03uI1FOgnL0HIAOfZTLelwIkHzmr_iGL-YRksNaU_dVQTaaPLdx-1t4IkSVQ8vtJMQhISgvkFVWVG-J8dXAxEjnKAnPGy1W5d82UiIsJryVDD4pFCDcNutfokxE6GPASllTBWE_Fnzob5ix/s664/QRIS%206.421.jpg',
-            'CANVA PRO TIM 3 BULAN': 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjkUYA4LFyjkCvO0IcSSCatiqEQh87uQsLkLBhrqOiyR6sAf75_23ZKO870tEJqcW4dbYOrj38Iob5LfCqWwBIFRhY6rh7XbcYhyphenhyphenyKVWpVrJmIhxNgPSYEbCTWOsRU2iayH01_wQurEpJLsLdoJ8PLqzT2q56iAaJ_gw8vw2ripW1Pl903TCGHNUTZZBUfa/s662/QRIS%2010.452.jpg',
-            'CANVA PRO TIM 4 BULAN': 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj7EqyYTZkRdMHpCkR3aClvPecs4ndALmTwLeFSAPEBTouNurFobLzCcXu9i_MqZB1MfT7yVN0hiFNo8f8bBMI1c9wiP1rx3EjsGQZKBzm2YIgpGTNQrWF1Omq2rRHI0bEKq4hmBv6oabUyoGMfhHyKkGg0Xan07vhKTDNgzBVnHg6E03z97GJFJrdUDeED/s660/QRIS%2012.420.jpg',
-            'CANVA PRO PRIVATE 1 BULAN': 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj8v45HiLLc969kunxDT58O19SQXZ06l7xdMA6YeoWPGrQRlfzqyy5-P0t449FKyb6AROYq4Y8Mp3zNpOn08oy3DEX1Kvgzag1ZGt_sveXHxcSEZJQ8F1pkcCfP-7QbbC9nq233Z6Qqxhj51ax-jMOFAbIC3jrZ7OlcD-zFSAn70qdIidYb2WvUPjHajbk/s659/QRIS%20MUJAHIID.jpeg',
-            'CANVA PRO PRIVATE 2 BULAN': 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg_0-n8Czrd_16VL2hCiDF3utYGgOOjVLKqRxxJvhETRgTKkUvbvx2P20T0faERBxQ93NEL8N2rRQZgeJD4hKbsYIq3XrnEZOhqk0cGUNKgYRKQ5xKVkFPdz7bhhxYU8WYFrQNrVZ3zkr8tMlbAlpHpEhfGn4PI4J0GBJsIRKDzbWE2xTfRpNkJwmhDYGfA/s666/30.570.jpg',
-            'CANVA PRO PRIVATE 3 BULAN': 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjeTpbO9JZGunwkY6oW5FgQ0iDc3-UH1ux85LUl96oXqGz-_9L_1QzZima7QWGmU6EXqDLldpwTxQVG2-asSenoRp6nMl_VC7IJkesj709gKks2dbZ06ceZHhCdt-vwGW8456ErdqT0AAcDwbnpB2YPm6c068YWw2zan1vNhtJHWQafhrLqdVTtgvKhWT-s/s665/40.625.jpg',
-            'CANVA PRO PRIVATE 4 BULAN': 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjMa3WM9-jgC203dn01uhI451CaIQqobZC7MVQU7vE1kpOrWjjJfs8e6ODA6uEUNR9LxfPeUgMzqJxzrAMsxZVje28YhXlHoqw0lKlsY3orVHt8VXPIKModfHRiKLLYLdVMZby1iFFuOO0TVIFYEBAJf14HgLhnuxI_cdgLA9RxPEzfwsP87oQ_Vww8v7Ed/s668/50.870.jpg'
+        const priceKey = String(Number(paymentData.price) || 0);
+        const qrisKey = window.MUJA_QRIS_MATRIX && window.MUJA_QRIS_MATRIX[priceKey] ? priceKey : 'free';
+        const qrisEntry = window.MUJA_QRIS_MATRIX && window.MUJA_QRIS_MATRIX[qrisKey];
+        const qrisPayAmounts = {
+            '3': 'Rp3.420',
+            '6': 'Rp6.421',
+            '10': 'Rp10.452',
+            '12': 'Rp12.420',
+            '15': 'Rp15.942',
+            '20': 'Rp20.842',
+            '26': 'Rp26.415',
+            '37': 'Rp37.512',
+            '39': 'Rp39.845',
+            '50': 'Rp50.642'
         };
-        
-        const qrisNominals = {
-            'CANVA PRO TIM 1 BULAN': 'Rp3.420',
-            'CANVA PRO TIM 2 BULAN': 'Rp6.421',
-            'CANVA PRO TIM 3 BULAN': 'Rp10.452',
-            'CANVA PRO TIM 4 BULAN': 'Rp12.420'
-        };
-        
-        let qrisImageUrl = qrisImagesByName[productName];
-        if (!qrisImageUrl) {
-            qrisImageUrl = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjcXHBCrH4UH0a_2E88s4AZOJ6WbHdR583Zwa-1quJCnKzYigEqsJmdfuLT2ni8eZvQAvz5Cyt9OZAwDJ4vybHVuR0J14hBRjA6GAn0ySUs6f9e7d3gIaCcX-E-oFq-JAlyk_eptN2nh8B6w1s-HuCqlfgFNUf7ekD5cAlbJ_VGZEljsJOjaRhoJ23Zfcox/s971/WhatsApp%20Image%202026-05-24%20at%2015.25.50.jpeg';
+        let qrisMarkup = '';
+        if (qrisEntry) {
+            const bytes = Uint8Array.from(atob(qrisEntry.bits), c => c.charCodeAt(0));
+            const size = Number(qrisEntry.size);
+            const quiet = 4;
+            let path = '';
+            for (let i = 0; i < size * size; i++) {
+                if (bytes[i >> 3] & (1 << (7 - (i & 7)))) {
+                    const x = (i % size) + quiet;
+                    const y = Math.floor(i / size) + quiet;
+                    path += 'M' + x + ' ' + y + 'h1v1h-1z';
+                }
+            }
+            const viewSize = size + quiet * 2;
+            qrisMarkup = '<svg class="qris-image" role="img" aria-label="QRIS pembayaran" viewBox="0 0 ' + viewSize + ' ' + viewSize + '" xmlns="http://www.w3.org/2000/svg" style="width:min(100%,300px);height:auto;display:block;margin:12px auto;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box;shape-rendering:crispEdges"><rect width="' + viewSize + '" height="' + viewSize + '" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
         }
-        
-        let nominalText = qrisNominals[productName] || '';
-        let nominalHtml = nominalText ? `<div style="font-size: 28px; font-weight: 800; color: var(--gold-400); margin: 12px 0; letter-spacing: 1px;">${nominalText}</div>` : '';
-        
+        const fixedAmount = qrisPayAmounts[priceKey];
+        const nominalHtml = fixedAmount
+            ? '<div style="font-size:28px;font-weight:800;color:var(--gold-400);margin:12px 0;letter-spacing:1px;">' + fixedAmount + '</div><p style="font-size:11px;color:var(--text-muted);margin-bottom:12px;">Nominal QRIS sesuai paket. Bayar tepat sesuai angka tersebut.</p>'
+            : '<div style="font-size:18px;font-weight:800;color:var(--gold-400);margin:12px 0;">' + formatRupiah(paymentData.price) + '</div><p style="font-size:11px;color:var(--text-muted);margin-bottom:12px;">QRIS BEBAS. Masukkan nominal sesuai total pesanan saat melakukan pembayaran.</p>';
+
         html = `
-            <img src="${paymentImages.qris}" style="width: 60px; height: 60px; object-fit: contain; margin-bottom: 12px;">
-            <h3 style="margin-bottom: 8px;">Scan QRIS</h3>
-            <p style="margin-bottom: 4px;">Scan QR Code berikut untuk melakukan pembayaran:</p>
+            <img src="${paymentImages.qris}" style="width:60px;height:60px;object-fit:contain;margin-bottom:12px;">
+            <h3 style="margin-bottom:8px;">Scan QRIS</h3>
+            <p style="margin-bottom:4px;">Scan QR Code berikut untuk melakukan pembayaran:</p>
             ${nominalHtml}
-            <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">Nominal yang harus dibayar</p>
-            <img src="${qrisImageUrl}" class="qris-image" onerror="this.src='https://placehold.co/250x250/1e1e2b/666?text=QRIS'">
-            <p style="font-size: 12px; margin-top: 8px;">Paket: <strong>${productName}</strong></p>
-            <p style="font-size: 12px;">Setelah scan QRIS dan transfer, upload bukti pembayaran di bawah.</p>
+            ${qrisMarkup}
+            <p style="font-size:12px;margin-top:8px;">Paket: <strong>${productName}</strong></p>
+            <p style="font-size:12px;">Setelah pembayaran, upload bukti pembayaran di bawah.</p>
         `;
     }
     
