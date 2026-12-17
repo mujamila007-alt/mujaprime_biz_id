@@ -210,3 +210,13 @@ body.light-mode .btn-install-wide {
   body.light-mode #loginFormState .registration-icon::before { width:62px;height:62px; }
   body.light-mode .auth-body { padding:20px 17px; }
 }
+
+.auth-theme-toggle {
+  position:absolute;top:20px;right:20px;z-index:5;
+  width:44px;height:44px;border:1px solid rgba(255,255,255,.95);
+  border-radius:15px;background:linear-gradient(145deg,#fff,#eaf2ff);
+  color:#1d4ed8;display:grid;place-items:center;cursor:pointer;
+  box-shadow:7px 8px 18px rgba(67,105,177,.14),-5px -5px 14px #fff;
+}
+.auth-theme-toggle svg { width:20px;height:20px;fill:currentColor; }
+.auth-theme-toggle:hover { transform:translateY(-1px); }
