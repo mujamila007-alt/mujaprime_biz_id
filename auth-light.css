@@ -1,0 +1,212 @@
+/* MUJA PRIME — light auth/account visual refresh */
+:root {
+  --muja-blue-500:#2563eb;
+  --muja-blue-600:#1d4ed8;
+  --muja-blue-700:#1e40af;
+  --muja-ink:#111a3a;
+  --muja-muted:#64748b;
+  --muja-glass:rgba(255,255,255,.76);
+}
+body.light-mode {
+  --muja-blue-500:#2563eb;
+  --muja-blue-600:#1d4ed8;
+  --muja-blue-700:#1e40af;
+}
+body.light-mode .registration-overlay {
+  background:rgba(202,216,245,.52);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+body.light-mode .registration-dialog {
+  width:min(440px,92vw);
+  padding:46px 30px 28px;
+  border:1px solid rgba(255,255,255,.92);
+  border-radius:32px;
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(232,241,255,.92));
+  box-shadow:0 28px 80px rgba(55,91,165,.20), inset 0 1px 0 #fff;
+  color:var(--muja-ink);
+}
+body.light-mode .registration-dialog::before {
+  height:0;
+  background:none;
+}
+body.light-mode .registration-dialog::after {
+  content:"";
+  position:absolute;
+  width:210px;height:210px;right:-130px;top:-130px;
+  border-radius:50%;
+  background:linear-gradient(135deg,rgba(59,130,246,.20),rgba(147,197,253,.04));
+  pointer-events:none;
+}
+body.light-mode #loginFormState { position:relative; z-index:1; }
+body.light-mode #loginFormState .registration-icon {
+  width:112px;height:112px;margin:0 auto 26px;
+  border-radius:30px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#fff,#eaf2ff);
+  border:1px solid rgba(255,255,255,.98);
+  box-shadow:12px 14px 30px rgba(67,105,177,.16),-8px -8px 22px rgba(255,255,255,.95);
+}
+body.light-mode #loginFormState .registration-icon svg { display:none; }
+body.light-mode #loginFormState .registration-icon::before {
+  content:"";display:block;width:72px;height:72px;
+  background:url('/muja.svg?v=20261217-light-auth-v1') center/contain no-repeat;
+  filter:drop-shadow(0 7px 8px rgba(37,99,235,.25));
+}
+body.light-mode #loginFormState h2 {
+  color:var(--muja-ink);font-size:32px;line-height:1.15;
+  font-weight:800;letter-spacing:-1.1px;margin-bottom:8px;
+}
+body.light-mode #loginFormState > p {
+  color:#64748b;font-size:13px;letter-spacing:3px;
+  text-transform:uppercase;margin-bottom:28px;
+}
+body.light-mode #loginFormState .reg-form-group { text-align:left;margin-bottom:14px; }
+body.light-mode #loginFormState .reg-form-group label {
+  color:#64748b;font-size:11px;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;margin:0 0 7px 4px;
+}
+body.light-mode #loginFormState .reg-form-group input {
+  width:100%;min-height:60px;padding:0 18px;
+  border:1px solid rgba(255,255,255,.98);border-radius:19px;
+  background:rgba(239,245,255,.78);color:#17213e;
+  box-shadow:inset 3px 3px 8px rgba(89,119,174,.07),5px 7px 18px rgba(65,96,157,.10);
+  outline:none;font-size:15px;transition:all .2s ease;
+}
+body.light-mode #loginFormState .reg-form-group input:focus {
+  border-color:#78a8ff;box-shadow:0 0 0 4px rgba(37,99,235,.10),5px 7px 18px rgba(65,96,157,.10);
+  background:#fff;
+}
+body.light-mode #loginFormState .reg-form-group input::placeholder { color:#8b98b3; }
+body.light-mode #loginFormState .reg-btn {
+  width:100%;min-height:62px;margin-top:12px;border:0;border-radius:22px;
+  background:linear-gradient(110deg,#3b82f6,#1748d5);
+  color:#fff;font-size:17px;font-weight:800;
+  box-shadow:0 14px 26px rgba(37,99,235,.30),inset 0 1px 0 rgba(255,255,255,.35);
+}
+body.light-mode #loginFormState .reg-btn:hover { transform:translateY(-2px);filter:brightness(1.04); }
+body.light-mode #loginFormState .auth-contact-admin {
+  margin-top:16px;border:1px solid rgba(37,99,235,.12);
+  border-radius:17px;background:rgba(255,255,255,.65);color:#1d4ed8;
+}
+body.light-mode #loginFormState .auth-contact-copy small,
+body.light-mode #loginFormState .auth-contact-note { color:#64748b; }
+body.light-mode #loginFormState .reg-skip { color:#64748b; }
+
+body.light-mode .auth-hero {
+  border:1px solid rgba(255,255,255,.95);
+  border-radius:30px;
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(234,242,255,.92));
+  box-shadow:0 20px 55px rgba(58,91,153,.13),inset 0 1px 0 #fff;
+  overflow:hidden;
+}
+body.light-mode .auth-hero-top {
+  position:relative;padding:34px 22px 25px;
+  background:radial-gradient(circle at 50% 0,rgba(59,130,246,.15),transparent 65%);
+  border-bottom:1px solid rgba(37,99,235,.08);
+}
+body.light-mode .auth-avatar-placeholder {
+  width:94px;height:94px;border-radius:27px;
+  border:1px solid #fff;background:linear-gradient(145deg,#fff,#e9f1ff);
+  box-shadow:10px 12px 28px rgba(66,103,173,.15),-7px -7px 20px #fff;
+  color:#2563eb;margin-bottom:20px;
+}
+body.light-mode .auth-avatar-placeholder svg { display:none; }
+body.light-mode .auth-avatar-placeholder::before {
+  content:"";width:64px;height:64px;
+  background:url('/muja.svg?v=20261217-light-auth-v1') center/contain no-repeat;
+  filter:drop-shadow(0 6px 8px rgba(37,99,235,.22));
+}
+body.light-mode .auth-title { color:#111a3a;font-size:25px;letter-spacing:-.7px; }
+body.light-mode .auth-sub { color:#64748b;font-size:12px; }
+body.light-mode .auth-body { padding:24px; }
+body.light-mode .auth-tabs {
+  background:#eaf0fc;border:1px solid rgba(37,99,235,.08);
+  border-radius:16px;padding:4px;
+}
+body.light-mode .auth-tab { color:#64748b;border-radius:12px;min-height:42px; }
+body.light-mode .auth-tab.active {
+  color:#1d4ed8;background:#fff;border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 5px 14px rgba(60,91,150,.12);
+}
+body.light-mode .field label { color:#64748b; }
+body.light-mode .field input {
+  min-height:52px;padding:12px 15px;border-radius:15px;
+  background:rgba(239,245,255,.85);border:1px solid rgba(255,255,255,.98);
+  color:#17213e;box-shadow:inset 2px 2px 7px rgba(89,119,174,.06),4px 6px 15px rgba(65,96,157,.08);
+}
+body.light-mode .field input:focus {
+  background:#fff;border-color:#78a8ff;box-shadow:0 0 0 4px rgba(37,99,235,.09);
+}
+body.light-mode .field input::placeholder { color:#93a0b8; }
+body.light-mode .auth-btn {
+  min-height:56px;border-radius:18px;
+  background:linear-gradient(110deg,#3b82f6,#1748d5);
+  box-shadow:0 12px 22px rgba(37,99,235,.24);
+}
+body.light-mode .auth-btn:hover { box-shadow:0 15px 28px rgba(37,99,235,.30); }
+body.light-mode .auth-contact-admin {
+  border:1px solid rgba(37,99,235,.12);border-radius:15px;
+  background:#fff;color:#1d4ed8;
+}
+body.light-mode .auth-contact-note { color:#64748b; }
+
+body.light-mode .hero-profile,
+body.light-mode .section-card {
+  background:rgba(255,255,255,.88);
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 12px 30px rgba(61,91,148,.08),inset 0 1px 0 #fff;
+}
+body.light-mode .hero-profile::before { background:linear-gradient(90deg,#60a5fa,#2563eb,#93c5fd); }
+body.light-mode .avatar-wrap {
+  background:linear-gradient(135deg,#60a5fa,#1d4ed8);
+  box-shadow:0 0 0 3px rgba(59,130,246,.18),0 0 0 6px rgba(59,130,246,.07);
+}
+body.light-mode .profile-name {
+  background:linear-gradient(120deg,#172554,#2563eb);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+body.light-mode .profile-badge {
+  background:#eff6ff;border-color:#dbeafe;color:#1d4ed8;
+}
+body.light-mode .poin-strip {
+  background:linear-gradient(135deg,#eff6ff,#f8fbff);
+  border-color:#dbeafe;
+}
+body.light-mode .poin-icon { background:linear-gradient(135deg,#60a5fa,#1d4ed8); }
+body.light-mode .poin-label { color:#64748b; }
+body.light-mode .poin-value { color:#1d4ed8; }
+body.light-mode .section-title { color:#52627e; }
+body.light-mode .section-title-dot { background:linear-gradient(135deg,#60a5fa,#1d4ed8); }
+body.light-mode .info-icon-wrap { color:#2563eb;border-color:#dbeafe;background:#eff6ff; }
+body.light-mode .info-label { color:#718096; }
+body.light-mode .info-val { color:#17213e; }
+body.light-mode .quick-action {
+  color:#1e3a8a;background:linear-gradient(145deg,#fff,#f0f6ff);
+  border:1px solid #e2ecff;box-shadow:0 7px 18px rgba(61,91,148,.09);
+}
+body.light-mode .quick-action svg { color:#2563eb; }
+body.light-mode .quick-action:hover { background:#eaf2ff;border-color:#bfdbfe; }
+body.light-mode .site-header,
+body.light-mode .bottom-nav {
+  background:rgba(246,249,255,.88);border-color:rgba(37,99,235,.10);
+}
+body.light-mode .brand-name {
+  background:linear-gradient(120deg,#1d4ed8,#60a5fa);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+body.light-mode .nav-item,
+body.light-mode .icon-btn { color:#64748b; }
+body.light-mode .nav-item.active,
+body.light-mode .nav-item:hover { color:#1d4ed8; }
+body.light-mode .btn-shop-wide,
+body.light-mode .btn-install-wide {
+  background:linear-gradient(110deg,#3b82f6,#1748d5);
+  box-shadow:0 10px 24px rgba(37,99,235,.20);
+}
+@media(max-width:520px) {
+  body.light-mode .registration-dialog { padding:40px 20px 24px;border-radius:27px; }
+  body.light-mode #loginFormState h2 { font-size:28px; }
+  body.light-mode #loginFormState .registration-icon { width:96px;height:96px; }
+  body.light-mode #loginFormState .registration-icon::before { width:62px;height:62px; }
+  body.light-mode .auth-body { padding:20px 17px; }
+}
