@@ -1,13 +1,14 @@
 const CATALOG_IMAGE_COLLECTIONS=new Set(['products','collection_items','poin_products']);
+const R2_IMAGE_COLLECTIONS=new Set([...CATALOG_IMAGE_COLLECTIONS,'orders']);
 export function r2Configured(){return Boolean(process.env.R2_IMAGE_STORE_URL&&process.env.R2_IMAGE_STORE_TOKEN);}
-export function useR2Images(collection){return CATALOG_IMAGE_COLLECTIONS.has(collection)&&r2Configured();}
+export function useR2Images(collection){return R2_IMAGE_COLLECTIONS.has(collection)&&r2Configured();}
 export async function r2Request(payload){
   try{
     const response=await fetch(process.env.R2_IMAGE_STORE_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+process.env.R2_IMAGE_STORE_TOKEN},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw new Error('R2 returned '+response.status);
     return await response.json();
   }catch(error){
-    console.error('[r2-images] request failed',{action:payload.action,code:error?.name});
+    console.error('[r2-images] request failed',{action:payload.action,collection:payload.collection,code:error?.name});
     throw Object.assign(new Error('Penyimpanan gambar Cloudflare R2 belum dapat diproses. Coba kembali.'),{status:503,code:'R2_UNAVAILABLE'});
   }
 }
