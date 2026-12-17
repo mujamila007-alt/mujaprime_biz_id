@@ -119,8 +119,21 @@ function renderPaymentDetail() {
             <p style="font-size: 12px; margin-top: 8px;">Setelah transfer, upload bukti pembayaran di bawah.</p>
         `;
     } else if (method === 'qris') {
-        const priceKey = String(Number(paymentData.price) || 0);
-        const qrisKey = window.MUJA_QRIS_MATRIX && window.MUJA_QRIS_MATRIX[priceKey] ? priceKey : 'free';
+        const rawPrice = Number(paymentData.price) || 0;
+        // Dukung harga paket dasar maupun nominal QRIS yang sudah termasuk kode unik.
+        const qrisPackageKeys = {
+            3000: '3', 3420: '3',
+            6000: '6', 6421: '6',
+            10000: '10', 10452: '10',
+            12000: '12', 12420: '12',
+            15000: '15', 15942: '15',
+            20000: '20', 20842: '20',
+            26000: '26', 26415: '26',
+            37000: '37', 37512: '37',
+            39000: '39', 39845: '39',
+            50000: '50', 50642: '50'
+        };
+        const qrisKey = qrisPackageKeys[rawPrice] || 'free';
         const qrisEntry = window.MUJA_QRIS_MATRIX && window.MUJA_QRIS_MATRIX[qrisKey];
         const qrisPayAmounts = {
             '3': 'Rp3.420',
@@ -150,7 +163,7 @@ function renderPaymentDetail() {
             const viewSize = size + quiet * 2;
             qrisMarkup = '<svg class="qris-image" role="img" aria-label="QRIS pembayaran" viewBox="0 0 ' + viewSize + ' ' + viewSize + '" xmlns="http://www.w3.org/2000/svg" style="width:min(100%,300px);height:auto;display:block;margin:12px auto;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box;shape-rendering:crispEdges"><rect width="' + viewSize + '" height="' + viewSize + '" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
         }
-        const fixedAmount = qrisPayAmounts[priceKey];
+        const fixedAmount = qrisPayAmounts[qrisKey];
         const nominalHtml = fixedAmount
             ? '<div style="font-size:28px;font-weight:800;color:var(--gold-400);margin:12px 0;letter-spacing:1px;">' + fixedAmount + '</div><p style="font-size:11px;color:var(--text-muted);margin-bottom:12px;">Nominal QRIS sesuai paket. Bayar tepat sesuai angka tersebut.</p>'
             : '<div style="font-size:18px;font-weight:800;color:var(--gold-400);margin:12px 0;">' + formatRupiah(paymentData.price) + '</div><p style="font-size:11px;color:var(--text-muted);margin-bottom:12px;">QRIS BEBAS. Masukkan nominal sesuai total pesanan saat melakukan pembayaran.</p>';
