@@ -1145,6 +1145,19 @@ document.addEventListener('click', function(e) {
     history.replaceState(null, '', '#' + targetId);
 });
 
+function showBackupCatalog(container) {
+    container.insertAdjacentHTML('beforeend', `
+        <div class="empty-products" style="text-align:center;padding:36px 16px;margin:20px 0;border-radius:16px;background:#172337;color:#f8fafc;">
+            <strong style="font-size:18px;color:#fff;">Katalog belum tersedia</strong>
+            <p style="font-size:14px;margin:8px 0 18px;color:#d7e2ef;">Coba muat ulang atau lanjut belanja di situs cadangan Muja Prime.</p>
+            <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">
+                <a href="https://mujaprimebizid2.vercel.app/" style="display:inline-flex;align-items:center;padding:12px 20px;border-radius:12px;background:linear-gradient(110deg,#ff8145,#ffba56);color:#171923;font-weight:700;text-decoration:none;">Buka Situs Cadangan</a>
+                <button type="button" onclick="window.location.reload()" style="border:1px solid #8394ab;border-radius:12px;padding:12px 18px;background:transparent;color:#fff;font-weight:600;cursor:pointer;">Muat ulang</button>
+            </div>
+        </div>
+    `);
+}
+
 async function loadAllProducts() {
     const container = document.querySelector('.main-content .container');
     if (!container) return;
@@ -1165,17 +1178,7 @@ async function loadAllProducts() {
         // Jika tidak ada produk
         if (products.length === 0) {
             renderMainCategoryShortcuts({}, {});
-            container.insertAdjacentHTML('beforeend', `
-                <div class="empty-products" style="text-align:center; padding:60px 20px; color:#242433;">
-                    <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
-                        <path d="M20 7h-4.18A3 3 0 0 0 13 5h-2a3 3 0 0 0-2.82 2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
-                        <circle cx="12" cy="13" r="3"/>
-                        <path d="M4 9h16"/>
-                    </svg>
-                    <p style="margin-top:16px;">📭 Refresh Halaman</p>
-                    <p style="font-size:12px;">Untuk memunculkan Produk</p>
-                </div>
-            `);
+            showBackupCatalog(container);
             return;
         }
         
@@ -1234,12 +1237,7 @@ async function loadAllProducts() {
         const categoryList = document.getElementById('mainCategoryList');
         if (categoryList) categoryList.innerHTML = '<div class="main-category-empty">Kategori belum dapat dimuat.</div>';
         container.querySelectorAll('.empty-products').forEach(function(node){ node.remove(); });
-        container.insertAdjacentHTML('beforeend',
-            '<div class="empty-products" style="text-align:center;padding:44px 20px;margin:20px 0;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(16,36,58,.92);color:#f8fafc;">' +
-            '<strong style="font-size:17px;">Produk belum dapat dimuat</strong>' +
-            '<p style="font-size:13px;margin:8px 0 14px;color:#d7e2ef;">Muat ulang halaman. Jika masih gagal, coba ganti jaringan Wi-Fi ke data seluler atau sebaliknya.</p>' +
-            '<button type="button" onclick="window.location.reload()" style="border:0;border-radius:9px;padding:10px 16px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;">Muat ulang halaman</button>' +
-            '</div>');
+        showBackupCatalog(container);
     }
 }
 
