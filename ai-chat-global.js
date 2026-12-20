@@ -7,7 +7,7 @@
   function loadConfig(){
     if (window.AI_WEB_CONFIG) return;
     var s=document.createElement('script');
-    s.src='/ai-web-config.js?v=20261212-member-guide-v2';
+    s.src='/ai-web-config.js?v=20261220-admin2-contact-v1';
     s.async=false;
     document.head.appendChild(s);
   }
@@ -99,7 +99,7 @@
       admin1.className='ai-quick-btn wa'; admin1.href='https://wa.me/6285380176170';
       admin1.target='_blank'; admin1.rel='noopener noreferrer'; admin1.textContent='Admin 1'; btnDiv.appendChild(admin1);
       var admin2=document.createElement('a');
-      admin2.className='ai-quick-btn wa'; admin2.href='https://wa.me/6282369038053';
+      admin2.className='ai-quick-btn wa'; admin2.href='https://wa.me/6285148247382';
       admin2.target='_blank'; admin2.rel='noopener noreferrer'; admin2.textContent='Admin 2'; btnDiv.appendChild(admin2);
     }
     if(!btnDiv.childNodes.length) return;
