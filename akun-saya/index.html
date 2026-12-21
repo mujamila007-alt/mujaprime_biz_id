@@ -668,6 +668,7 @@
     <link rel="stylesheet" href="/professional.css?v=20261216-auth-contact-logo-v1">
     <link rel="stylesheet" href="/auth-light.css?v=20261217-glass-card-v3">
     <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
+<link rel="stylesheet" href="/akun-saya/akses.css?v=1">
 </head>
 <body>
 
@@ -894,72 +895,73 @@
 
     <!-- NOT REGISTERED -->
     <div id="notRegisteredState" style="display:none;">
-        <div class="auth-hero">
-            <div class="auth-hero-top">
-                <div class="auth-avatar-placeholder">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <div class="access-panel">
+            <aside class="member-intro">
+                <div class="pass-art" aria-hidden="true">
+                    <div class="pass-shadow"></div>
+                    <div class="prime-pass">
+                        <div class="pass-brand"><img src="/muja.svg?v=20261216-logo-v1" alt="">MUJA PRIME</div>
+                        <div class="pass-detail"><span>MEMBER</span><span class="pass-code"></span></div>
+                    </div>
+                    <span class="pass-star">✦</span>
                 </div>
-                <div class="auth-title">Selamat Datang</div>
-                <div class="auth-sub">Daftar atau login untuk pengalaman belanja lebih baik</div>
-            </div>
-            <div class="auth-body">
-                <div class="auth-tabs">
-                    <button class="auth-tab active" id="tabReg" onclick="switchTab('register')">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-                        Daftar
-                    </button>
-                    <button class="auth-tab" id="tabLogin" onclick="switchTab('login')">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-                        Login
-                    </button>
+                <h2>Akun MUJA PRIME</h2>
+                <p>Pantau pesanan, kumpulkan poin, dan tukarkan dengan produk pilihanmu.</p>
+            </aside>
+            <section class="access-content" aria-labelledby="accessTitle">
+                <div class="access-switch">
+                    <button type="button" class="auth-tab active" id="tabReg" aria-pressed="true" aria-controls="formRegister" onclick="switchTab('register')">Daftar</button>
+                    <button type="button" class="auth-tab" id="tabLogin" aria-pressed="false" aria-controls="formLogin" onclick="switchTab('login')">Login</button>
                 </div>
-
-                <!-- Register form -->
+                <div class="access-heading">
+                    <h1 id="accessTitle">Buat akun</h1>
+                    <p id="accessLead">Pilih cara daftar yang kamu inginkan.</p>
+                </div>
                 <div class="auth-form active" id="formRegister">
-                    <div id="googleMemberRegister" style="text-align:center"></div>
-                    <form id="manualRegister" onsubmit="doRegister(event)">
-                        <div class="field"><label>Nama Lengkap *</label><input id="regName" type="text" placeholder="Nama lengkap Anda" required></div>
-                        <div class="field"><label>WhatsApp *</label><input id="regWa" type="text" placeholder="08123456789" pattern="[0-9]+" required></div>
-                        <div class="field"><label>Email *</label><input id="regEmail" type="email" placeholder="email@contoh.com" autocomplete="email" required></div>
-                        <div class="field"><label>Password *</label><input id="regPassword" type="password" placeholder="Minimal 10 karakter" minlength="10" maxlength="128" autocomplete="new-password" required></div>
-                        <div class="field"><label>Konfirmasi Password *</label><input id="regPasswordConfirm" type="password" placeholder="Ulangi password" minlength="10" maxlength="128" autocomplete="new-password" required></div>
-                        <div class="field">
-                            <label>Foto Profil <span style="color:var(--text-600);">(opsional)</span></label>
-                            <div class="photo-pick" onclick="document.getElementById('regPhoto').click()">
-                                <img id="regPhotoPreview" class="photo-preview">
-                                <div id="regPhotoText">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 4px;display:block;"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                                    <div style="font-size:11px;">Klik untuk pilih foto</div>
-                                </div>
-                                <input type="file" id="regPhoto" accept="image/*" style="display:none;" onchange="handleRegPhoto(event)">
-                            </div>
+                    <div id="googleMemberRegister" class="google-slot"></div>
+                    <button type="button" class="use-email" id="chooseRegister" aria-controls="manualRegister">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Daftar dengan email
+                    </button>
+                    <form id="manualRegister" hidden>
+                        <div id="regDetails">
+                            <div class="entry"><label for="regName">Nama lengkap</label><input id="regName" autocomplete="name" placeholder="Nama lengkap" minlength="2" maxlength="80" required></div>
+                            <div class="entry"><label for="regWa">WhatsApp</label><input id="regWa" type="tel" inputmode="numeric" placeholder="08123456789" autocomplete="tel" pattern="[0-9]{10,15}" title="Masukkan 10 sampai 15 angka" required></div>
+                            <div class="entry"><label for="regEmail">Email</label><input id="regEmail" type="email" placeholder="nama@contoh.com" autocomplete="email" required></div>
                         </div>
-                        <button class="auth-btn" id="regBtn" type="submit">Buat Akun Sekarang</button>
+                        <fieldset id="regSecurity" hidden disabled>
+                            <div class="entry"><label for="regPassword">Kata sandi</label><input id="regPassword" type="password" placeholder="Minimal 10 karakter" minlength="10" maxlength="128" autocomplete="new-password" required></div>
+                            <div class="entry"><label for="regPasswordConfirm">Ulangi kata sandi</label><input id="regPasswordConfirm" type="password" placeholder="Ketik ulang kata sandi" minlength="10" maxlength="128" autocomplete="new-password" required></div>
+                            <button type="button" id="pickPhoto" onclick="document.getElementById('regPhoto').click()">
+                                <img id="regPhotoPreview" alt="Ganti foto profil" style="display:none">
+                                <span id="regPhotoText">+ Tambah foto profil (opsional)</span>
+                            </button>
+                            <input type="file" hidden id="regPhoto" accept="image/png,image/jpeg,image/webp" onchange="handleRegPhoto(event)">
+                        </fieldset>
+                        <button class="submit-access" id="regBtn" type="submit">Lanjut</button>
                     </form>
                 </div>
-
-                <!-- Login form -->
                 <div class="auth-form" id="formLogin">
-                    <div class="field"><label>Alamat Email *</label><input id="loginEmail" type="email" placeholder="email@contoh.com" autocomplete="email"></div>
-                    <div class="field"><label>Password *</label><input id="loginPassword" type="password" placeholder="Password akun" autocomplete="current-password"></div>
-                    <button class="auth-btn" id="loginBtn" onclick="doLogin()">Masuk ke Akun</button>
-            <div id="googleMemberLogin" style="text-align:center"></div>
-            <script defer src="/google-member.js?v=signup1"></script>
-                    <div id="legacyAccountNotice" style="display:none;margin-top:14px;padding:13px;border:1px solid rgba(245,158,11,.28);border-radius:12px;background:rgba(245,158,11,.08);color:var(--text-200);font-size:12px;line-height:1.6;">Akun lama ini belum memiliki password. Hubungi admin untuk mengatur password awal. Tidak diperlukan kode aktivasi.</div>
-                    <a class="auth-contact-admin" href="https://wa.me/6285148247382?text=Halo%20Admin%20MUJA%20PRIME" onclick="return contactAdminWhatsApp(event)" target="_blank" rel="noopener noreferrer">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.7 7.4L3 20l1.2-4.5A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M8.7 8.5c.2-.5.5-.6.8-.6h.4c.2 0 .3.1.4.4l.6 1.4c.1.2.1.4 0 .5l-.4.5c-.2.2-.2.4-.1.6.4.7 1 1.2 1.7 1.6.2.1.4.1.6-.1l.5-.4c.2-.1.3-.1.5 0l1.4.6c.3.1.4.2.4.4v.4c0 .3-.1.6-.6.8-.5.3-1 .4-1.6.2-1.1-.3-2.4-1-3.5-2.1-1.1-1.1-1.8-2.4-2.1-3.5-.2-.6-.1-1.1.2-1.6Z"/></svg>
-                        <span class="auth-contact-copy"><strong>Hubungi Admin</strong><small>Chat WhatsApp • 085148247382</small></span>
-                    </a>
-                    <div class="auth-contact-note">Setelah berhasil masuk, Anda dapat mengganti password melalui Pengaturan Akun → Keamanan.</div>
+                    <div id="googleMemberLogin" class="google-slot"></div>
+                    <button type="button" class="use-email" id="chooseLogin" aria-controls="manualLogin">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Login dengan email
+                    </button>
+                    <form id="manualLogin" hidden>
+                        <div class="entry"><label for="loginEmail">Email</label><input id="loginEmail" type="email" placeholder="nama@contoh.com" autocomplete="email" required></div>
+                        <div class="entry"><label for="loginPassword">Kata sandi</label><input id="loginPassword" type="password" placeholder="Kata sandi akun" autocomplete="current-password" required></div>
+                        <button class="submit-access" id="loginBtn" type="submit">Masuk ke Akun</button>
+                    </form>
+                    <div id="legacyAccountNotice" style="display:none">Hubungi admin untuk mengatur kata sandi akun lama.</div>
                 </div>
-
+                <button id="accessBack" type="button" hidden>← Kembali</button>
+                <p class="access-help">Butuh bantuan? <a href="https://wa.me/6285148247382" onclick="return contactAdminWhatsApp(event)" target="_blank" rel="noopener noreferrer">Hubungi admin</a></p>
+                <script defer src="/google-member.js?v=choice2"></script>
                 <!-- Success -->
                 <div class="success-box" id="successBox">
                     <div class="success-icon">✅</div>
                     <div class="success-title">Berhasil!</div>
                     <div class="success-sub" id="successMsg"></div>
                 </div>
-            </div>
+            </section>
         </div>
     </div>
 </main>
@@ -1276,17 +1278,57 @@ function setAvatar(photo, name){
         r.readAsDataURL(file);
     };
 
-    // Tabs
-    window.switchTab = function(tab){
-        var isReg=tab==='register';
-        qs('tabReg').classList.toggle('active',isReg);
-        qs('tabLogin').classList.toggle('active',!isReg);
+    // Pilihan metode, data diri, dan keamanan memakai formulir akun yang sama.
+    const access=qs('notRegisteredState');
+    const stepTitles={
+        register:['Buat akun','Pilih cara daftar yang kamu inginkan.'],
+        login:['Selamat datang kembali','Pilih cara masuk ke akunmu.'],
+        details:['Data diri','Langkah 1 dari 2 · Daftar dengan email'],
+        security:['Buat kata sandi','Langkah 2 dari 2 · Keamanan akun'],
+        password:['Login dengan email','Gunakan kata sandi MUJA PRIME.']
+    };
+    function setAccessStep(step,moveFocus=true){
+        access.dataset.step=step;
+        const details=step==='details',security=step==='security',password=step==='password';
+        qs('manualRegister').hidden=!(details||security);
+        qs('regDetails').hidden=security;
+        qs('regSecurity').hidden=qs('regSecurity').disabled=!security;
+        qs('regBtn').textContent=security?'Buat Akun Sekarang':'Lanjut';
+        qs('manualLogin').hidden=!password;
+        qs('accessBack').hidden=!(details||security||password);
+        qs('accessTitle').textContent=stepTitles[step][0];
+        qs('accessLead').textContent=stepTitles[step][1];
+        if(moveFocus){
+            const id=details?'regName':security?'regPassword':password?'loginEmail':step==='login'?'chooseLogin':'chooseRegister';
+            qs(id).focus({preventScroll:true});
+            window.scrollTo(0,0);
+        }
+    }
+    window.switchTab=function(tab){
+        const isReg=tab==='register';
+        for(const id of ['tabReg','tabLogin']){
+            const selected=id==='tabReg'?isReg:!isReg;
+            qs(id).classList.toggle('active',selected);
+            qs(id).setAttribute('aria-pressed',String(selected));
+        }
         qs('formRegister').classList.toggle('active',isReg);
         qs('formLogin').classList.toggle('active',!isReg);
         qs('successBox').style.display='none';
+        setAccessStep(isReg?'register':'login',false);
     };
+    qs('chooseRegister').onclick=()=>setAccessStep('details');
+    qs('chooseLogin').onclick=()=>setAccessStep('password');
+    qs('accessBack').onclick=()=>setAccessStep(({security:'details',details:'register',password:'login'})[access.dataset.step]);
+    qs('manualRegister').onsubmit=function(event){
+        event.preventDefault();
+        if(access.dataset.step==='details')return setAccessStep('security');
+        return window.doRegister(event);
+    };
+    qs('manualLogin').onsubmit=function(event){event.preventDefault();window.doLogin();};
 
     function showSuccess(msg){
+        access.dataset.step='success';
+        qs('accessBack').hidden=true;
         qs('formRegister').classList.remove('active');
         qs('formLogin').classList.remove('active');
         var box=qs('successBox');
@@ -1461,14 +1503,14 @@ async function loadPage(){
             await loadAccountHistories(user.email||'',user.whatsapp||'');initAccountPrefs();return;
         }
         ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(lsr);
-        qs('notRegisteredState').style.display='block';
+        document.body.classList.add('account-entry'); qs('notRegisteredState').style.display='block';
         if(hadLegacyLocalSession){
-            switchTab('login');if(qs('loginEmail'))qs('loginEmail').value=legacyEmail;
+            switchTab('login');setAccessStep('password',false);if(qs('loginEmail'))qs('loginEmail').value=legacyEmail;
             if(qs('legacyAccountNotice')){qs('legacyAccountNotice').style.display='block';qs('legacyAccountNotice').textContent='Sesi lama di perangkat ini tidak lagi cukup untuk membuka akun. Login dengan email dan password. Jika akun lama belum memiliki password, hubungi admin untuk pengaturan password awal.';}
         }
     }catch(error){
         ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(lsr);
-        qs('notRegisteredState').style.display='block';
+        document.body.classList.add('account-entry'); qs('notRegisteredState').style.display='block';
         if(qs('legacyAccountNotice')){qs('legacyAccountNotice').style.display='block';qs('legacyAccountNotice').textContent=error.message||'Layanan akun sementara tidak tersedia. Silakan coba lagi.';}
     }
 }
@@ -1481,7 +1523,7 @@ async function loadPage(){
         }
         sessionStorage.removeItem('muja_akun_loaded');
         initAccountPrefs();
-        loadPage().then(function(){var params=new URLSearchParams(location.search);if(params.get('secure')==='1'){switchTab('login');var email=params.get('email')||'';if(qs('loginEmail'))qs('loginEmail').value=email;if(qs('legacyAccountNotice'))qs('legacyAccountNotice').style.display='block';}});
+        loadPage().then(function(){var params=new URLSearchParams(location.search);if(params.get('secure')==='1'){switchTab('login');setAccessStep('password',false);var email=params.get('email')||'';if(qs('loginEmail'))qs('loginEmail').value=email;if(qs('legacyAccountNotice'))qs('legacyAccountNotice').style.display='block';}});
     });
 })();
     </script>

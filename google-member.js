@@ -1,7 +1,7 @@
 (() => {
   const loginRoot=document.getElementById('googleMemberLogin');
   const signupRoot=document.getElementById('googleMemberRegister');
-  const manual=document.getElementById('manualRegister');
+  const chooser=document.getElementById('chooseRegister');
   if (!loginRoot) return;
 
   async function post(body) {
@@ -20,30 +20,41 @@
     message.setAttribute('role','status');
     button.style.cssText='display:flex;justify-content:center;margin:14px auto';
     options.append(button);
-    if (signup) {
-      const divider=document.createElement('p');
-      divider.textContent='atau daftar dengan email';
-      divider.style.cssText='margin:0 0 14px;font-size:13px';
-      options.append(divider);
-    }
     root.append(options,message);
-    googleId.renderButton(button,{type:'standard',size:'large',theme:'outline',shape:'pill',locale:'id',text:signup?'signup_with':'signin_with'});
+    const config={type:'standard',size:'large',theme:'outline',shape:'pill',locale:'id',text:signup?'signup_with':'signin_with'};
+    if(chooser){
+      // Keep the official Google button aligned after rotation or a window resize.
+      const content=chooser.closest('.access-content');
+      function resizeButton(){
+        const width=Math.min(340,content.clientWidth);
+        if(!width||config.width===width)return;
+        config.width=width;
+        button.replaceChildren();
+        googleId.renderButton(button,config);
+      }
+      resizeButton();
+      if(window.ResizeObserver)new ResizeObserver(resizeButton).observe(content);
+    }else{
+      googleId.renderButton(button,config);
+    }
 
+    let revision=0;
     let pending=false;
     let form;
     function reset() {
+      revision++;
       form?.remove();
       form=null;
-      if (signup) manual.style.display='';
+      root.classList.remove('has-prompt');
       options.style.display='';
       message.textContent='';
     }
-    document.querySelectorAll('.auth-tab').forEach(tab=>tab.addEventListener('click',reset));
+    document.querySelectorAll('.auth-tab,.use-email').forEach(tab=>tab.addEventListener('click',reset));
 
     function promptMember(result,credential) {
       const register=result.code==='REGISTRATION_REQUIRED';
       options.style.display='none';
-      if (signup) manual.style.display='none';
+      root.classList.add('has-prompt');
       form=document.createElement('form');
       form.style.cssText='margin:14px 0;text-align:left';
       form.innerHTML='<p style="overflow-wrap:anywhere;margin-bottom:14px"></p>'+
@@ -81,11 +92,13 @@
 
     async function send(payload) {
       if(pending)return;
+      const current=revision;
       pending=true;
       message.textContent='Memeriksa akun…';
       try {
         const result=await post(payload);
         if(result.ok&&result.user){location.reload();return;}
+        if(current!==revision)return;
         message.textContent='';
         if(!form&&['REGISTRATION_REQUIRED','LINK_REQUIRED'].includes(result.code)){
           promptMember(result,payload.credential);
@@ -111,7 +124,7 @@
         const googleId=window.google.accounts.id;
         let login,signup;
         googleId.initialize({client_id:clientId,callback:({credential})=>{
-          const start=signupRoot?.getClientRects().length?signup:login;
+          const start=signupRoot?.closest('.auth-form')?.classList.contains('active')?signup:login;
           start(credential);
         }});
         login=render(googleId,loginRoot,false);
@@ -120,6 +133,6 @@
       document.head.append(script);
     } catch { /* Manual registration and login stay available. */ }
   }, {rootMargin:'600px'});
-  observer.observe(document.querySelector('#loginBtn, #loginSubmitBtn'));
-  if(manual)observer.observe(manual);
+  observer.observe(chooser || document.querySelector('#loginBtn, #loginSubmitBtn'));
+  if(chooser)observer.observe(document.getElementById('chooseLogin'));
 })();
