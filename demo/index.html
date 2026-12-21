@@ -1,0 +1,37 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>MUJA PRIME · Pratinjau katalog</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1020px;padding:5vw 6vw;min-height:100vh;background:radial-gradient(ellipse at top right,#fa74341c,transparent 57%),#11121a;color:#f7f7fa;font:16px/1.55 system-ui}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{letter-spacing:2px}em,b{color:#ff874e;font-style:normal}small{font-size:13px}h1{font-size:clamp(32px,6vw,56px);letter-spacing:-.045em;line-height:1.08;margin:54px 0 14px}p{max-width:640px;opacity:.86}input,button,a,article{border-radius:18px;background:#8882;border:1px solid #8885;padding:13px 18px;color:inherit;font:inherit;text-decoration:none}input{width:100%;margin:18px 0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px;margin-bottom:28px}article{padding:22px;overflow-wrap:anywhere}article:before{content:'MP';display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#ff9655,#c6380e);color:white;font-weight:900}button,a{cursor:pointer}button:hover,a:hover{border-color:#f76b2b}a{background:#ff8346;color:#251103;font-weight:700}img{width:100%;height:128px;object-fit:contain}body.light{background:#fff6ef;color:#261d17}body.light b,body.light em{color:#a53b0c}
+</style>
+<header><strong>MUJA <em>PRIME</em></strong><button id="theme">Gelap / terang</button></header>
+<h1>Katalog sementara</h1><small>PRATINJAU · TRANSAKSI NONAKTIF</small>
+<p id="state" role="status">Memuat katalog uji…</p>
+<input type="search" aria-label="Cari produk" placeholder="Cari produk atau kategori" id="search"><section id="grid"></section>
+<footer><a href="https://wa.me/6285148247382" rel="noreferrer">Hubungi admin</a><button onclick="location.reload()">Coba lagi</button></footer>
+<script>
+const $=id=>document.getElementById(id)
+$('theme').onclick=()=>document.body.classList.toggle('light')
+const sample=['Desain','Produktivitas','Belajar'].map((category,i)=>({category,name:'Paket contoh '+(i+1),price:(i+1)*10000}))
+let items=sample
+function render(){
+ const nodes=items.filter(x=>(x.name+' '+x.category).toLowerCase().includes($('search').value.trim().toLowerCase())).map(x=>{
+ const card=document.createElement('article')
+ if(x.image){const img=new Image();img.loading='lazy';img.onerror=()=>img.remove();img.src=x.image;card.append(img)}
+ for(const [tag,value] of [['small',x.category],['h3',x.name],['b','Rp'+x.price.toLocaleString('id-ID')]]){const e=document.createElement(tag);e.textContent=value;card.append(e)}
+ return card})
+ $('grid').replaceChildren(...(nodes.length?nodes:['Produk tidak ditemukan.']))
+}
+$('search').oninput=render
+render()
+async function start(){
+ try{
+ const r=await fetch('/api/mp-catalog',{signal:AbortSignal.timeout(3200),credentials:'omit'})
+ if(!r.ok)throw Error()
+ const data=await r.json()
+ if(!data.items.length)throw Error()
+ items=data.items
+ $('state').textContent=(data.mode==='snapshot'?'Katalog tersimpan. ':'Katalog uji. ')+'Konfirmasikan harga dan stok ke admin.'
+ }catch{$('state').textContent='Koneksi katalog uji tidak tersedia. Semua produk dan harga di bawah ini hanya contoh. Hubungi admin untuk harga dan stok terbaru.'}
+ render()
+}
+start()
+</script></html>

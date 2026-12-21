@@ -1,0 +1,11 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY NOT NULL,name TEXT NOT NULL,email TEXT,whatsapp TEXT,photo TEXT,membership TEXT,created_at TEXT,active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),points INTEGER NOT NULL DEFAULT 0 CHECK(points>=0),balance INTEGER NOT NULL DEFAULT 0 CHECK(balance>=0)) STRICT;
+CREATE TABLE IF NOT EXISTS identities(provider TEXT,subject TEXT,user_id TEXT NOT NULL REFERENCES users,PRIMARY KEY(provider,subject),UNIQUE(user_id,provider)) STRICT;
+CREATE TABLE IF NOT EXISTS products(id TEXT PRIMARY KEY NOT NULL,name TEXT NOT NULL,category TEXT,description TEXT,image TEXT,kind TEXT NOT NULL,price INTEGER NOT NULL CHECK(price>=0),stock INTEGER NOT NULL CHECK(stock>=0),active INTEGER NOT NULL CHECK(active IN(0,1)),parent TEXT REFERENCES products, duration TEXT,terms TEXT) STRICT;
+CREATE INDEX IF NOT EXISTS catalog ON products(active,parent,id);
+CREATE TABLE IF NOT EXISTS vouchers(code TEXT PRIMARY KEY NOT NULL,discount INTEGER NOT NULL CHECK(discount>0),minimum INTEGER NOT NULL CHECK(minimum>=0),remaining INTEGER NOT NULL CHECK(remaining>=0),expires INTEGER NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY NOT NULL,user_id TEXT NOT NULL REFERENCES users,idem TEXT NOT NULL,product TEXT NOT NULL REFERENCES products,qty INTEGER NOT NULL CHECK(qty>0),unit INTEGER NOT NULL,amount INTEGER NOT NULL CHECK(amount>=0),voucher TEXT REFERENCES vouchers,points INTEGER NOT NULL DEFAULT 0 CHECK(points>=0),state TEXT NOT NULL CHECK(state IN ('pending','paid','cancelled')),created INTEGER NOT NULL DEFAULT(unixepoch()),UNIQUE(user_id,idem)) STRICT;
+CREATE INDEX IF NOT EXISTS history ON orders(user_id,created);
+CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users,order_id TEXT REFERENCES orders,reason TEXT NOT NULL,points INTEGER NOT NULL,balance INTEGER NOT NULL,created INTEGER DEFAULT(unixepoch()),UNIQUE(order_id,reason)) STRICT;
+CREATE TABLE IF NOT EXISTS payment_events(ref TEXT PRIMARY KEY NOT NULL,order_id TEXT UNIQUE NOT NULL REFERENCES orders,amount INTEGER NOT NULL,created INTEGER DEFAULT(unixepoch())) STRICT;
+CREATE TABLE IF NOT EXISTS checkpoints(source TEXT PRIMARY KEY NOT NULL,offset INTEGER NOT NULL) STRICT;
