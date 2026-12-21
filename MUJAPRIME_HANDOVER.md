@@ -1,0 +1,39 @@
+# MUJA PRIME — Handover
+Pembaruan 22 Desember 2026 (WIB). Dokumen kesinambungan lintas ChatGPT Plus/Business. Repository publik: jangan memasukkan rahasia atau data pelanggan.
+
+## Lokasi dan batas
+- Repository: mujamila007-alt/mujaprime_biz_id
+- Branch kerja: staging/turso-resilience-20261221
+- Produksi: mujaprime.biz.id; branch main. Jangan merge, promote, mengubah DNS, OAuth produksi, billing atau data pelanggan tanpa izin.
+- Audit GitHub sebelum commit dokumen: staging diverged, 6 commit di depan dan 1 di belakang main. Main SHA 2c72cef42f458f22e6f00789d9cdd5e20a3788f4; merge base b65de683ec18589227daf44e6ded04b335b1d0da.
+- vercel.json staging hanya menerbitkan demo/index.html dan /api/mp-catalog. Bukan storefront produksi. Jangan promosikan.
+
+## Bukti dan status
+Sumber yang dibaca langsung dari branch: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), [lab/OPERATIONS.md](lab/OPERATIONS.md), [lab/results.txt](lab/results.txt), [lab/demo-results.txt](lab/demo-results.txt), [vercel.json](vercel.json).
+- Bukti tersimpan: 5/5 tes backend lokal PASS, 3/3 skenario demo mock PASS (offline, slow, online). Tidak dijalankan ulang dalam audit ini. Bukan bukti E2E live.
+- Lab mencakup migrasi sintetis, harga server, voucher, rollback, kepemilikan order, poin, pembayaran duplikat, stok terakhir, Turso mock, cache, timeout, fallback, backup SQLite terenkripsi dan restore.
+- Catatan implementasi melaporkan DB Turso staging 8 tabel dan 2 indeks; satu produk sintetis; variabel MP_TEST_TURSO_URL dan MP_TEST_TURSO_TOKEN read-only hanya Preview branch. Token dilaporkan berlaku 30 hari; cek masa berlaku dan rotasi aman. Belum diverifikasi ulang pada layanan.
+- Preview awal gagal provisioning. Status deployment terbaru belum diperiksa. Mode snapshot/fallback bukan bukti koneksi database.
+- Auth sandbox, Google login, sesi member, R2, transaksi live, notifikasi, backup terjadwal dan migrasi data asli belum terbukti selesai.
+- Riwayat chat: pengguna melaporkan upgrade Vercel; meminta optimasi Cloudflare, peringatan biaya, Turso dan Firebase staging. Pengguna menyetujui email dukungan pemilik untuk Firebase staging saja. Status konfigurasi aktual, billing dan login belum diverifikasi ulang. Jangan menganggap laporan chat sebagai bukti live.
+- Nama proyek staging dari riwayat chat: Vercel mujaprime-turso-staging, Turso mujaprime-staging, Firebase mujaprime-cadangan. Verifikasi identitas resource sebelum perubahan.
+
+## Urutan pekerjaan berikutnya
+1. Audit read-only Vercel: cocokkan project, branch, SHA deployment dan environment Preview; cek status produksi tanpa mengubahnya. Verifikasi peringatan biaya dan penggunaan.
+2. Uji GET /api/mp-catalog pada Preview: harapkan mode database atau cache, test-mp-001, checkout false. Selidiki fallback, timeout dan konfigurasi tanpa mencetak token. Jangan gunakan DB produksi.
+3. Verifikasi Firebase Google Auth sandbox, domain yang diizinkan, consent dan sesi member terisolasi. Pertahankan Google subject terverifikasi dan binding sesi D1. Jangan menganggap seluruh akun lama memakai Firebase. Auth/API member belum lulus E2E; demo saat ini tidak menerbitkan jalur tersebut.
+4. Audit Cloudflare cache, bandwidth, R2 publik/privat, D1 dan Workers secara read-only. Rancang perubahan staging; jangan cache respons autentikasi atau transaksi. Jangan ubah DNS produksi.
+5. Lengkapi sandbox pembayaran: unggah bukti tidak sama dengan pembayaran terkonfirmasi. Verifikasi event penyedia, idempotensi, stok, ledger, notifikasi admin, laporan dan riwayat pelanggan. Tidak ada transaksi nyata.
+6. Inventaris sumber data lama (termasuk Neon bila benar digunakan), skema dan mapping; backup terenkripsi serta restore terbukti sebelum migrasi. Ikuti lab/OPERATIONS.md. Jangan migrasi atau memindai data produksi tanpa izin. Adapter tulis Turso belum selesai.
+7. Uji E2E browser dan API, kegagalan auth/D1/R2, cache, keamanan, akses admin dan pembayaran sandbox. Gunakan matriks 35 skenario pada IMPLEMENTATION_STATUS.md. Jangan klaim PASS tanpa bukti.
+8. Evaluasi kesiapan rilis dan rollback; minta persetujuan terpisah sebelum perubahan produksi.
+
+## Pengujian lokal
+Node 24: node --test lab/test.mjs; node lab/check-demo.mjs; node lab/migrate.mjs lab/sample.json. Gunakan data sintetis. Jangan menerapkan monitor.patch dua kali. Lihat lab/OPERATIONS.md untuk batasan dan prosedur.
+
+## Aturan kelanjutan
+Baca dokumen ini dan sumber terkait, cek kondisi aktual sebelum menulis. Lanjutkan tugas staging yang belum selesai; jangan ulang pekerjaan yang terbukti berhasil kecuali perlu verifikasi. Jangan membuat resource berbayar, menghapus data, mengubah main, DNS, deployment produksi atau memindahkan rahasia tanpa persetujuan. Commit kecil dan terisolasi; perhatikan bahwa commit staging dapat memicu Preview otomatis. Jangan merge konfigurasi demo ke main.
+Setelah setiap tahap, perbarui dokumen dengan tanggal, perubahan, SHA/link bukti, hasil tes, status (PASS/BLOCKED/BELUM DIUJI), kendala dan langkah berikutnya. Jangan menyimpan kredensial, email pribadi, token atau data pelanggan.
+
+## Log handover
+- 2026-12-22: audit GitHub dan dokumen bukti di atas; dibuat handover dokumentasi saja. Tidak ada pengujian ulang, perubahan aplikasi atau verifikasi langsung layanan eksternal pada tahap ini.
