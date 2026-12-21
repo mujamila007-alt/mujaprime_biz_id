@@ -1,22 +1,76 @@
 <!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>MUJA PRIME · Pratinjau katalog</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1020px;padding:5vw 6vw;min-height:100vh;background:radial-gradient(ellipse at top right,#fa74341c,transparent 57%),#11121a;color:#f7f7fa;font:16px/1.55 system-ui}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{letter-spacing:2px}em,b{color:#ff874e;font-style:normal}small{font-size:13px}h1{font-size:clamp(32px,6vw,56px);letter-spacing:-.045em;line-height:1.08;margin:54px 0 14px}p{max-width:640px;opacity:.86}input,button,a,article{border-radius:18px;background:#8882;border:1px solid #8885;padding:13px 18px;color:inherit;font:inherit;text-decoration:none}input{width:100%;margin:18px 0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px;margin-bottom:28px}article{padding:22px;overflow-wrap:anywhere}article:before{content:'MP';display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#ff9655,#c6380e);color:white;font-weight:900}button,a{cursor:pointer}button:hover,a:hover{border-color:#f76b2b}a{background:#ff8346;color:#251103;font-weight:700}img{width:100%;height:128px;object-fit:contain}body.light{background:#fff6ef;color:#261d17}body.light b,body.light em{color:#a53b0c}
+details{margin-top:16px;border-top:1px solid #8885;padding-top:14px}summary{cursor:pointer;font-weight:600}details button{margin-top:10px;padding:9px 16px}button:disabled{opacity:.55;cursor:default}aside{border:1px solid #8885;border-radius:18px;padding:20px;margin-bottom:24px}aside h2{margin:0;font-size:20px}.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;overflow-wrap:anywhere;padding:12px 0;border-bottom:1px solid #8885}.line button{padding:6px 12px}#total{display:block;margin-top:16px;font-weight:700}article h3{margin:8px 0}details p{margin:8px 0}footer{padding:8px 0}
 </style>
 <header><strong>MUJA <em>PRIME</em></strong><button id="theme">Gelap / terang</button></header>
-<h1>Katalog sementara</h1><small>PRATINJAU · TRANSAKSI NONAKTIF</small>
+<h1>Katalog paket</h1><small>PRATINJAU · TRANSAKSI NONAKTIF</small>
 <p id="state" role="status">Memuat katalog uji…</p>
 <input type="search" aria-label="Cari produk" placeholder="Cari produk atau kategori" id="search"><section id="grid"></section>
+<aside id="basket" hidden><h2>Keranjang uji</h2><div id="lines"></div><output id="total" aria-live="polite"></output><small>Simulasi satu unit per paket. Stok tidak dipesan dan pembayaran tidak diproses.</small></aside>
 <footer><a href="https://wa.me/6285148247382" rel="noreferrer">Hubungi admin</a><button onclick="location.reload()">Coba lagi</button></footer>
 <script>
 const $=id=>document.getElementById(id)
 $('theme').onclick=()=>document.body.classList.toggle('light')
 const sample=['Desain','Produktivitas','Belajar'].map((category,i)=>({category,name:'Paket contoh '+(i+1),price:(i+1)*10000}))
-let items=sample
+let items=sample,live=false
+const basket=new Map()
+const rupiah=n=>'Rp'+n.toLocaleString('id-ID')
+function label(tag,text){
+ const e=document.createElement(tag)
+ e.textContent=text
+ return e
+}
+function updateBasket(){
+ const rows=[]
+ let total=0n
+ for(const item of basket.values()){
+  total+=BigInt(item.price)
+  const line=document.createElement('div')
+  line.className='line'
+  const remove=label('button','Hapus')
+  remove.onclick=()=>{basket.delete(item.id);updateBasket();render()}
+  line.append(label('span',item.name+' · '+rupiah(item.price)),remove)
+  rows.push(line)
+ }
+ $('lines').replaceChildren(...rows)
+ $('total').textContent='Total simulasi · '+rupiah(total)
+ $('basket').hidden=!rows.length
+}
+function choice(item){
+ const button=label('button',!live?'Simulasi offline':!item.available?'Stok habis':basket.has(item.id)?'Sudah di keranjang':'Tambah ke keranjang')
+ button.disabled=!live||item.available!==true||basket.has(item.id)||!item.id
+ button.onclick=()=>{
+  if(button.disabled||!live)return
+  basket.set(item.id,item)
+  button.disabled=true
+  button.textContent='Sudah di keranjang'
+  updateBasket()
+ }
+ return button
+}
 function render(){
- const nodes=items.filter(x=>(x.name+' '+x.category).toLowerCase().includes($('search').value.trim().toLowerCase())).map(x=>{
+ const query=$('search').value.trim().toLowerCase()
+ const match=x=>(x.name+' '+x.category).toLowerCase().includes(query)
+ const children=new Map()
+ for(const item of items)if(item.parent){
+  if(!children.has(item.parent))children.set(item.parent,[])
+  children.get(item.parent).push(item)
+ }
+ const nodes=items.filter(x=>!x.parent&&(match(x)||children.get(x.id)?.some(match))).map(x=>{
  const card=document.createElement('article')
  if(x.image){const img=new Image();img.loading='lazy';img.onerror=()=>img.remove();img.src=x.image;card.append(img)}
- for(const [tag,value] of [['small',x.category],['h3',x.name],['b','Rp'+x.price.toLocaleString('id-ID')]]){const e=document.createElement(tag);e.textContent=value;card.append(e)}
+ const options=children.get(x.id)||[]
+ card.append(label('small',x.category),label('h3',x.name),label('b',options.length?'Mulai '+rupiah(Math.min(...options.map(o=>o.price))):rupiah(x.price)))
+ if(x.id){
+  const details=document.createElement('details')
+  details.append(label('summary',options.length?'Pilih variasi':'Detail paket'))
+  for(const item of options.length?options:[x]){
+   details.append(label('p',(options.length?item.name+' · '+rupiah(item.price)+' · ':'')+(item.available?'Tersedia':'Stok habis')))
+   if(options.length||item.kind==='single')details.append(choice(item))
+  }
+  card.append(details)
+ }
  return card})
  $('grid').replaceChildren(...(nodes.length?nodes:['Produk tidak ditemukan.']))
 }
@@ -28,8 +82,9 @@ async function start(){
  if(!r.ok)throw Error()
  const data=await r.json()
  if(!data.items.length)throw Error()
+ live=data.checkout===false&&['database','cache'].includes(data.mode)
  items=data.items
- $('state').textContent=(data.mode==='snapshot'?'Katalog tersimpan. ':'Katalog uji. ')+'Konfirmasikan harga dan stok ke admin.'
+ $('state').textContent=live?'Pilih paket untuk mencoba keranjang. Transaksi dinonaktifkan.':'Katalog tersimpan. Keranjang uji tidak tersedia.'
  }catch{$('state').textContent='Koneksi katalog uji tidak tersedia. Semua produk dan harga di bawah ini hanya contoh. Hubungi admin untuk harga dan stok terbaru.'}
  render()
 }
