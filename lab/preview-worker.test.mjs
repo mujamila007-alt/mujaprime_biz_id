@@ -1,0 +1,39 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {DatabaseSync} from 'node:sqlite'
+import {readFileSync} from 'node:fs'
+import worker from './preview-worker.mjs'
+
+test('Private staging worker checks service binding, audience, issuer and active D1 member',async t=>{
+ const d=new DatabaseSync(':memory:')
+ t.after(()=>d.close())
+ d.exec(readFileSync(new URL('./preview-d1.sql',import.meta.url),'utf8'))
+ const db={prepare(sql){
+  const stmt=d.prepare(sql)
+  return {bind:(...args)=>({first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)})})}
+ }}
+ const origin='https://mujaprime-turso-preview-mujahiid.vercel.app'
+ const env={MP_PREVIEW_DB:db,MP_SCOPE:'staging'}
+ const call=(method,cookie='')=>worker.fetch(new Request(origin+'/api/mp-session',{
+  method,headers:{origin,cookie,authorization:'Bearer fixture'}
+ }),env)
+ assert.equal((await call('POST')).status,503)
+ const claims={iss:'accounts.google.com',aud:'wrong',sub:'sub1',email_verified:true,exp:Math.floor(Date.now()/1000)+600}
+ env.MP_GOOGLE_CLIENT_ID='fixture'
+ env.MP_GOOGLE_VERIFIER={fetch:async()=>Response.json(claims)}
+ d.exec("INSERT INTO mp_preview_members VALUES('fixture','sub1',1)")
+ assert.equal((await call('POST')).status,401)
+ claims.aud='fixture'
+ claims.iss='other'
+ assert.equal((await call('POST')).status,401)
+ claims.iss='accounts.google.com'
+ const res=await call('POST')
+ assert.equal(res.status,200)
+ const cookie=res.headers.get('set-cookie').split(';')[0]
+ assert.equal((await call('GET',cookie)).status,200)
+ d.exec('UPDATE mp_preview_members SET active=0')
+ assert.equal((await call('GET',cookie)).status,401)
+ assert.equal((await call('POST')).status,401)
+ env.MP_SCOPE='other'
+ assert.equal((await call('GET',cookie)).status,503)
+})
