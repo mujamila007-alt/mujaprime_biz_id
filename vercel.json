@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "builds": [
     {"src":"demo/index.html","use":"@vercel/static"},
     {"src":"api/mp-catalog.mjs","use":"@vercel/node"}
