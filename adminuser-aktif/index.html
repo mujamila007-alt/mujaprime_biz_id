@@ -3378,7 +3378,30 @@ html, body {
                 </div>
             </div>
 
-            <div class="card" style="max-width: 640px;">
+            <div class="card" style="max-width:640px">
+  <div class="card-header"><h3>Video Tutorial</h3></div>
+  <div class="card-body" id="videoEditor">
+    <p>Tempel tautan YouTube yang mengizinkan penyematan. Kosongkan tautan untuk menampilkan “Segera hadir”.</p>
+    <button type="button" id="loadLessons">Kelola video</button>
+    <a href="/tutorial/" target="_blank" rel="noopener">Lihat halaman ↗</a>
+    <div role="status" aria-live="polite"></div>
+    <fieldset hidden style="border:none;padding:0;min-width:0">
+      <div id="rows"></div>
+      <button type="button" id="addLesson">+ Tambah video</button>
+      <button type="button" id="saveLessons">Simpan daftar</button>
+    </fieldset>
+  </div>
+</div>
+<style>
+#videoEditor button{background:#6442c6;color:white;padding:10px 14px;border:0;border-radius:9px;cursor:pointer;margin:8px 4px 8px 0}
+#videoEditor button:disabled{opacity:.55}
+#videoEditor input{display:block;width:100%;font:inherit;padding:10px;border:1px solid #9494ab;border-radius:8px;background:transparent;color:inherit;margin:6px 0}
+#videoEditor #rows button{background:#ab3351}
+#videoEditor #rows>div{border-top:1px solid #8885;padding-top:12px}
+#videoEditor [role=status]{margin:12px 0}
+</style>
+<script defer src="/tutorial/videos.js"></script>
+<div class="card" style="max-width: 640px;">
                 <div class="card-header">
                     <div class="card-header-icon warning"><i class="fas fa-link"></i></div>
                     <h3>Konfigurasi Link</h3>
