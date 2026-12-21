@@ -1,0 +1,13 @@
+✔ replay migration, reject orphans and identify by stable subject (8.493985ms)
+✔ price, voucher, rollback, owner, points, duplicate payment (5.022178ms)
+✔ last stock across workers and consistent SQLite restore (262.396254ms)
+✔ Turso HTTP mock, no Firestore, cache, timeout, fallback and cold outage (5.260921ms)
+✔ encrypted backup, isolated restore, corruption rejection and alert boundaries (10.192804ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 502.409913

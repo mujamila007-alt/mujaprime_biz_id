@@ -1,0 +1,29 @@
+diff --git a/admin.html b/admin.html
+index 0efa7a1..4c5354d 100644
+--- a/admin.html
++++ b/admin.html
+@@ -4258,6 +4258,7 @@ function toggleAdminSidebar() {
+ 
+ 
+ 
++<script src="/monitor.js" defer></script>
+ </body>
+ </html>
+ 
+diff --git a/api/db.js b/api/db.js
+index 6b8fd95..6edb3a6 100644
+--- a/api/db.js
++++ b/api/db.js
+@@ -754,6 +754,12 @@ export default async function handler(req,res) {
+   let action='unknown',collection='unknown';
+   try {
+     const payload=jsonBody(req);
++    if(payload.action==='system:monitor'){
++      res.setHeader('Cache-Control','private, no-store')
++      if(process.env.VERCEL_ENV!=='preview'||!readAdminSession(req))return res.status(403).end()
++      const {monitor}=await import('../lab/monitor.mjs')
++      return res.json(await monitor())
++    }
+     action=String(payload.action||'');
+     if(action.startsWith('shop:'))return await storeAction(req,res,payload);
+     if(action.startsWith('member:'))return await handleMemberAuthAction(req,res,payload);
