@@ -9,7 +9,37 @@ export function open(path=':memory:'){
  db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
  return db
 }
+// Reject ambiguous source rows before any batch or checkpoint is committed.
+function preflight(input) {
+ const ids = new Map()
+ for (const key of ['registrations','products','collection_items','orders']) {
+  if (!Array.isArray(input[key])) throw Error('Missing collection: '+key)
+  const table = key==='collection_items' ? 'products' : key
+  if (!ids.has(table)) ids.set(table,new Set())
+  for (const row of input[key]) {
+   if (typeof row?.id!=='string' || !/^[a-zA-Z0-9_-]+$/.test(row.id)) throw Error('id')
+   if (ids.get(table).has(row.id)) throw Error('Duplicate id: '+table)
+   ids.get(table).add(row.id)
+   const amounts = key==='registrations' ? ['points','balance'] : key==='orders' ? ['price'] : ['price','stock']
+   for (const field of amounts) {
+    if (!Number.isSafeInteger(row[field]) || row[field]<0) throw Error('Invalid '+field)
+   }
+   if (key==='orders' && !['pending','paid','cancelled'].includes(row.state)) throw Error('Unmapped payment state')
+   if (table==='products' && !['active','inactive'].includes(row.status)) throw Error('Unmapped product status')
+  }
+ }
+ const parents = new Set(input.products.map(row=>row.id))
+ for (const item of input.collection_items) {
+  if (!parents.has(item.groupId)) throw Error('Missing parent')
+ }
+ for (const order of input.orders) {
+  if (!ids.get('registrations').has(order.memberId) || !ids.get('products').has(order.productId))
+   throw Error('FOREIGN KEY: missing order owner or product')
+ }
+}
+
 export function migrate(db,input){
+ preflight(input)
  const source=createHash('sha256').update(JSON.stringify(input)).digest('hex')
  const info=db.prepare('SELECT source,offset FROM checkpoints').get()
  if(info&&info.source!==source)throw Error('Different input')
