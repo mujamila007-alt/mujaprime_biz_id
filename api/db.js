@@ -1,4 +1,4 @@
-import { googleIdentity, googleBinding, googleClientId } from './_google-member.js';
+import { googleReservationKey, googleIdentity, googleBinding, googleClientId } from './_google-member.js';
 import admin from 'firebase-admin';
 import { useR2Images, readR2Images, writeR2Images, deleteR2Images } from './_r2-images.js';
 import crypto from 'node:crypto';
@@ -139,9 +139,14 @@ async function handleMemberAuthAction(req,res,payload) {
     return res.status(result.status).json(result.body);
   }
 
-  if(action==='register') {
+  if(action==='register'||action==='google-register') {
     try {
-      const name=String(b.name||'').trim(),whatsapp=String(b.whatsapp||'').replace(/\D/g,''),email=normalizeMemberEmail(b.email),password=validateMemberPassword(b.password);
+      const google=action==='google-register';
+      const identity=google ? await googleIdentity(req,b.credential).catch(()=>null) : null;
+      if(google&&!identity)return res.status(401).json({error:'Pilih kembali akun Google Anda.'});
+      const email=normalizeMemberEmail(google?identity.email:b.email);
+      const password=google?googleReservationKey(identity):validateMemberPassword(b.password);
+      const name=String(b.name||'').trim(),whatsapp=String(b.whatsapp||'').replace(/\D/g,'');
       if(name.length<2||name.length>80)return res.status(400).json({error:'Nama harus terdiri dari 2 sampai 80 karakter.'});
       if(!/^[0-9]{10,15}$/.test(whatsapp))return res.status(400).json({error:'Nomor WhatsApp harus terdiri dari 10 sampai 15 digit.'});
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Format email tidak valid.'});
@@ -159,6 +164,7 @@ async function handleMemberAuthAction(req,res,payload) {
         id=row.registration_id;reserved={row};
       }
       const user={name,whatsapp,email,poin:0,registeredAt:admin.firestore.FieldValue.serverTimestamp()};
+      if(google)user.googleBinding=googleBinding({registration_id:id,password_hash:reserved.row.password_hash||passwordHash},identity.sub);
       await writeMemberRegistration(id,user,false);
       if(photo)await saveMemberPhoto(id,photo).catch(()=>console.error('[member-register] Optional profile photo was not saved.'));
       const activated=await memberAuthRequest({action:'success',email,id,ver:reserved.row.session_version});
@@ -184,6 +190,18 @@ async function handleMemberAuthAction(req,res,payload) {
       const email=normalizeMemberEmail(google?identity.email:b.email),password=String(b.password||'');
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Masukkan email yang valid.'});
       const {row}=await memberAuthRequest({action:'get',email});
+      if(google&&(!row||row.status==='pending')){
+        const db=await getMemberFirestore();
+        const existing=await db.collection('registrations').where('email','==',email).limit(1).get();
+        if(existing.empty)return res.status(200).json({code:'REGISTRATION_REQUIRED',email,name:identity.name});
+        if(row?.status==='pending'&&existing.docs[0].id===row.registration_id&&
+           existing.docs[0].data().googleBinding===googleBinding(row,identity.sub)){
+          // Retry activation only when the saved profile belongs to this Google account.
+          const activated=await memberAuthRequest({action:'success',email,id:row.registration_id,ver:row.session_version});
+          if(activated.row)row.status='active';
+        }
+        if(row?.status!=='active')return res.status(403).json({error:'Akun lama ditemukan. Hubungi admin untuk mengaktifkan akun Anda.'});
+      }
       if(google&&(!row?.password_hash||row.status!=='active'))return res.status(403).json({error:'Gunakan email anggota aktif. Jika belum punya akun, daftar terlebih dahulu.'});
       if(!row||!row.password_hash) {
         const db=await getMemberFirestore(),legacy=await db.collection('registrations').where('email','==',email).limit(1).get();

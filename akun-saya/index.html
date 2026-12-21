@@ -916,7 +916,8 @@
 
                 <!-- Register form -->
                 <div class="auth-form active" id="formRegister">
-                    <form onsubmit="doRegister(event)">
+                    <div id="googleMemberRegister" style="text-align:center"></div>
+                    <form id="manualRegister" onsubmit="doRegister(event)">
                         <div class="field"><label>Nama Lengkap *</label><input id="regName" type="text" placeholder="Nama lengkap Anda" required></div>
                         <div class="field"><label>WhatsApp *</label><input id="regWa" type="text" placeholder="08123456789" pattern="[0-9]+" required></div>
                         <div class="field"><label>Email *</label><input id="regEmail" type="email" placeholder="email@contoh.com" autocomplete="email" required></div>
@@ -943,7 +944,7 @@
                     <div class="field"><label>Password *</label><input id="loginPassword" type="password" placeholder="Password akun" autocomplete="current-password"></div>
                     <button class="auth-btn" id="loginBtn" onclick="doLogin()">Masuk ke Akun</button>
             <div id="googleMemberLogin" style="text-align:center"></div>
-            <script defer src="/google-member.js"></script>
+            <script defer src="/google-member.js?v=signup1"></script>
                     <div id="legacyAccountNotice" style="display:none;margin-top:14px;padding:13px;border:1px solid rgba(245,158,11,.28);border-radius:12px;background:rgba(245,158,11,.08);color:var(--text-200);font-size:12px;line-height:1.6;">Akun lama ini belum memiliki password. Hubungi admin untuk mengatur password awal. Tidak diperlukan kode aktivasi.</div>
                     <a class="auth-contact-admin" href="https://wa.me/6285148247382?text=Halo%20Admin%20MUJA%20PRIME" onclick="return contactAdminWhatsApp(event)" target="_blank" rel="noopener noreferrer">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.7 7.4L3 20l1.2-4.5A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M8.7 8.5c.2-.5.5-.6.8-.6h.4c.2 0 .3.1.4.4l.6 1.4c.1.2.1.4 0 .5l-.4.5c-.2.2-.2.4-.1.6.4.7 1 1.2 1.7 1.6.2.1.4.1.6-.1l.5-.4c.2-.1.3-.1.5 0l1.4.6c.3.1.4.2.4.4v.4c0 .3-.1.6-.6.8-.5.3-1 .4-1.6.2-1.1-.3-2.4-1-3.5-2.1-1.1-1.1-1.8-2.4-2.1-3.5-.2-.6-.1-1.1.2-1.6Z"/></svg>
@@ -1048,7 +1049,7 @@
         <div class="settings-panel" id="settingsPanelSecurity">
             <div class="setting-card">
                 <div class="setting-title">Ubah Password</div>
-                <div class="setting-sub">Masukkan password saat ini, lalu buat password baru minimal 10 karakter. Password baru akan disimpan secara aman.</div>
+                <div class="setting-sub">Masukkan password saat ini, lalu buat password baru minimal 10 karakter. Untuk akun yang dibuat lewat Google tanpa password, gunakan Login dengan Google. Hubungi admin jika ingin membuat password MUJA PRIME.</div>
                 <div class="field"><label>Password Saat Ini</label><input id="currentMemberPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Password saat ini"></div>
                 <div class="field"><label>Password Baru</label><input id="newMemberPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Minimal 10 karakter"></div>
                 <div class="field"><label>Konfirmasi Password Baru</label><input id="confirmMemberPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Ulangi password baru"></div>
