@@ -32,9 +32,11 @@ async function submitOrder() {
     const btn = document.getElementById('verifyBtn');
     if (btn.dataset.submitting === '1') return;
     btn.dataset.submitting = '1';
+    document.getElementById('removeProof').disabled=true;
     btn.disabled = true;
     btn.classList.add('loading');
-    btn.innerHTML = '<span class="loading-spinner"></span> Menyimpan pembayaran...';
+    btn.textContent='Mengirim bukti…';
+    document.getElementById('warningText').textContent='';
 
     try {
         const checkoutId=sessionStorage.getItem('payment_checkout_id')||crypto.randomUUID();
@@ -43,7 +45,7 @@ async function submitOrder() {
           headers:{'Content-Type':'application/json','X-Muja-Shop':'1'},
           body:JSON.stringify({action:'shop:checkout',checkoutId,productId:paymentData.productId,
             price:paymentData.price,method:paymentData.method,proof:uploadedImageBase64})});
-        const result=await response.json();
+        const result=await response.json().catch(()=>({}));
         if(!response.ok||!result.token)throw new Error(result.error||'Coba lagi tanpa melakukan transfer ulang.');
         const accessToken=result.token;
         sessionStorage.setItem('last_invoice',result.invoice);
@@ -53,15 +55,13 @@ async function submitOrder() {
         const redirectUrl = await receiptURL(paymentData.productName) + '&token=' + encodeURIComponent(accessToken);
         setTimeout(function() { window.location.href = redirectUrl; }, 900);
     } catch(e) {
-        console.error('Payment error:', e);
-        let msg = e && e.message ? e.message : 'Terjadi kesalahan saat menyimpan pembayaran.';
-        if (e && e.status === 413) msg = 'Foto bukti pembayaran terlalu besar. Pilih foto yang lebih kecil.';
-        if (e && e.code === 'REQUEST_TIMEOUT') msg = 'Server pembayaran sedang lambat. Coba tekan verifikasi lagi.';
-        showToast('❌ ' + msg, 'error');
-        btn.disabled = false;
+        if(!isTimeUp)document.getElementById('warningText').textContent =
+          e instanceof TypeError ? 'Koneksi terputus. Kirim ulang bukti tanpa transfer lagi.' : (e.message || 'Bukti belum tersimpan. Coba lagi.');
+        btn.disabled = isTimeUp;
         btn.classList.remove('loading');
         btn.innerHTML = 'Kirim bukti pembayaran';
         btn.dataset.submitting = '0';
+        document.getElementById('removeProof').disabled=false;
     }
 }
 
