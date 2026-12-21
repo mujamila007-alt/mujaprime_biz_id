@@ -19,8 +19,8 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Detail Produk · Muja Prime</title>
-    <link rel="icon" type="image/png" href="/muja.png?v=20260603-theme-chat-global-v3">
-    <link rel="icon" type="image/svg+xml" href="/muja.svg?v=20260603-theme-chat-global-v3">
+    
+    <link rel="icon" type="image/webp" href="/muja-mark.webp">
     <link rel="apple-touch-icon" href="/muja.png?v=20260603-theme-chat-global-v3">
 <meta name="theme-color" content="#080810">
     
@@ -597,11 +597,12 @@ body.light-mode::before {
     <!-- MujaPrime install popup: tampil di browser, hilang di WebView/PWA -->
     <link rel="manifest" href="/manifest.json?v=20260604-install-akun-v1">
     <link rel="stylesheet" href="/install-popup.css?v=20260910-device-install-v3">
-    <script defer src="/install-popup.js?v=20260910-device-install-v3"></script>
+    
 
     <!-- MUJA PRIME Professional Responsive Upgrade -->
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
     <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
+<link rel="stylesheet" href="/toko.css?v=mp4">
 </head>
 <body>
 
@@ -744,33 +745,12 @@ body.light-mode::before {
 
 <nav class="mobile-nav">
     <div class="mobile-nav-menu">
-        <a class="mobile-nav-item active" href="/">
-            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                <polyline points="9 22 9 12 15 12 15 22"/>
-            </svg>
-            <span>Beranda</span>
-        </a>
-        <a class="mobile-nav-item" href="/semua-produk/">
-            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
-                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
-            </svg>
-            <span>Produk</span>
-        </a>
-        <div class="mobile-nav-item" id="themeToggleMobile" onclick="window.toggleTheme()">
-            <span></span>
-            <span>Tema</span>
-        </div>
-        <a class="mobile-nav-item" href="/akun-saya/">
-            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                <circle cx="12" cy="7" r="4"/>
-            </svg>
-            <span>Akun</span>
-        </a>
-    </div>
-</nav>
+<a class="mobile-nav-item" href="/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3Z"/></svg><span>Beranda</span></a>
+<a class="mobile-nav-item active" aria-current="page" href="/semua-produk/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Produk</span></a>
+<button class="mobile-nav-item" type="button" onclick="toggleCart()"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M2 3h3l3 13h11l3-10H6M10 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0M20 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0"/></svg><span>Keranjang</span></button>
+<button class="mobile-nav-item" type="button" id="aiChatNavTrigger" aria-haspopup="dialog"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 12a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg><span>Bantuan</span></button>
+<a class="mobile-nav-item" href="/akun-saya/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span>Akun</span></a>
+</div></nav>
 
 <script src="/firebase-config.js?v=20261215-network-recovery-v1"></script>
 <script src="/theme.js?v=20260603-theme-chat-global-v3"></script>
@@ -838,7 +818,7 @@ function openPaymentDialog() {
     // Langsung lanjut ke pembelian tanpa wajib membuka panduan terlebih dahulu.
     if (!isUserLoggedIn) {
         if (confirm('⚠️ Anda belum login!\n\nSilakan login atau daftar terlebih dahulu untuk melanjutkan pembelian.')) {
-            window.location.href = '/akun-saya';
+            window.location.href = '/akun-saya/?produk='+encodeURIComponent(PRODUCT_ID);
         }
         return;
     }
@@ -868,15 +848,33 @@ async function processPayment() {
     const wa   = localStorage.getItem('muja_user_whatsapp') || '';
     const email = (localStorage.getItem('muja_user_email') || '').trim().toLowerCase();
 
-    if (!name) { showToast('⚠️ Data nama tidak ditemukan! Login ulang.', 'error'); setTimeout(() => { window.location.href = '/akun-saya'; }, 1500); return; }
-    if (!wa || wa.length < 10) { showToast('⚠️ Data WhatsApp tidak ditemukan! Login ulang.', 'error'); setTimeout(() => { window.location.href = '/akun-saya'; }, 1500); return; }
+    if (!name) { showToast('⚠️ Data nama tidak ditemukan! Login ulang.', 'error'); setTimeout(() => { window.location.href = '/akun-saya/?produk='+encodeURIComponent(PRODUCT_ID); }, 1500); return; }
+    if (!wa || wa.length < 10) { showToast('⚠️ Data WhatsApp tidak ditemukan! Login ulang.', 'error'); setTimeout(() => { window.location.href = '/akun-saya/?produk='+encodeURIComponent(PRODUCT_ID); }, 1500); return; }
 
+    const payButton=document.getElementById('payBtn');
+    if(payButton.disabled)return;
+    payButton.disabled=true;
+    try{
+        const response=await fetch('/api/db',{method:'POST',headers:{'Content-Type':'application/json','X-Muja-Shop':'1'},
+          body:JSON.stringify({action:'shop:check',productId:currentProduct.id,price:currentProduct.price})});
+        const result=await response.json();
+        if(response.status===401){
+            window.location.href='/akun-saya/?produk='+encodeURIComponent(PRODUCT_ID);
+            return;
+        }
+        if(!response.ok||!result.ok)throw Error(result.error||'Produk belum bisa dipesan.');
+    }catch(e){
+        payButton.disabled=false;
+        alert(e.message||'Koneksi terputus. Coba lagi sebelum melakukan transfer.');
+        return;
+    }
     let waFormatted = wa;
     if (waFormatted.startsWith('0')) waFormatted = '62' + waFormatted.substring(1);
 
     const methodMap = { gopay:'gopay', dana:'dana', bsi:'bsi', bca:'qris' };
     const method = methodMap[selectedPayment] || selectedPayment;
 
+    sessionStorage.setItem('payment_checkout_id',crypto.randomUUID());
     sessionStorage.setItem('payment_product_id',    currentProduct.id);
     sessionStorage.setItem('payment_product_name',  currentProduct.name);
     sessionStorage.setItem('payment_product_price', currentProduct.price);
@@ -945,7 +943,7 @@ currentProduct = { id: docSnap.id, ...docSnap.data() };
         // Format sold
         const sold = currentProduct.sold || 0;
         const soldText = sold >= 1000 ? (sold/1000).toFixed(1).replace(/\.0$/,'') + 'rb' : sold;
-        const stock = currentProduct.stock || 1;
+        const stock = currentProduct.stock ?? 1;
 
         // Old price / discount
         let priceRightHtml = '';
@@ -1057,7 +1055,7 @@ currentProduct = { id: docSnap.id, ...docSnap.data() };
                 </div>
                 <div class="login-bar">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="flex-shrink:0"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" stroke="currentColor" stroke-width="1.5"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                    <span><a href="/akun-saya/">Login atau Daftar</a> Dulu untuk Membeli Produk dan mengumpulkan poin dari setiap pembelian!</span>
+                    <span><a href="/akun-saya/?produk=${encodeURIComponent(PRODUCT_ID)}">Login atau Daftar</a> Dulu untuk Membeli Produk dan mengumpulkan poin dari setiap pembelian!</span>
                 </div>
             </div>`;
         }
@@ -1205,6 +1203,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closePayment
     
     
     <script src="/liquid-icons.js?v=20260603-theme-chat-global-v3" defer></script>
-<script src="/ai-chat-global.js?v=20261220-admin2-contact-v1"></script>
+<script src="/ai-chat-global.js?v=mp4"></script>
 </body>
 </html>

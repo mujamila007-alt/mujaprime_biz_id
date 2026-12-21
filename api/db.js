@@ -1,3 +1,4 @@
+import {storeAction} from './_store.js';
 import { googleReservationKey, googleIdentity, googleBinding, googleClientId } from './_google-member.js';
 import admin from 'firebase-admin';
 import { useR2Images, readR2Images, writeR2Images, deleteR2Images } from './_r2-images.js';
@@ -11,32 +12,23 @@ import { clearMemberSessionCookie, createMemberSession, memberAuthRequest, getMe
 
 const COLLECTIONS = new Set(['access_tokens','ai_chat_logs','app_installs','app_stats','collection_items','deleted_accounts','email_logs','leaderboard','manual_members','capcut_members','orders','poin_products','poin_redeems','products','registered_emails','registrations','sections','settings','user_poins']);
 const PUBLIC_READ_ALL = new Set(['products','collection_items','settings','sections','leaderboard','poin_products']);
-const PUBLIC_ADD = new Set(['registered_emails','orders','access_tokens','user_poins','poin_redeems','ai_chat_logs']);
+const PUBLIC_ADD = new Set(['registered_emails','user_poins','poin_redeems','ai_chat_logs']);
 const PUBLIC_UPDATE = new Set(['registered_emails','access_tokens','poin_products','ai_chat_logs']);
 const PUBLIC_SET = new Set(['poin_redeems','ai_chat_logs']);
 
-// Hanya nilai gambar yang tetap disimpan di Neon. Data lain masuk Firestore.
+// Neon is read-only for archived media. New uploads use R2 or Firestore.
 const IMAGE_FIELDS = new Set(['image','imageUrl','imageURL','photo','photoUrl','photoURL','avatar','avatarUrl','banner','bannerUrl','logo','logoUrl','paymentProof','proofImage','thumbnail','thumbnailUrl']);
 let neonPool;
-let imageSchemaReady;
+let archiveRetryAt=0;
 
 function getNeonPool() {
   // Production keeps using the existing DATABASE_URL. Preview deployments can
   // use the Vercel Neon integration variables without exposing production secrets.
   const connectionString = process.env.DATABASE_URL || process.env.DATABASE_POSTGRES_URL || process.env.DATABASE_POSTGRES_PRISMA_URL;
   if (!connectionString) return null;
-  if (!neonPool) neonPool = new Pool({ connectionString, max: 3 });
+  if (!neonPool) neonPool = new Pool({ connectionString, max: 3,connectionTimeoutMillis:1800,query_timeout:2400 });
   return neonPool;
 }
-
-async function ensureImageSchema() {
-  const pool = getNeonPool();
-  if (!pool) return null;
-  if (!imageSchemaReady) imageSchemaReady = pool.query(`CREATE TABLE IF NOT EXISTS muja_images (collection_name TEXT NOT NULL, document_id TEXT NOT NULL, field_name TEXT NOT NULL, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (collection_name,document_id,field_name))`).catch(e => { imageSchemaReady = null; throw e; });
-  await imageSchemaReady;
-  return pool;
-}
-
 
 function jsonBody(req) { return !req.body ? {} : (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body); }
 function validateCollection(name) { if (!COLLECTIONS.has(name)) throw Object.assign(new Error('Collection tidak diizinkan: ' + name), { status: 400 }); }
@@ -70,60 +62,53 @@ function fieldValue(value) {
 function decodeWrite(data) { const out = {}; for (const [k,v] of Object.entries(data || {})) out[k] = fieldValue(v); return out; }
 function splitImages(data) { const document = {}, images = {}; for (const [k,v] of Object.entries(data || {})) { if (IMAGE_FIELDS.has(k) && typeof v === 'string') images[k] = v; else document[k] = v; } return { document, images }; }
 
-async function saveImages(collection, id, images) {
-  const entries = Object.entries(images || {}); if (!entries.length) return;
-  if (useR2Images(collection)) return writeR2Images(collection,id,images);
-  const pool = await ensureImageSchema();
-  if (!pool) throw Object.assign(new Error('DATABASE_URL Neon wajib diisi untuk menyimpan gambar.'), { status: 500 });
-  for (const [field,value] of entries) {
-    if (value === '') await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2 AND field_name=$3', [collection,id,field]);
-    else await pool.query(`INSERT INTO muja_images(collection_name,document_id,field_name,value,updated_at) VALUES($1,$2,$3,$4,NOW()) ON CONFLICT(collection_name,document_id,field_name) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()`, [collection,id,field,value]);
-  }
+async function saveImages(collection,id,images){
+  if(!Object.keys(images).length)return;
+  if(useR2Images(collection))return writeR2Images(collection,id,images);
+  throw Object.assign(new Error('Layanan gambar belum tersedia.'),{status:503});
 }
 
-async function loadLegacyImages(collection, ids, excluded = []) {
-  if (!ids.length || !getNeonPool()) return new Map();
-  const pool = await ensureImageSchema();
-  const { rows } = await pool.query('SELECT document_id,field_name,value FROM muja_images WHERE collection_name=$1 AND document_id=ANY($2::text[]) AND NOT (field_name=ANY($3::text[]))', [collection,ids,excluded]);
-  const map = new Map();
-  for (const row of rows) { if (excluded.includes(row.field_name)) continue; if (!map.has(row.document_id)) map.set(row.document_id, {}); map.get(row.document_id)[row.field_name] = row.value; }
+async function loadLegacyImages(collection,ids,excluded=[]){
+  const map=new Map();
+  if(!ids.length||Date.now()<archiveRetryAt||!getNeonPool())return map;
+  try {
+    const {rows}=await getNeonPool().query('SELECT document_id,field_name,value FROM muja_images WHERE collection_name=$1 AND document_id=ANY($2::text[]) AND NOT (field_name=ANY($3::text[]))',[collection,ids,excluded]);
+    for(const row of rows){
+      if(!map.has(row.document_id))map.set(row.document_id,{});
+      map.get(row.document_id)[row.field_name]=row.value;
+    }
+  }catch{
+    archiveRetryAt=Date.now()+300000;
+    console.warn('[images] Arsip Neon tidak tersedia');
+  }
   return map;
 }
 
 async function loadImages(collection,ids,excluded=[],recovery=null){
-  if(!ids.length||!useR2Images(collection))return loadLegacyImages(collection,ids,excluded);
-  let r2=new Map(),legacy=new Map();
-  try{r2=await readR2Images(collection,ids,excluded);}
-  catch(error){if(recovery)recovery.imagesUnavailable=true;console.warn('[db] R2 catalog image read unavailable',{collection});}
-  // Preserve legacy fields for any document not completely represented in R2.
-  const missing=ids.filter(id=>[...IMAGE_FIELDS].some(field=>!excluded.includes(field)&&!Object.prototype.hasOwnProperty.call(r2.get(id)||{},field)));
-  if(missing.length){
-    try{legacy=await loadLegacyImages(collection,missing,excluded);}
-    catch(error){if(!isNeonUnavailable(error))throw error;if(recovery)recovery.imagesUnavailable=true;console.warn('[db] Legacy catalog images unavailable',{collection});}
+  if(!ids.length)return new Map();
+  if(!useR2Images(collection)){
+    if(['settings','sections','registrations'].includes(collection)&&!excluded.includes('photo'))
+      return loadLegacyImages(collection,ids,excluded);
+    return new Map();
   }
-  for(const [id,images] of r2)legacy.set(id,{...(legacy.get(id)||{}),...images});
-  return legacy;
+  let stored=new Map();
+  try{stored=await readR2Images(collection,ids,excluded);}
+  catch{if(recovery)recovery.imagesUnavailable=true;}
+  const missing=ids.filter(id=>!stored.has(id));
+  const archive=await loadLegacyImages(collection,missing,excluded);
+  return new Map([...archive,...stored]);
 }
+
 async function removeImages(collection,id){
-  if(useR2Images(collection))return deleteR2Images(collection,id);
-  const pool=await ensureImageSchema();
-  if(pool)await pool.query('DELETE FROM muja_images WHERE collection_name=$1 AND document_id=$2',[collection,id]);
-}
-
-export async function saveMemberPhoto(registrationId, photo) {
-  if (!photo) return;
-  await saveImages('registrations', registrationId, { photo });
-}
-export async function getMemberPhoto(registrationId) {
-  try {
-    const images=await loadImages('registrations',[registrationId],[]);
-    return images.get(registrationId)?.photo||'';
-  } catch(error) {
-    console.warn('[member-photo] Legacy image unavailable',safeErrorCode(error));
-    return '';
+  if(collection==='orders'){
+    await (await getMemberFirestore()).collection('_mp_receipts').doc(id).delete();
   }
+  if(useR2Images(collection))await deleteR2Images(collection,id);
 }
-
+function storedFields(op){
+  if(['products','collection_items','poin_products','orders'].includes(op.collection))return splitImages(op.data||{});
+  return {document:op.data||{},images:{}};
+}
 
 function memberActionBody(payload) { return payload && typeof payload === 'object' ? payload : {}; }
 
@@ -165,8 +150,8 @@ async function handleMemberAuthAction(req,res,payload) {
       }
       const user={name,whatsapp,email,poin:0,registeredAt:admin.firestore.FieldValue.serverTimestamp()};
       if(google)user.googleBinding=googleBinding({registration_id:id,password_hash:reserved.row.password_hash||passwordHash},identity.sub);
+      user.photo=photo;
       await writeMemberRegistration(id,user,false);
-      if(photo)await saveMemberPhoto(id,photo).catch(()=>console.error('[member-register] Optional profile photo was not saved.'));
       const activated=await memberAuthRequest({action:'success',email,id,ver:reserved.row.session_version});
       if(!activated.row)return res.status(503).json({error:'Pendaftaran belum dapat dikonfirmasi. Coba login atau hubungi admin.'});
       const profile=publicMemberProfile({...user,registeredAt:new Date()},id);profile.photo=photo;
@@ -229,7 +214,7 @@ async function handleMemberAuthAction(req,res,payload) {
       const accepted=await memberAuthRequest({action:'success',email,id:row.registration_id,ver:row.session_version});
       if(!accepted.row)return res.status(409).json({error:'Status akun berubah. Silakan login kembali.'});
       if(binding)await writeMemberRegistration(row.registration_id,{googleBinding:binding},true);
-      const profile=publicMemberProfile(snap.data(),row.registration_id);profile.photo=await getMemberPhoto(row.registration_id);
+      const profile=publicMemberProfile(snap.data(),row.registration_id);profile.photo=String(snap.data().photo??(await loadLegacyImages('registrations',[row.registration_id],[])).get(row.registration_id)?.photo??'');
       res.setHeader('Set-Cookie',memberSessionCookie(createMemberSession(email,row.registration_id,accepted.row.session_version)));
       return res.status(200).json({ok:true,user:profile});
     } catch(error) {
@@ -245,7 +230,7 @@ async function handleMemberAuthAction(req,res,payload) {
       if(!session)return res.status(200).json({authenticated:false});
       const db=await getMemberFirestore(),snap=await db.collection('registrations').doc(session.registrationId).get();
       if(!snap.exists){res.setHeader('Set-Cookie',clearMemberSessionCookie());return res.status(200).json({authenticated:false});}
-      const user=publicMemberProfile(snap.data(),session.registrationId);user.photo=await getMemberPhoto(session.registrationId);
+      const user=publicMemberProfile(snap.data(),session.registrationId);user.photo=String(snap.data().photo??(await loadLegacyImages('registrations',[session.registrationId],[])).get(session.registrationId)?.photo??'');
       return res.status(200).json({authenticated:true,user});
     } catch(error) {
       console.error('[member-session]',error?.code||error?.name||'error');
@@ -443,11 +428,15 @@ async function runNeonCatalogRead(payload, isAdmin) {
 }
 
 async function hydrateDocs(collection, snapshots, excluded = [], recovery = null) {
+  if(collection==='orders'&&excluded.includes('paymentProof'))return snapshots.map(s=>{
+    const data=encode(s.data());for(const field of excluded)delete data[field];
+    return {id:s.id,data,version:s.updateTime?.toMillis()||null,exists:true};
+  });
   let images;
   try {
     images = recovery?.skipImages
       ? new Map()
-      : await loadImages(collection, snapshots.map(s => s.id), excluded,recovery);
+      : await loadImages(collection, snapshots.filter(s=>!s.data().proofStored && !(collection==='registrations'&&'photo' in s.data())).map(s => s.id), excluded,recovery);
   } catch (error) {
     // Neon hanya menyimpan field gambar. Gangguan/kuota Neon tidak boleh
     // menggagalkan pembacaan dokumen katalog yang sumber utamanya Firestore.
@@ -460,7 +449,7 @@ async function hydrateDocs(collection, snapshots, excluded = [], recovery = null
     });
     images = new Map();
   }
-  return snapshots.map(s => { const data = encode(s.data()); for (const field of excluded) delete data[field]; return { id:s.id, data:{...data,...(images.get(s.id)||{})}, version:s.updateTime ? s.updateTime.toMillis() : null, exists:true }; });
+  return snapshots.map(s => { const data = encode(s.data()); for (const field of excluded) delete data[field]; return { id:s.id, data:useR2Images(collection)?{...data,...images.get(s.id)}:{...images.get(s.id),...data}, version:s.updateTime ? s.updateTime.toMillis() : null, exists:true }; });
 }
 
 function hasFilter(filters, fields) { return (filters || []).some(f => fields.includes(f.field) && f.op === '==' && String(f.value || '').length > 0); }
@@ -493,8 +482,8 @@ function publicWriteAllowed(op, exists) {
 if (op.collection === 'access_tokens') {
       // Aktivasi pelanggan: hanya boleh mengunci token menjadi status selesai.
       // Izinkan update dari halaman status-aktif melalui compatibility API.
-      return ['used','completed'].includes(op.data?.status) ||
-             op.data?.source?.startsWith('status-aktif');
+      return ['used','completed'].includes(op.data?.status) &&
+        Object.keys(op.data||{}).every(key=>['status','usedAt','poinAdded','source'].includes(key));
     }
     if (op.collection === 'poin_products') return Object.keys(op.data || {}).every(k => ['stock','updatedAt'].includes(k)) && Number(op.data?.stock) >= 0;
     return true;
@@ -509,7 +498,9 @@ async function runQuery(db, payload, isAdmin, memberSession = null, recovery = n
   for (const f of (payload.filters || [])) if (f?.op === '==' && f.field && !IMAGE_FIELDS.has(f.field)) query = query.where(f.field,'==',decode(f.value));
   if (payload.orderBy?.field && !IMAGE_FIELDS.has(payload.orderBy.field)) query = query.orderBy(payload.orderBy.field,payload.orderBy.direction === 'desc' ? 'desc':'asc');
   const max = isAdmin ? 5000 : 500; query = query.limit(Math.min(Math.max(Number(payload.limit)||max,1),max));
-  return hydrateDocs(payload.collection,(await query.get()).docs,payload.excludeFields || [],recovery);
+  const exclusions=[...(payload.excludeFields||[])];
+  if(!isAdmin&&payload.collection==='orders')exclusions.push('paymentProof');
+  return hydrateDocs(payload.collection,(await query.get()).docs,exclusions,recovery);
 }
 
 async function authorizeWrite(db, op, isAdmin, current, memberSession = null) {
@@ -525,7 +516,7 @@ async function authorizeWrite(db, op, isAdmin, current, memberSession = null) {
 
 async function singleWrite(db, op, isAdmin, memberSession = null) {
   validateCollection(op.collection); validateId(op.id); const ref = db.collection(op.collection).doc(op.id); const current = op.type === 'add' ? { exists:false, data:() => undefined, updateTime:null } : await ref.get();
-  await authorizeWrite(db,op,isAdmin,current,memberSession); const {document,images} = splitImages(op.data || {});
+  await authorizeWrite(db,op,isAdmin,current,memberSession); const {document,images} = storedFields(op);
   if (op.type === 'delete') { await ref.delete(); await removeImages(op.collection,op.id); return {id:op.id,deleted:true}; }
   const decoded = decodeWrite(document);
   if (op.type === 'update') await ref.update(decoded); else await ref.set(decoded,{merge:op.type === 'set' && !!op.merge});
@@ -536,7 +527,7 @@ async function batchWrite(db, ops, isAdmin, memberSession = null) {
   // Semua pembacaan dilakukan sebelum penulisan seperti syarat transaksi Firestore.
   const prepared = await db.runTransaction(async tx => {
     const items = [];
-    for (const op of ops) { validateCollection(op.collection); validateId(op.id); const ref=db.collection(op.collection).doc(op.id); const current=await tx.get(ref); items.push({op,ref,current,...splitImages(op.data||{})}); }
+    for (const op of ops) { validateCollection(op.collection); validateId(op.id); const ref=db.collection(op.collection).doc(op.id); const current=await tx.get(ref); items.push({op,ref,current,...storedFields(op)}); }
     for (const item of items) {
       await authorizeWrite(db,item.op,isAdmin,item.current,memberSession);
       if (item.op.type === 'delete') tx.delete(item.ref);
@@ -764,6 +755,7 @@ export default async function handler(req,res) {
   try {
     const payload=jsonBody(req);
     action=String(payload.action||'');
+    if(action.startsWith('shop:'))return await storeAction(req,res,payload);
     if(action.startsWith('member:'))return await handleMemberAuthAction(req,res,payload);
     const isAdmin=!!readAdminSession(req);
     const mode=String(process.env.FIREBASE_BACKEND||'primary').trim().toLowerCase();
@@ -862,7 +854,7 @@ export default async function handler(req,res) {
       }
       return res.status(result.status).json(result.body);
     }
-    const memberSession=isAdmin?null:await getValidatedMemberSession(req);
+    const memberSession=isAdmin||isPublicCatalogRead(payload,isAdmin)?null:await getValidatedMemberSession(req);
     if(process.env.CATALOG_SOURCE==='neon'&&['products','collection_items'].includes(String(payload.collection||''))&&['getDoc','query'].includes(action))return res.status(200).json(await runNeonCatalogRead(payload,isAdmin));
     auto=mode==='auto';
     manual=mode==='manual';

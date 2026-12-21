@@ -19,6 +19,9 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Semua Produk — Muja Prime</title>
+<link rel="canonical" href="https://www.mujaprime.biz.id/semua-produk/">
+<meta name="description" content="Cari produk digital MUJA PRIME berdasarkan kategori dan ketersediaan stok, lalu urutkan sesuai harga.">
+<meta property="og:title" content="Semua Produk — Muja Prime"><meta property="og:description" content="Cari produk digital MUJA PRIME berdasarkan kategori dan ketersediaan stok, lalu urutkan sesuai harga."><meta property="og:image" content="https://www.mujaprime.biz.id/muja.png"><meta property="og:url" content="https://www.mujaprime.biz.id/semua-produk/">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
@@ -241,11 +244,12 @@
     <!-- MujaPrime install popup: tampil di browser, hilang di WebView/PWA -->
     <link rel="manifest" href="/manifest.json?v=20260604-install-akun-v1">
     <link rel="stylesheet" href="/install-popup.css?v=20260910-device-install-v3">
-    <script defer src="/install-popup.js?v=20260910-device-install-v3"></script>
+    
 
     <!-- MUJA PRIME Professional Responsive Upgrade -->
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
     <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
+<link rel="stylesheet" href="/toko.css?v=mp4">
 </head>
 <body>
 
@@ -306,12 +310,18 @@
     <div class="page-head">
         <div class="page-title-row">
             <div class="page-title-accent"></div>
-            <span class="page-title">Semua Produk</span>
+            <h1 class="page-title">Semua Produk</h1>
         </div>
         <span class="product-count" id="productCount">Memuat...</span>
     </div>
 
-    <div class="product-grid" id="productGrid">
+    <div id="mpFilters">
+<input type="search" id="mpQuery" placeholder="Cari produk" aria-label="Cari produk">
+<select id="mpCategory" aria-label="Kategori"><option value="">Semua kategori</option></select>
+<select id="mpSort" aria-label="Urutkan"><option value="">Rekomendasi</option><option value="asc">Harga terendah</option><option value="desc">Harga tertinggi</option></select>
+<label><input type="checkbox" id="mpAvailable"> Stok tersedia</label>
+<button type="button" id="mpReset">Atur ulang</button></div>
+<div class="product-grid" id="productGrid">
         <div class="grid-placeholder">
             <div class="spinner"></div>
             <p>Memuat produk...</p>
@@ -321,33 +331,12 @@
 
 <nav class="mobile-nav">
     <div class="mobile-nav-menu">
-        <a class="mobile-nav-item active" href="/">
-            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                <polyline points="9 22 9 12 15 12 15 22"/>
-            </svg>
-            <span>Beranda</span>
-        </a>
-        <a class="mobile-nav-item" href="/semua-produk/">
-            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
-                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
-            </svg>
-            <span>Produk</span>
-        </a>
-        <div class="mobile-nav-item" id="themeToggleMobile" onclick="window.toggleTheme()">
-            <span></span>
-            <span>Tema</span>
-        </div>
-        <a class="mobile-nav-item" href="/akun-saya/">
-            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                <circle cx="12" cy="7" r="4"/>
-            </svg>
-            <span>Akun</span>
-        </a>
-    </div>
-</nav>
+<a class="mobile-nav-item" href="/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3Z"/></svg><span>Beranda</span></a>
+<a class="mobile-nav-item active" aria-current="page" href="/semua-produk/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Produk</span></a>
+<button class="mobile-nav-item" type="button" onclick="toggleCart()"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M2 3h3l3 13h11l3-10H6M10 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0M20 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0"/></svg><span>Keranjang</span></button>
+<button class="mobile-nav-item" type="button" id="aiChatNavTrigger" aria-haspopup="dialog"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 12a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg><span>Bantuan</span></button>
+<a class="mobile-nav-item" href="/akun-saya/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span>Akun</span></a>
+</div></nav>
 
 <!-- TOAST -->
 <div class="toast" id="toast">
@@ -457,7 +446,7 @@ function getSunIconInner() {
 
         grid.innerHTML = products.map(function(p, i){
             var delay = Math.min(i * 0.04, 0.6).toFixed(2);
-            var pStr = JSON.stringify(p).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+            var pStr = JSON.stringify(p).replace(/&/g,"&amp;").replace(/"/g,'&quot;').replace(/'/g,'&#39;');
             var poin = p.poinReward || 0;
 
             var linkHref = (p.productType === 'collection2')
@@ -484,7 +473,7 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
     '<div class="product-meta">'+
     '<span class="meta-sold">Terjual '+fmtSold(p.sold)+'</span>'+
     '<span class="meta-sep"></span>'+
-    '<span class="meta-stock">Stok '+(p.stock||1)+'</span>'+
+    '<span class="meta-stock">Stok '+(p.stock??1)+'</span>'+
     '</div>'
                )+
                 '</div>'+
@@ -507,7 +496,20 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
             var prods=[];
             snap.forEach(function(doc){ prods.push({id:doc.id,...doc.data()}); });
             prods.sort(function(a,b){ return (a.order||0)-(b.order||0); });
-            renderProducts(prods);
+            const query=document.getElementById('mpQuery'),group=document.getElementById('mpCategory'),sort=document.getElementById('mpSort'),stock=document.getElementById('mpAvailable');
+            query.value=new URLSearchParams(location.search).get('q')||'';
+            for(const label of new Set(prods.map(p=>p.groupName||'Umum')))group.add(new Option(label,label));
+            function update(){
+              const term=query.value.trim().toLowerCase();
+              const result=prods.filter(p=>(!group.value||group.value===(p.groupName||'Umum'))&&
+                (!stock.checked||Number(p.stock??1)>0)&&[p.name,p.groupName].join(' ').toLowerCase().includes(term));
+              if(sort.value)result.sort((a,b)=>Number(!a.productType?.startsWith('collection'))===Number(!b.productType?.startsWith('collection'))?
+                (a.price-b.price)*(sort.value==='asc'?1:-1):(a.productType?.startsWith('collection')?1:-1));
+              renderProducts(result);
+            }
+            document.getElementById('mpFilters').oninput=update;
+            document.getElementById('mpReset').onclick=()=>{query.value=sort.value=group.value='';stock.checked=false;update()};
+            update();
         }catch(e){
             grid.innerHTML='<div class="grid-placeholder" style="color:#f87171;padding:28px 16px;">' +
                 '<strong>Produk belum dapat dimuat.</strong>' +
@@ -521,6 +523,6 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
 })();
 </script>
     <script src="/liquid-icons.js?v=20260603-theme-chat-global-v3" defer></script>
-<script src="/ai-chat-global.js?v=20261220-admin2-contact-v1"></script>
+<script src="/ai-chat-global.js?v=mp4"></script>
 </body>
 </html>

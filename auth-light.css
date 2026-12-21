@@ -38,7 +38,7 @@ body:not(.light-mode) .auth-avatar-placeholder svg {display:none}
 body:not(.light-mode) #loginFormState .registration-icon::before,
 body:not(.light-mode) .auth-avatar-placeholder::before {
   content:"";display:block;width:72px;height:72px;
-  background:url('/muja.svg?v=20261217-brand-theme-v2') center/contain no-repeat;
+  background:url('/muja-mark.webp') center/contain no-repeat;
   filter:drop-shadow(0 7px 10px rgba(249,103,0,.20));
 }
 body:not(.light-mode) #loginFormState h2,
@@ -136,7 +136,7 @@ body.light-mode .auth-avatar-placeholder svg {display:none}
 body.light-mode #loginFormState .registration-icon::before,
 body.light-mode .auth-avatar-placeholder::before {
   content:"";display:block;width:72px;height:72px;
-  background:url('/muja.svg?v=20261217-brand-theme-v2') center/contain no-repeat;
+  background:url('/muja-mark.webp') center/contain no-repeat;
   filter:drop-shadow(0 7px 8px rgba(249,103,0,.17));
 }
 body.light-mode #loginFormState h2,
@@ -304,7 +304,7 @@ body.light-mode .auth-theme-toggle {
 #notRegisteredState .auth-hero::after{content:"";position:absolute;top:-110px;right:-100px;z-index:-1;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(249,103,0,.25),rgba(254,191,24,.10) 45%,transparent 72%);filter:blur(9px);pointer-events:none}
 #notRegisteredState .auth-hero-top{position:relative;padding:36px 24px 27px;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.025));border-bottom:1px solid rgba(255,255,255,.16)}
 #notRegisteredState .auth-avatar-placeholder{width:86px;height:86px;margin:0 auto 18px;border-radius:24px;border:1px solid rgba(255,255,255,.34);background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.055));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 14px 32px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.42)}
-#notRegisteredState .auth-avatar-placeholder::before{width:60px;height:60px;background:url('/muja.svg?v=20261217-glass-card-v3') center/contain no-repeat;filter:drop-shadow(0 6px 12px rgba(249,103,0,.35))}
+#notRegisteredState .auth-avatar-placeholder::before{width:60px;height:60px;background:url('/muja-mark.webp') center/contain no-repeat;filter:drop-shadow(0 6px 12px rgba(249,103,0,.35))}
 #notRegisteredState .auth-title{font-family:'DM Sans',sans-serif!important;font-size:27px;font-weight:800;letter-spacing:-.7px;margin-bottom:7px}
 #notRegisteredState .auth-sub{max-width:310px;margin:0 auto;font-family:'DM Sans',sans-serif!important;font-size:13px;line-height:1.65;letter-spacing:1px}
 #notRegisteredState .auth-body{position:relative;padding:23px 22px 25px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}

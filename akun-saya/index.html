@@ -22,10 +22,11 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Akun Saya — Muja Prime</title>
+<meta name="robots" content="noindex,nofollow">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
-     <link rel="icon" type="image/png" href="/muja.png?v=20260603-theme-persist-v4">
-    <link rel="icon" type="image/svg+xml" href="/muja.svg?v=20260603-theme-persist-v4">
+     
+    <link rel="icon" type="image/webp" href="/muja-mark.webp">
     <link rel="apple-touch-icon" href="/muja.png?v=20260603-theme-persist-v4">
     <style>
         :root {
@@ -666,9 +667,10 @@
 
     <!-- MUJA PRIME Professional Responsive Upgrade -->
     <link rel="stylesheet" href="/professional.css?v=20261216-auth-contact-logo-v1">
-    <link rel="stylesheet" href="/auth-light.css?v=20261217-glass-card-v3">
+    <link rel="stylesheet" href="/auth-light.css?v=mp4">
     <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
 <link rel="stylesheet" href="/akun-saya/akses.css?v=1">
+<link rel="stylesheet" href="/toko.css?v=mp4">
 </head>
 <body>
 
@@ -716,7 +718,7 @@
                         <line x1="3" x2="18" y1="18" y2="18"/>
                     </svg>
                 </label>
-                <a class="site-logo" href="/"><img class="site-logo-mark" src="/muja.svg?v=20261216-logo-v1" alt="Logo MUJA PRIME" width="38" height="38"><span class="site-title">MUJA PRIME</span></a>
+                <a class="site-logo" href="/"><img class="site-logo-mark" src="/muja-mark.webp" alt="Logo MUJA PRIME" width="38" height="38"><span class="site-title">MUJA PRIME</span></a>
             </div>
 
             <!-- KANAN: Theme Toggle -->
@@ -900,7 +902,7 @@
                 <div class="pass-art" aria-hidden="true">
                     <div class="pass-shadow"></div>
                     <div class="prime-pass">
-                        <div class="pass-brand"><img src="/muja.svg?v=20261216-logo-v1" alt="">MUJA PRIME</div>
+                        <div class="pass-brand"><img src="/muja-mark.webp" alt="">MUJA PRIME</div>
                         <div class="pass-detail"><span>MEMBER</span><span class="pass-code"></span></div>
                     </div>
                     <span class="pass-star">✦</span>
@@ -968,33 +970,12 @@
 
 <nav class="mobile-nav">
     <div class="mobile-nav-menu">
-        <a class="mobile-nav-item active" href="/">
-            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                <polyline points="9 22 9 12 15 12 15 22"/>
-            </svg>
-            <span>Beranda</span>
-        </a>
-        <a class="mobile-nav-item" href="/semua-produk/">
-            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
-                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
-            </svg>
-            <span>Produk</span>
-        </a>
-        <div class="mobile-nav-item" id="themeToggleMobile" onclick="window.toggleTheme()">
-            <span></span>
-            <span>Tema</span>
-        </div>
-        <a class="mobile-nav-item" href="/akun-saya/">
-            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                <circle cx="12" cy="7" r="4"/>
-            </svg>
-            <span>Akun</span>
-        </a>
-    </div>
-</nav>
+<a class="mobile-nav-item" href="/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3Z"/></svg><span>Beranda</span></a>
+<a class="mobile-nav-item" href="/semua-produk/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Produk</span></a>
+<button class="mobile-nav-item" type="button" onclick="toggleCart()"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M2 3h3l3 13h11l3-10H6M10 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0M20 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0"/></svg><span>Keranjang</span></button>
+<button class="mobile-nav-item" type="button" id="aiChatNavTrigger" aria-haspopup="dialog"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 12a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg><span>Bantuan</span></button>
+<a class="mobile-nav-item active" aria-current="page" href="/akun-saya/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span>Akun</span></a>
+</div></nav>
 
 <!-- MODAL EDIT -->
 <div class="modal-backdrop" id="editModal">
@@ -1170,7 +1151,9 @@
     function renderOrderHistory(items, targetId){
         var el=qs(targetId); if(!el) return;
         if(!items.length){ el.innerHTML='<div class="empty-state-mini">Belum ada riwayat pesanan.</div>'; return; }
-        el.innerHTML=items.slice(0,12).map(function(o){ return '<div class="history-item"><div class="history-main"><div class="history-title">'+escapeLocal(o.productName||o.product||'Produk')+'</div><div class="history-meta">'+tsToDate(o.createdAt||o.updatedAt)+' • '+escapeLocal(o.paymentMethod||o.method||'-')+'</div></div><div class="history-side"><div class="history-value">'+formatRp(o.price||o.total||0)+'</div><span class="history-status '+statusClass(o.status)+'">'+escapeLocal(o.status||'success')+'</span></div></div>'; }).join('');
+        el.innerHTML=items.slice(0,12).map(function(o){ return '<div class="history-item"><div class="history-main"><div class="history-title">'+escapeLocal(o.productName||o.product||'Produk')+'</div><div class="history-meta">'+tsToDate(o.createdAt||o.updatedAt)+' • '+escapeLocal(o.paymentMethod||o.method||'-')+
+        (o.invoice?'<br>'+escapeLocal(o.invoice)+' · '+(o.verification==='confirmed'?'Dana dikonfirmasi':'Bukti diterima'):'')+
+        (o.productId?'<br><a href="/detail-produk.html?id='+encodeURIComponent(o.productId)+'">Beli lagi</a>':'')+'</div></div><div class="history-side"><div class="history-value">'+formatRp(o.price||o.total||0)+'</div><span class="history-status '+statusClass(o.status)+'">'+escapeLocal(o.status||'success')+'</span></div></div>'; }).join('');
     }
     function renderRedeemHistory(items, targetId){
         var el=qs(targetId); if(!el) return;
@@ -1495,6 +1478,8 @@ async function loadPage(){
             lss('muja_user_registered','true');lss('muja_user_name',user.name||'');lss('muja_user_email',user.email||'');lss('muja_user_whatsapp',user.whatsapp||'');lss('muja_user_poin',String(user.poin||0));
             if(user.photo)lss('muja_user_photo',user.photo);else lsr('muja_user_photo');
             if(user.registeredAt)lss('muja_user_registered_date',new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}));
+            const itemToBuy=new URLSearchParams(location.search).get('produk');
+            if(itemToBuy&&/^[a-zA-Z0-9_-]{1,160}$/.test(itemToBuy)){location.replace('/detail-produk.html?id='+encodeURIComponent(itemToBuy));return;}
             qs('registeredState').style.display='block';setText('userPoin',Number(user.poin||0).toLocaleString('id-ID'));setAvatar(user.photo||null,user.name||'');
             setText('profileName',user.name||'Pengguna');
             setText('memberSinceText',user.registeredAt?'Sejak '+new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'Member aktif');
@@ -1528,6 +1513,6 @@ async function loadPage(){
 })();
     </script>
     <script src="/liquid-icons.js?v=20260603-theme-persist-v4" defer></script>
-<script src="/ai-chat-global.js?v=20261220-admin2-contact-v1"></script>
+<script src="/ai-chat-global.js?v=mp4"></script>
 </body>
 </html>

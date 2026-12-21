@@ -17,6 +17,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>MUJAPRIME | Admin Console</title>
+<meta name="robots" content="noindex,nofollow">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     
     <link rel="icon" type="image/png" href="/muja.png?v=20260603-theme-chat-global-v3">
@@ -1203,10 +1204,25 @@ body { background-attachment: fixed !important; }
                     <button class="btn btn-secondary" id="firestoreAuditButton" onclick="runFirestoreAudit()">🔎 Audit Firestore (Read-only)</button>
                 </div>
             </div>
+            <section style="padding:16px;border:1px solid #8491a544;border-radius:16px;margin:16px 0">
+                <h3>Pesanan &amp; notifikasi</h3>
+                <p id="shopHealth" style="margin:10px 0;font-size:13px"></p>
+                <div class="quick-actions">
+                  <button class="btn btn-primary" id="enablePush">Aktifkan notifikasi HP</button>
+                  <button class="btn btn-secondary" id="testBell">Tes nada</button>
+                  <button class="btn btn-secondary" id="disablePush">Nonaktifkan</button>
+                </div>
+                <p id="pushStatus" role="status" style="font-size:13px;margin-top:10px">Pembayaran otomatis. Ketuk notifikasi untuk melihat bukti setelah login admin.</p>
+                <details style="margin-top:12px"><summary style="cursor:pointer">Nilai pesanan 7 hari · WIB</summary>
+                  <div id="weeklySales"></div><p id="monthSales"></p>
+                  <small>Berdasarkan pesanan sukses yang dimuat. Nilai otomatis belum tentu sama dengan dana masuk.</small>
+                </details>
+            </section>
+            <style>#reviewPayment[hidden],#stopBell[hidden],#newOrder[hidden]{display:none!important}#weeklySales>div{display:grid;grid-template-columns:50px 1fr auto;gap:10px;align-items:center;font-size:13px;margin:8px 0}#weeklySales meter{width:100%}#mainPanel [hidden]{display:none!important}#previewBuktiModal .modal-content{max-height:90svh;overflow:auto}</style>
             <div class="stats-grid">
                 <div class="stat-card"><h3>Total Produk</h3><div class="value" id="dashProducts">0</div></div>
                 <div class="stat-card"><h3>Pesanan</h3><div class="value" id="dashOrders">0</div></div>
-                <div class="stat-card"><h3>Pendapatan</h3><div class="value" id="dashRevenue">Rp0</div></div>
+                <div class="stat-card"><h3>Nilai pesanan</h3><div class="value" id="dashRevenue">Rp0</div></div>
                 <div class="stat-card"><h3>User Terdaftar</h3><div class="value" id="dashUsers">0</div></div>
             </div>
             <div class="stats-grid">
@@ -1928,7 +1944,8 @@ body { background-attachment: fixed !important; }
         <div class="modal-content" style="max-width:500px;">
             <div class="modal-header"><h2>📸 Bukti Pembayaran</h2><button class="close-btn" onclick="closePreviewBukti()">✕</button></div>
             <div style="text-align:center;padding:20px;">
-                <img id="previewBuktiImg" style="max-width:100%;max-height:70vh;border-radius:var(--radius-sm);">
+                <p id="receiptInfo"></p><button type="button" id="reviewPayment" class="btn btn-primary" hidden>Konfirmasi dana masuk</button>
+                <img id="previewBuktiImg" style="max-width:100%;max-height:48vh;border-radius:var(--radius-sm);">
                 <div style="margin-top:12px;"><a id="downloadBuktiLink" href="#" download="bukti-pembayaran.jpg" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;">📥 Download</a></div>
             </div>
         </div>
@@ -1939,13 +1956,15 @@ body { background-attachment: fixed !important; }
     <div class="modal" id="aiChatDetailModal">
         <div class="modal-content" style="max-width:820px;">
             <div class="modal-header"><h2>💬 Detail Percakapan AI</h2><button class="close-btn" onclick="closeAiChatDetail()">✕</button></div>
-            <div id="aiChatDetailBody" style="max-height:70vh;overflow-y:auto;padding-right:6px;"></div>
+            <div id="aiChatDetailBody" style="max-height:48vh;overflow-y:auto;padding-right:6px;"></div>
         </div>
     </div>
     
     <div class="toast" id="toast"></div>
 
-    <script>
+    <div style="position:fixed;bottom:16px;right:16px;z-index:999999"><button id="newOrder" hidden>Periksa pesanan baru</button><button id="stopBell" hidden>Matikan nada</button></div>
+<script src="/admin-pesanan.js?v=mp3"></script>
+<script>
     // ============================================================
     // ADMIN PANEL - MUJA PRIME
     // ============================================================
@@ -2643,6 +2662,7 @@ let currentCollectionImageMethod = 'url';
     window.changeFirebaseBackend=changeFirebaseBackend;
 
     async function loadDashboard() {
+        window.mpOpenReceipt?.();
         loadFirebaseFailoverStatus();
         const health = [];
         try {
@@ -2665,6 +2685,7 @@ let currentCollectionImageMethod = 'url';
             const products = docsAt(0);
             const regs = docsAt(1);
             const orders = docsAt(2);
+            window.mpOrders?.(orders);
             const logs = docsAt(3);
             const tokens = docsAt(4);
             const redeems = docsAt(5);
@@ -3180,7 +3201,7 @@ function dragEnd(e) {
         document.getElementById('productPrice').value=currentProduct.price||'';document.getElementById('productOldPrice').value=currentProduct.oldPrice||'';
         document.getElementById('productDiscount').value=currentProduct.discount||'';document.getElementById('productRating').value=currentProduct.rating||4.9;
         document.getElementById('productCategory').value=currentProduct.category||'Produk';document.getElementById('productGroup').value=currentProduct.groupName||'';
-        document.getElementById('productStock').value=currentProduct.stock||1;document.getElementById('productStatus').value=currentProduct.status||'active';document.getElementById('productRedirectPage').value = currentProduct.redirectPage || 'status-aktif';
+        document.getElementById('productStock').value=currentProduct.stock??1;document.getElementById('productStatus').value=currentProduct.status||'active';document.getElementById('productRedirectPage').value = currentProduct.redirectPage || 'status-aktif';
         document.getElementById('productPoin').value=currentProduct.poinReward||0;document.getElementById('productType').value=currentProduct.productType||'direct';if(document.getElementById('productGuideUrl')) document.getElementById('productGuideUrl').value=currentProduct.guideUrl||currentProduct.panduanUrl||'';document.getElementById('productDescription').value=currentProduct.description||'';
         if(currentProduct.imageUrl&&currentProduct.imageUrl.startsWith('data:image')){uploadedImageBase64=currentProduct.imageUrl;toggleImageMethod('upload');document.getElementById('imagePreview').src=uploadedImageBase64;document.getElementById('imagePreviewContainer').style.display='block';}
         else{toggleImageMethod('url');document.getElementById('productImageUrl').value=currentProduct.imageUrl||'';uploadedImageBase64=null;}
@@ -3195,7 +3216,7 @@ function dragEnd(e) {
         const data={name:document.getElementById('productName').value.trim(),productType:document.getElementById('productType').value,price:parseInt(document.getElementById('productPrice').value)||0,
         oldPrice:parseInt(document.getElementById('productOldPrice').value)||null,discount:parseInt(document.getElementById('productDiscount').value)||0,
         rating:parseFloat(document.getElementById('productRating').value)||4.9,category:document.getElementById('productCategory').value.trim()||'Produk',
-        stock:parseInt(document.getElementById('productStock').value)||1,status:document.getElementById('productStatus').value,imageUrl,redirectPage: document.getElementById('productRedirectPage').value || 'status-aktif',
+        stock:Math.max(0,parseInt(document.getElementById('productStock').value||'1')),status:document.getElementById('productStatus').value,imageUrl,redirectPage: document.getElementById('productRedirectPage').value || 'status-aktif',
         description:document.getElementById('productDescription').value.trim(),poinReward:parseInt(document.getElementById('productPoin').value)||0,
         updatedAt:firebase.firestore.FieldValue.serverTimestamp(),order:currentProduct?currentProduct.order:Date.now(),
         groupName:document.getElementById('productGroup').value.trim()||'Umum',
@@ -3421,7 +3442,7 @@ function dragEnd(e) {
             <td>${escapeHtml(o.productName||'-')}</td>
             <td><strong style="color:var(--ember-400);">${formatRupiah(o.price)}</strong></td>
             <td><span style="background:var(--surface-2);padding:3px 8px;border-radius:4px;font-size:11px;">${(o.paymentMethod||'-').toUpperCase()}</span></td>
-            <td><button class="action-btn edit-btn" onclick="previewBukti('${o.id}')">📸 Lihat</button></td>
+            <td><button class="action-btn edit-btn" onclick="previewBukti('${o.id}')">${o.verification==='confirmed'?'✓ Dikonfirmasi':'Lihat bukti'}</button></td>
             <td>
                 <button class="action-btn delete-btn" data-order-id="${o.id}" data-order-name="${safeName}">🗑️</button>
             </td>
@@ -3446,8 +3467,11 @@ function dragEnd(e) {
         if(link) link.style.display='none';
         try {
             // Bukti pembayaran base64 cukup besar. Ambil hanya saat admin benar-benar menekan Lihat.
-            const snap=await db.collection('orders').doc(orderId).get();
-            const order=snap.exists?snap.data():null;
+            let order=await window.mpReceipt(orderId);
+            if(!order){
+                const snap=await db.collection('orders').doc(orderId).get();
+                order=snap.exists?snap.data():null;
+            }
             if(!order||!order.paymentProof) throw new Error('Bukti pembayaran tidak ditemukan.');
             if(img){ img.src=order.paymentProof; img.alt='Bukti pembayaran'; }
             if(link){ link.href=order.paymentProof; link.style.display='inline-flex'; }
@@ -4231,6 +4255,7 @@ function toggleAdminSidebar() {
     });
 })();
 </script>
+
 
 
 </body>

@@ -26,8 +26,9 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Pembayaran - Muja Prime</title>
+<meta name="robots" content="noindex,nofollow">
     
-    <link rel="icon" type="image/png" href="/muja.png?v=20260603-theme-chat-global-v3">
+    
     <link rel="apple-touch-icon" href="/muja.png?v=20260603-theme-chat-global-v3">
 <meta name="theme-color" content="#0a0a0f">
    
@@ -242,11 +243,12 @@
     <!-- MujaPrime install popup: tampil di browser, hilang di WebView/PWA -->
     <link rel="manifest" href="/manifest.json?v=20260604-install-akun-v1">
     <link rel="stylesheet" href="/install-popup.css?v=20260910-device-install-v3">
-    <script defer src="/install-popup.js?v=20260910-device-install-v3"></script>
+    
 
     <!-- MUJA PRIME Professional Responsive Upgrade -->
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
     <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
+<style>html body #paymentContainer .payment-card,html body #verifyBtn,html body #verifyBtn:not(:disabled){animation:none!important;transform:none!important;transition:none!important}</style>
 </head>
 <body>
    
@@ -325,17 +327,18 @@
                 </div>
             </div>
             
-            <button class="btn-verify" id="verifyBtn" disabled onclick="verifyPayment()">
-                🔒 Verifikasi Pembayaran
+            <button class="btn-verify" id="verifyBtn" disabled >
+                Kirim bukti pembayaran
             </button>
             <p class="warning-text" id="warningText"></p>
         </div>
     </main>
     <script src="/firebase-config.js?v=20261215-network-recovery-v1"></script>
     <script src="qris-matrix.js?v=20261217-qris-new-v1"></script>
-    <script src="payment-config.js?v=20261217-qris-new-v1"></script>
+    <script src="payment-config.js?v=mp3"></script>
+    <script src="/payment/checkout.js?v=mp4"></script>
     <script src="/theme.js?v=20260603-theme-chat-global-v3"></script>
     <script src="/liquid-icons.js?v=20260603-theme-chat-global-v3" defer></script>
-<script src="/ai-chat-global.js?v=20261220-admin2-contact-v1"></script>
+<script src="/ai-chat-global.js?v=mp4"></script>
 </body>
 </html>

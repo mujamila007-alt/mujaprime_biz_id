@@ -1,6 +1,6 @@
 // MujaPrime service worker - performance safe mode
-// Build: 20260916-firestore-token-fix-v2
-const MUJA_BUILD_VERSION = '20260916-firestore-token-fix-v2';
+// Build: 20261221-mp3
+const MUJA_BUILD_VERSION = '20261221-mp3';
 const STATIC_CACHE = 'muja-static-' + MUJA_BUILD_VERSION;
 const PAGE_CACHE = 'muja-pages-' + MUJA_BUILD_VERSION;
 const CACHE_PREFIX = 'muja-';
@@ -68,6 +68,7 @@ self.addEventListener('fetch', event => {
   }
 
   if (request.mode === 'navigate') {
+    if (/^\/(admin|status-|payment|akun-saya)/.test(url.pathname)||url.searchParams.has('token'))return;
     event.respondWith(networkFirstPage(request));
     return;
   }
@@ -75,4 +76,25 @@ self.addEventListener('fetch', event => {
   if (isStaticAsset(request, url)) {
     event.respondWith(staleWhileRevalidate(request));
   }
+});
+
+// Never place payment images, names or amounts on the lock screen.
+self.addEventListener('push',event=>{
+  const {orderId}=event.data?.json()||{};
+  if(!/^[a-f0-9]{64}$/.test(orderId))return;
+  event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const active=windows.find(w=>w.focused&&new URL(w.url).pathname.startsWith('/admin'));
+    if(active)active.postMessage({type:'mp-order',orderId});
+    await self.registration.showNotification('MUJA PRIME · Pesanan baru',{
+      body:'Bukti pembayaran diterima. Ketuk untuk memeriksa di dashboard.',
+      tag:'mp-'+orderId,requireInteraction:true,vibrate:[450,160,450,300,450],data:{orderId}
+    });
+  })());
+});
+self.addEventListener('notificationclick',event=>{
+  const id=event.notification.data?.orderId;
+  if(!/^[a-f0-9]{64}$/.test(id))return;
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow('/admin.html#bukti='+id));
 });

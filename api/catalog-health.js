@@ -1,3 +1,4 @@
+import {getMemberFirestore} from './_member-auth.js';
 import { Pool } from '@neondatabase/serverless';
 import dbHandler from './db.js';
 
@@ -37,6 +38,19 @@ function hasImage(data) {
 // Read-only diagnostic for the catalog source. No member, order, or account data is returned.
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+  res.setHeader('Cache-Control','no-store');
+  if(process.env.CATALOG_SOURCE!=='neon'&&req.query?.source!=='neon'){
+    try{
+      const db=await getMemberFirestore();
+      const [products,items]=await Promise.all([
+        db.collection('products').where('status','==','active').count().get(),
+        db.collection('collection_items').count().get()
+      ]);
+      const activeProducts=products.data().count;
+      return res.status(activeProducts?200:503).json({ok:activeProducts>0,source:'firestore',activeProducts,collectionItems:items.data().count});
+    }catch{return res.status(503).json({ok:false,source:'firestore',error:'Katalog utama tidak dapat dibaca.'});}
+  }
+
 
   const { pool: db, connectionSource } = getPool();
   if (!db) return res.status(503).json({ ok: false, error: 'Neon connection is not configured.' });

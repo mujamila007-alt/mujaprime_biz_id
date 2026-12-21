@@ -35,19 +35,30 @@
     if(menu){
       for(var i=0;i<floatingWidgets.length;i++) floatingWidgets[i].remove();
 
-      if(!$('aiChatNavTrigger')){
-        var trigger=document.createElement('button');
-        trigger.type='button';
-        trigger.id='aiChatNavTrigger';
-        trigger.className='mobile-nav-item ai-chat-nav-item';
-        trigger.title='Chat AI Muja Prime';
-        trigger.setAttribute('aria-label','Buka Chat AI Muja Prime');
-        trigger.setAttribute('aria-expanded','false');
-        trigger.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.6 8.6 0 0 1-4-.98L3 21l1.98-5.5A8.6 8.6 0 0 1 4 11.5 8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8.5Z"/></svg><span>AI</span>';
-        trigger.addEventListener('click',function(){window.toggleChat();});
-        var accountItem=menu.querySelector('a[href*="akun-saya"]');
-        if(accountItem) menu.insertBefore(trigger,accountItem); else menu.appendChild(trigger);
+      if(!$('aiChatNavTrigger')&&$('themeToggleMobile')){
+        const button=document.createElement('button');
+        button.type='button';button.className='mobile-nav-item';button.id='aiChatNavTrigger';
+        button.textContent='Bantuan';$('themeToggleMobile').replaceWith(button);
       }
+      const help=document.createElement('dialog');
+      help.id='mpHelp';
+      help.setAttribute('aria-labelledby','mpHelpHeading');
+      help.innerHTML='<form method="dialog"><button aria-label="Tutup">×</button></form><h2 id="mpHelpHeading">Bantuan</h2><button id="mpTalk">Chat AI</button><a href="https://wa.me/6285380176170">WhatsApp Admin 1</a><a href="https://wa.me/6285148247382">WhatsApp Admin 2</a><a href="/kontak/">Kontak lainnya</a>';
+      document.body.append(help);
+      if(!document.querySelector('[data-help]')){
+        const header=document.querySelector('.header-wrapper');
+        if(header)header.insertAdjacentHTML('beforeend','<a href="/kontak/" data-help class="mp-desktop">Bantuan</a>');
+      }
+      for(const btn of document.querySelectorAll('[data-help],#aiChatNavTrigger')){
+        btn.onclick=e=>{
+          e.preventDefault();
+          if($('sidebar-toggle'))$('sidebar-toggle').checked=false;
+          if(chatOpen)window.toggleChat();
+          help.showModal();
+        };
+      }
+      $('mpTalk').onclick=()=>{help.close();window.toggleChat()};
+      help.onclick=e=>{if(e.target===help)help.close()};
     }else{
       var fallbackWidget=document.querySelector('.ai-chat-widget');
       if(!fallbackWidget){
@@ -108,92 +119,6 @@
 
 
   // ========== SIMPAN RIWAYAT CHAT AI KE FIRESTORE ==========
-  // Collection yang dibaca admin.html: ai_chat_logs
-  function aiSafeGet(key){try{return localStorage.getItem(key)||'';}catch(e){return '';}}
-  function aiSafeSet(key,val){try{localStorage.setItem(key,val);}catch(e){}}
-  function getAiVisitorId(){
-    var key='muja_ai_chat_visitor_id';
-    var id=aiSafeGet(key);
-    if(!id){
-      id='visitor_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);
-      aiSafeSet(key,id);
-    }
-    return id;
-  }
-  function getAiSessionCreatedAt(){
-    var key='muja_ai_chat_session_created_at';
-    var v=aiSafeGet(key);
-    if(!v){v=new Date().toISOString(); aiSafeSet(key,v);}
-    return v;
-  }
-  function getAiProfile(){
-    return {
-      name: aiSafeGet('muja_user_name') || 'Pengunjung',
-      email: (aiSafeGet('muja_user_email') || '').trim().toLowerCase(),
-      whatsapp: aiSafeGet('muja_user_whatsapp') || aiSafeGet('muja_user_wa') || '',
-      registered: aiSafeGet('muja_user_registered') === 'true'
-    };
-  }
-  function getAiDb(){
-    try{
-      if(window.db) return window.db;
-      if(window.initMujaFirebase){
-        var d=window.initMujaFirebase();
-        if(d) return d;
-      }
-      if(window.firebase && firebase.firestore){
-        if(!firebase.apps.length && window.firebaseConfig) firebase.initializeApp(window.firebaseConfig);
-        window.db=firebase.firestore();
-        return window.db;
-      }
-    }catch(e){}
-    return null;
-  }
-  async function saveAiChatLog(role, content){
-    content=String(content||'').trim();
-    if(!content) return;
-    var db=getAiDb();
-    if(!db){console.warn('[Muja AI] Firestore belum siap, log chat tidak tersimpan.');return;}
-    var visitorId=getAiVisitorId();
-    var profile=getAiProfile();
-    var nowIso=new Date().toISOString();
-    var message={role:role,content:content,at:nowIso,pageUrl:location.href};
-    var data={
-      sessionId: visitorId,
-      visitorId: visitorId,
-      userName: profile.name || 'Pengunjung',
-      name: profile.name || 'Pengunjung',
-      email: profile.email || '',
-      whatsapp: profile.whatsapp || '',
-      isRegistered: !!profile.registered,
-      pageUrl: location.href,
-      path: location.pathname,
-      pageTitle: document.title || '',
-      referrer: document.referrer || '',
-      userAgent: navigator.userAgent || '',
-      language: navigator.language || '',
-      createdAt: getAiSessionCreatedAt(),
-      updatedAt: nowIso,
-      lastMessageAt: nowIso
-    };
-    if(role==='user') data.userMessage=content;
-    if(role==='assistant'||role==='bot') data.aiReply=content;
-    try{
-      var FV=(window.firebase && firebase.firestore && firebase.firestore.FieldValue) ? firebase.firestore.FieldValue : null;
-      if(FV && FV.arrayUnion){
-        data.messages=FV.arrayUnion(message);
-        await db.collection('ai_chat_logs').doc(visitorId).set(data,{merge:true});
-      }else{
-        var ref=db.collection('ai_chat_logs').doc(visitorId);
-        var snap=await ref.get();
-        var old=(snap.exists && Array.isArray((snap.data()||{}).messages)) ? (snap.data()||{}).messages : [];
-        data.messages=old.concat([message]);
-        await ref.set(data,{merge:true});
-      }
-    }catch(e){
-      console.warn('[Muja AI] Gagal menyimpan log chat. Cek Firestore rules collection ai_chat_logs.', e);
-    }
-  }
   window.toggleChat=function(){
     chatOpen=!chatOpen;
     var p=$('aiPopup'), trigger=$('aiChatNavTrigger');
@@ -219,7 +144,7 @@
     input.disabled=true;
 
     addMsg(msg,'user');
-    saveAiChatLog('user',msg);
+
     input.value='';
     chatHistory.push({role:'user',content:msg});
     if(chatHistory.length>10) chatHistory=chatHistory.slice(-10);
@@ -250,7 +175,7 @@
 
       var reply=data.reply||'Maaf kak, saya belum bisa menjawab pertanyaan itu.';
       addMsg(reply,'bot');
-      saveAiChatLog('assistant',reply);
+
       chatHistory.push({role:'assistant',content:reply});
       if(chatHistory.length>10) chatHistory=chatHistory.slice(-10);
 
@@ -272,7 +197,7 @@
         fallback='AI sedang mengalami gangguan koneksi. Silakan coba lagi beberapa saat.';
       }
       addMsg(fallback,'bot');
-      saveAiChatLog('assistant',fallback);
+
       if(keywords.youtube||keywords.admin) addButtons(keywords);
     }finally{
       if(typing) typing.classList.remove('show');
