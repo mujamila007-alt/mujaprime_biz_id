@@ -49,3 +49,6 @@ No | Status | Lingkup
 35 | BELUM DIUJI | Baseline produksi. Uji mock 50 panggilan paralel menghasilkan 1 request Turso dan 0 Firestore.
 
 10 Preview awal bedaa33 ERROR Resource provisioning failed. Domain, DNS, OAuth, database produksi dan billing tidak diubah. Jangan promosikan branch ini. Periksa deployment terbaru berdasarkan SHA di Vercel. Tahap berikutnya memerlukan Turso uji read-only, auth sandbox, R2 privat dan publik terpisah serta sandbox pembayaran.
+
+## Pembaruan Turso staging
+Database mujaprime-staging sudah berisi 8 tabel dan 2 indeks sesuai lab/schema.sql. SELECT katalog di konsol Turso menghasilkan test-mp-001 (simulasi, Rp10.000, stok 1). MP_TEST_TURSO_URL dan MP_TEST_TURSO_TOKEN terverifikasi hanya pada Preview branch staging/turso-resilience-20261221. Token read-only 30 hari tersimpan sebagai Secret. Rotasi sebelum kedaluwarsa. Periksa build baru dan GET /api/mp-catalog. Hasil yang diharapkan mode database atau cache, id test-mp-001, checkout false. Mode snapshot belum membuktikan koneksi. Jangan promosikan konfigurasi demo ke produksi.
