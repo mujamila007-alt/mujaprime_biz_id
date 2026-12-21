@@ -24,7 +24,7 @@ $('search').oninput=render
 render()
 async function start(){
  try{
- const r=await fetch('/api/mp-catalog',{signal:AbortSignal.timeout(3200),credentials:'omit'})
+ const r=await fetch('/api/mp-catalog',{signal:AbortSignal.timeout(3200),credentials:'same-origin',redirect:'error'})
  if(!r.ok)throw Error()
  const data=await r.json()
  if(!data.items.length)throw Error()
