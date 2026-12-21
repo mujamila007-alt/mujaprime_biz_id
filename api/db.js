@@ -1,3 +1,4 @@
+import { googleIdentity, googleBinding, googleClientId } from './_google-member.js';
 import admin from 'firebase-admin';
 import { useR2Images, readR2Images, writeR2Images, deleteR2Images } from './_r2-images.js';
 import crypto from 'node:crypto';
@@ -173,26 +174,43 @@ async function handleMemberAuthAction(req,res,payload) {
     }
   }
 
-  if(action==='login') {
+  if(action==='google-config')return res.status(200).json({clientId:googleClientId()});
+
+  if(action==='login'||action==='google-login') {
     try {
-      const email=normalizeMemberEmail(b.email),password=String(b.password||'');
+      const google=action==='google-login';
+      const identity=google ? await googleIdentity(req,b.credential).catch(()=>null) : null;
+      if(google&&!identity)return res.status(401).json({error:'Login Google tidak valid. Pilih kembali akun Google Anda.'});
+      const email=normalizeMemberEmail(google?identity.email:b.email),password=String(b.password||'');
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Masukkan email yang valid.'});
       const {row}=await memberAuthRequest({action:'get',email});
+      if(google&&(!row?.password_hash||row.status!=='active'))return res.status(403).json({error:'Gunakan email anggota aktif. Jika belum punya akun, daftar terlebih dahulu.'});
       if(!row||!row.password_hash) {
         const db=await getMemberFirestore(),legacy=await db.collection('registrations').where('email','==',email).limit(1).get();
         if(!legacy.empty)return res.status(403).json({error:'Password akun lama belum tersedia di sistem login baru. Hubungi admin untuk mengatur ulang password. Setelah itu Anda dapat login dan mengganti password sendiri.',code:'LEGACY_PASSWORD_NOT_SET'});
         return res.status(401).json({error:'Email atau password salah.'});
       }
-      if(!password||password.length>128)return res.status(400).json({error:'Password tidak valid.'});
+      if((!google&&!password)||password.length>128)return res.status(400).json({error:'Password tidak valid.'});
       if(row.locked_until&&new Date(row.locked_until).getTime()>Date.now())return res.status(429).json({error:'Terlalu banyak percobaan login. Coba lagi setelah 15 menit.',code:'LOGIN_TEMPORARILY_LOCKED'});
-      if(!await verifyMemberPassword(password,row.password_hash)) {
+      if(!google&&!await verifyMemberPassword(password,row.password_hash)) {
         await memberAuthRequest({action:'fail',email,id:row.registration_id,ver:row.session_version});
         return res.status(401).json({error:'Email atau password salah.'});
       }
       const db=await getMemberFirestore(),snap=await db.collection('registrations').doc(row.registration_id).get();
       if(!snap.exists||normalizeMemberEmail(snap.data()?.email)!==email)return res.status(401).json({error:'Data akun tidak ditemukan. Hubungi admin.'});
+      let binding;
+      if(google) {
+        binding=googleBinding(row,identity.sub);
+        if(snap.data().googleBinding===binding)binding=null;
+        else if(!password)return res.status(409).json({code:'LINK_REQUIRED',email});
+        else if(!await verifyMemberPassword(password,row.password_hash)){
+          await memberAuthRequest({action:'fail',email,id:row.registration_id,ver:row.session_version});
+          return res.status(401).json({error:'Password MUJA PRIME salah.'});
+        }
+      }
       const accepted=await memberAuthRequest({action:'success',email,id:row.registration_id,ver:row.session_version});
       if(!accepted.row)return res.status(409).json({error:'Status akun berubah. Silakan login kembali.'});
+      if(binding)await writeMemberRegistration(row.registration_id,{googleBinding:binding},true);
       const profile=publicMemberProfile(snap.data(),row.registration_id);profile.photo=await getMemberPhoto(row.registration_id);
       res.setHeader('Set-Cookie',memberSessionCookie(createMemberSession(email,row.registration_id,accepted.row.session_version)));
       return res.status(200).json({ok:true,user:profile});
