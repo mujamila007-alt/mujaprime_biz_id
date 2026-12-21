@@ -59,3 +59,23 @@ test('Receipt, signed confirmation, replay, rollback and accounting',t=>{
   assert.equal(db.prepare("SELECT points FROM users WHERE id='u'").get().points,44)
   assert.equal(history(db,'u').find(o=>o.id===id).state,'paid')
 })
+
+test('Reject ambiguous imports before committing the first 100 rows',t=>{
+  const db=open()
+  t.after(()=>db.close())
+  const registrations=Array.from({length:101},(_,i)=>({...sample.registrations[0],id:'u'+i}))
+  registrations.push(...sample.registrations)
+  const input={...sample,registrations}
+  for (const patch of [
+    {orders:[{...sample.orders[0],state:'automatic'}]},
+    {orders:[{...sample.orders[0],memberId:'unknown'}]},
+    {products:[{...sample.products[0],price:Number.MAX_SAFE_INTEGER+1}]},
+    {collection_items:[{...sample.products[0],groupId:'p'}]},
+    {collection_items:[{...sample.products[0],id:'child',groupId:'missing'}]}
+  ]) {
+    assert.throws(()=>migrate(db,{...input,...patch}))
+    for (const table of ['users','checkpoints'])
+      assert.equal(db.prepare('SELECT count(*) n FROM '+table).get().n,0)
+  }
+  assert.equal(migrate(db,input).users.n,103)
+})
