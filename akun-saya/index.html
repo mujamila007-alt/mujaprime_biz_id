@@ -1137,12 +1137,16 @@
     }
     window.selectLanguage = function(lang){ lss('muja_lang', lang); applyLanguage(lang); };
     function initAccountPrefs(){ applyAccountColor(ls('muja_account_color_theme', ls('muja_accent_color','orange'))); applyLanguage(ls('muja_lang','id')); }
-    window.openSettingsModal = function(){ initAccountPrefs(); var m=qs('settingsModal'); if(m) m.classList.add('open'); loadAccountHistories(ls('muja_user_email',''), ls('muja_user_whatsapp','')); };
+    window.openSettingsModal = function(){ initAccountPrefs(); var m=qs('settingsModal'); if(m) m.classList.add('open'); };
     window.closeSettingsModal = function(){ var m=qs('settingsModal'); if(m) m.classList.remove('open'); };
     window.switchSettingsTab = function(tab){
         document.querySelectorAll('.settings-tab').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-settings-tab')===tab); });
         document.querySelectorAll('.settings-panel').forEach(function(p){ p.classList.remove('active'); });
         var panel=qs('settingsPanel'+tab.charAt(0).toUpperCase()+tab.slice(1)); if(panel) panel.classList.add('active');
+        if (tab === 'orders' || tab === 'redeems') {
+            renderHistoryTab();
+            loadAccountHistories();
+        }
     };
     function tsToDate(v){
         try{ if(!v) return '-'; if(v.toDate) return v.toDate().toLocaleString('id-ID'); if(v.seconds) return new Date(v.seconds*1000).toLocaleString('id-ID'); return new Date(v).toLocaleString('id-ID'); }catch(e){ return '-'; }
@@ -1161,29 +1165,100 @@
         el.innerHTML=items.slice(0,12).map(function(r){ var cost=Number(r.cost||r.poinCost||r.points||0); return '<div class="history-item"><div class="history-main"><div class="history-title">'+escapeLocal(r.productName||r.hadiah||'Hadiah Poin')+'</div><div class="history-meta">'+tsToDate(r.createdAt||r.redeemedAt||r.updatedAt)+'</div></div><div class="history-side"><div class="history-value">-'+cost.toLocaleString('id-ID')+' pts</div><span class="history-status '+statusClass(r.status)+'">'+escapeLocal(r.status||'menunggu')+'</span></div></div>'; }).join('');
     }
     function escapeLocal(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
-    async function queryMany(collection, pairs){
-        var map={};
-        for(var i=0;i<pairs.length;i++){
-            var f=pairs[i][0], val=pairs[i][1]; if(!val) continue;
-            try{ var snap=await db.collection(collection).where(f,'==',val).limit(80).get(); snap.forEach(function(d){ map[d.id]={id:d.id,...d.data()}; }); }catch(e){ console.warn('Gagal membaca '+collection+' '+f, e); }
+    // Private history stays in this page only. One request serves both panels.
+    let historyOwner = '', historyRequest, historyObserver, historyData, historyTime = 0;
+    const historyLists = ['orderHistoryList','redeemHistoryList','settingsOrderHistoryList','settingsRedeemHistoryList'];
+
+    function resetHistory() {
+        historyObserver?.disconnect();
+        historyRequest?.abort();
+        historyRequest = null;
+        historyOwner = '';
+        historyData = null;
+        historyTime = 0;
+        for (const id of historyLists) qs(id).textContent = 'Memuat riwayat…';
+        setText('orderHistoryCount', '–');
+        setText('redeemHistoryCount', '–');
+    }
+
+    function renderHistoryTab() {
+        if (!historyData) return;
+        if (qs('settingsPanelOrders').classList.contains('active')) {
+            renderOrderHistory(historyData.orders.items, 'settingsOrderHistoryList');
         }
-        return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){
-            var av=(a.createdAt&&a.createdAt.seconds)||0, bv=(b.createdAt&&b.createdAt.seconds)||0; return bv-av;
-        });
-    }
-    async function loadAccountHistories(email, wa){
-        email=(email||'').trim().toLowerCase(); wa=(wa||'').trim();
-        var oMain=qs('orderHistoryList'), rMain=qs('redeemHistoryList');
-        if(oMain) oMain.innerHTML='<div class="empty-state-mini">Memuat riwayat pesanan...</div>';
-        if(rMain) rMain.innerHTML='<div class="empty-state-mini">Memuat riwayat tukar poin...</div>';
-        var orders=await queryMany('orders', [['customerEmail',email],['email',email],['customerWa',wa],['whatsapp',wa]]);
-        var redeems=await queryMany('poin_redeems', [['userEmail',email],['email',email],['userWa',wa],['whatsapp',wa]]);
-        setText('orderHistoryCount', orders.length); setText('redeemHistoryCount', redeems.length);
-        renderOrderHistory(orders,'orderHistoryList'); renderOrderHistory(orders,'settingsOrderHistoryList');
-        renderRedeemHistory(redeems,'redeemHistoryList'); renderRedeemHistory(redeems,'settingsRedeemHistoryList');
+        if (qs('settingsPanelRedeems').classList.contains('active')) {
+            renderRedeemHistory(historyData.redeems.items, 'settingsRedeemHistoryList');
+        }
     }
 
+    async function loadAccountHistories() {
+        if (!historyOwner || historyRequest || Date.now() - historyTime < 60000) return;
+        historyObserver?.disconnect();
+        const controller = new AbortController();
+        historyRequest = controller;
+        const timeout = setTimeout(() => controller.abort(), 15000);
+        try {
+            const response = await fetch('/api/db', {
+                method:'POST', credentials:'same-origin', cache:'no-store', signal:controller.signal,
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({action:'accountHistory', registrationId:historyOwner})
+            });
+            if (historyRequest !== controller) return;
+            if (response.status === 401 || response.status === 403) {
+                resetHistory();
+                for (const id of historyLists) qs(id).textContent = 'Sesi berubah. Muat ulang halaman akun.';
+                return;
+            }
+            if (!response.ok) throw new Error('history');
+            const data = await response.json();
+            if (historyRequest !== controller) return;
+            if (data.registrationId !== historyOwner || !Array.isArray(data.orders?.items) ||
+                !Array.isArray(data.redeems?.items)) throw new Error('history');
+            historyData = data;
+            historyTime = Date.now();
+            setText('orderHistoryCount', data.orders.count);
+            setText('redeemHistoryCount', data.redeems.count);
+            renderOrderHistory(data.orders.items, 'orderHistoryList');
+            renderRedeemHistory(data.redeems.items, 'redeemHistoryList');
+            for (const id of historyLists.slice(2)) qs(id).replaceChildren();
+            renderHistoryTab();
+        } catch {
+            if (historyRequest !== controller) return;
+            historyTime = 0;
+            for (const id of historyLists) {
+                const retry = document.createElement('button');
+                retry.className = 'btn';
+                retry.textContent = 'Riwayat gagal dimuat · Coba lagi';
+                retry.onclick = loadAccountHistories;
+                qs(id).replaceChildren(retry);
+            }
+        } finally {
+            clearTimeout(timeout);
+            if (historyRequest === controller) historyRequest = null;
+        }
+    }
 
+    function prepareHistory(registrationId) {
+        resetHistory();
+        historyOwner = registrationId;
+        if (!('IntersectionObserver' in window)) return loadAccountHistories();
+        historyObserver = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) loadAccountHistories();
+        }, {rootMargin:'180px'});
+        historyObserver.observe(qs('orderHistoryList'));
+        historyObserver.observe(qs('redeemHistoryList'));
+    }
+
+    window.addEventListener('storage', event => {
+        if (historyOwner && (!event.key || ['muja_user_registered','muja_user_email'].includes(event.key))) {
+            resetHistory();
+            location.reload();
+        }
+    });
+    window.addEventListener('pagehide', resetHistory);
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) location.reload();
+    });
     // Theme
     var moonSVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
     var sunSVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
@@ -1485,7 +1560,7 @@ async function loadPage(){
             setText('memberSinceText',user.registeredAt?'Sejak '+new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'Member aktif');
             setText('infoName',user.name||'—');setText('infoWa',user.whatsapp||'—');setText('infoEmail',user.email||'—');
             setText('infoDate',user.registeredAt?new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'—');
-            await loadAccountHistories(user.email||'',user.whatsapp||'');initAccountPrefs();return;
+            prepareHistory(user.registrationId);initAccountPrefs();return;
         }
         ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(lsr);
         document.body.classList.add('account-entry'); qs('notRegisteredState').style.display='block';
@@ -1502,11 +1577,6 @@ async function loadPage(){
 
 
     document.addEventListener('DOMContentLoaded',function(){
-        if(!sessionStorage.getItem('muja_akun_loaded')){
-            sessionStorage.setItem('muja_akun_loaded','1');
-            window.location.reload(true); return;
-        }
-        sessionStorage.removeItem('muja_akun_loaded');
         initAccountPrefs();
         loadPage().then(function(){var params=new URLSearchParams(location.search);if(params.get('secure')==='1'){switchTab('login');setAccessStep('password',false);var email=params.get('email')||'';if(qs('loginEmail'))qs('loginEmail').value=email;if(qs('legacyAccountNotice'))qs('legacyAccountNotice').style.display='block';}});
     });
