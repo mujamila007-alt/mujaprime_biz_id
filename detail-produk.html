@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0">
     <link rel="stylesheet" href="/liquid-glass.css?v=20260603-theme-chat-global-v3">
 <link rel="stylesheet" href="/theme.css?v=20260603-theme-chat-global-v3">
-<script src="/theme.js?v=20260603-theme-chat-global-v3"></script>
+
     <script>
     // Cache tidak lagi dihapus pada setiap halaman. Static assets boleh memakai cache browser/SW.
     (function() {
@@ -25,7 +25,6 @@
 <meta name="theme-color" content="#080810">
     
     <link rel="stylesheet" href="/nav.css?v=20260603-theme-chat-global-v3">
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
     <style>
 :root {
     --bg-deep:     #080810;
@@ -490,66 +489,45 @@ body.light-mode::before {
 
     <!-- MUJA PRIME Professional Responsive Upgrade -->
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
-    <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
-<link rel="stylesheet" href="/toko.css?v=mp4">
+    <script src="/professional-ui.js?v=shop-2" defer></script>
+<link rel="stylesheet" href="/toko.css?v=shop-2">
 <link rel="stylesheet" href="/payment/checkout.css?v=mp5">
 </head>
-<body>
-
-<!-- Hidden checkbox untuk sidebar -->
-<input class="hidden" id="sidebar-toggle" type="checkbox"/>
+<body class="store-page">
+<input class="hidden" id="sidebar-toggle" type="checkbox" aria-label="Menu utama">
 <label class="sidebar-overlay" for="sidebar-toggle"></label>
-
-<!-- Sidebar Menu -->
 <aside class="muja-sidebar">
-    <div class="sidebar-header">
-        <h3>Muja Prime</h3>
-        <label class="sidebar-close" for="sidebar-toggle">
-            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                <line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/>
-            </svg>
-        </label>
-    </div>
-    <div class="sidebar-content">
-        <ul class="sidebar-menu">
+        <div class="sidebar-header"><h3>Muja Prime</h3><label class="sidebar-close" for="sidebar-toggle"><svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg></label></div>
+        <div class="sidebar-content"><ul class="sidebar-menu">
             <li><a href="/">Beranda</a></li>
+<li><a href="/tutorial/">Video Tutorial</a></li>
             <li><a href="/semua-produk/">Semua Produk</a></li>
             <li><a href="/tukar-point/">Tukar Poin</a></li>
             <li><a href="/top-pembeli/">Top Pembeli</a></li>
-            <li><a href="/kontak/">Kontak</a></li>
-            <li><a href="/tentang/">Tentang</a></li>
-            <li><a href="/disclaimer/">Disclaimer</a></li>
-            <li><a href="/kebijakan-privasi/">Kebijakan Privasi</a></li>
-            <li><a href="/syarat-ketentuan/">Syarat &amp; Ketentuan</a></li>
-        </ul>
+            <li><a href="/kontak/" data-help>Bantuan</a></li></ul></div>
+        <div class="sidebar-footer"><div class="social-links"></div></div>
+    </aside>
+<header class="muja-header" id="header">
+  <div class="container">
+    <div class="header-wrapper">
+      <div class="logo-section">
+        <label class="menu-toggle" for="sidebar-toggle" aria-label="Buka menu"></label>
+        <a class="site-logo" href="/"><img class="site-logo-mark" src="/muja-mark.webp" alt="" width="38" height="38"><span class="site-title">MUJA PRIME</span></a>
+      </div>
+      <form class="store-search" action="/semua-produk/" role="search" id="storeSearch">
+        <input type="search" name="q" placeholder="Cari produk..." aria-label="Cari produk">
+        <button type="submit">Cari</button>
+      </form>
+      <div class="header-actions">
+        <button type="button" class="action-btn1 search-toggle" aria-label="Cari produk" aria-expanded="false" aria-controls="storeSearch"></button>
+        <button type="button" class="action-btn" onclick="toggleCart()" aria-label="Keranjang"><span class="cart-badge" id="cartBadge">0</span></button>
+        <a class="action-btn" href="/akun-saya/" aria-label="Akun"></a>
+      </div>
     </div>
-    <div class="sidebar-footer"></div>
-</aside>
-
-<!-- Header -->
-<header class="muja-header">
-    <div class="container">
-        <div class="header-wrapper">
-            <!-- KIRI: Menu Toggle + Logo -->
-            <div class="logo-section">
-                <label class="menu-toggle" for="sidebar-toggle">
-                    <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                        <line x1="3" x2="21" y1="12" y2="12"/>
-                        <line x1="3" x2="15" y1="6" y2="6"/>
-                        <line x1="3" x2="18" y1="18" y2="18"/>
-                    </svg>
-                </label>
-                <a class="site-logo" href="/">
-                    <span class="site-title">MUJA PRIME</span>
-                </a>
-            </div>
-
-          
-        </div>
-    </div>
+  </div>
 </header>
 
-<main class="container">
+<main class="container product-detail">
     <div id="loadingState" class="loading-container">
         <div class="loading-ring"></div>
         <p style="color:var(--text-3);font-size:13px;">Memuat detail produk…</p>
@@ -899,7 +877,7 @@ currentProduct = { id: docSnap.id, ...docSnap.data() };
         document.getElementById('contentState').innerHTML = `
         <div class="image-wrap">
             <div class="main-image">
-                <img src="${currentProduct.imageUrl || 'https://placehold.co/600x600/141420/333?text=No+Image'}" alt="${currentProduct.name}">
+                <img decoding="async" fetchpriority="high" src="${currentProduct.imageUrl || 'https://placehold.co/600x600/141420/333?text=No+Image'}" alt="${currentProduct.name}">
             </div>
         </div>
 
