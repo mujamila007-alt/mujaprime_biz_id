@@ -1,5 +1,10 @@
 # MUJA PRIME — Handover
 
+## 22 Desember 2026 — runtime audit Instant
+
+- LIVE 10:50 UTC: deployment dpl_8L4wo31NtgiH3QFpEoGmjGNLkhjm GET /api/mp-session 503 bridge-secret; GET /api/mp-auth-check 200 ready; keduanya private,no-store. Vercel authenticated fetch dapat membuat share link sementara 23 jam; tidak ada link dicatat. Cloudflare settings mencantumkan MP_VERCEL_BRIDGE_TOKEN secret_text, D1, scope, Google client dan Firebase project; nilai tidak dibaca atau diubah. Runtime tetap gagal. Tidak ada deployment baru.
+- LOCAL BLOCKED: Node v22.16.0 tersedia, git ls-remote gagal DNS github.com, repo tidak tersedia lokal. Node 24 suite belum dijalankan; tidak ada klaim PASS. Backup/restore tetap belum terverifikasi. Tidak ada perubahan produksi, data, billing atau secret. Berikutnya salin modul non-secret dari GitHub untuk tes lokal atau gunakan checkout terautentikasi, kemudian uji runtime dengan jalur secret yang didukung.
+
 ## 22 Desember 2026 — staging bridge code checkpoint
 
 - Commit 6a6e55a menyelaraskan alias proxy Vercel dengan origin member-handler dan meneruskan origin kanonis setelah pemeriksaan origin browser. Commit 3856430 memperbarui fixture bridge dan menambah regresi fail-closed. NOT RUN: tes lokal dan endpoint live belum dijalankan; jangan klaim PASS. 503 bridge-secret masih unresolved; jangan melemahkan pemeriksaan token atau mengubah secret tanpa jalur aman. Backup/restore masih belum terverifikasi. Tidak ada deployment manual, perubahan produksi, data atau billing. Berikutnya jalankan Node 24 tests, verifikasi binding runtime dan endpoint staging terproteksi.
