@@ -45,9 +45,9 @@ test('last stock across workers and consistent SQLite restore',async()=>{
 })
 test('Turso HTTP mock, no Firestore, cache, timeout, fallback and cold outage',async()=>{
  let t=0,n=0
- const env={VERCEL_ENV:'preview',MP_TEST_TURSO_URL:'libsql://test.turso.io',MP_TEST_TURSO_TOKEN:'test'}
+ const env={VERCEL_ENV:'preview',MP_STAGING_PROJECT_ID:'prj_rbGJx0LYZCwA3OY164sTrRrpDBYx',VERCEL_PROJECT_ID:'prj_rbGJx0LYZCwA3OY164sTrRrpDBYx',MP_TEST_TURSO_URL:'libsql://mujaprime-staging-mujamila.aws-ap-southeast-1.turso.io',MP_TEST_TURSO_TOKEN:'test'}
  const send=async(url,opts)=>{
- assert.equal(url,'https://test.turso.io/v2/pipeline');assert.ok(opts.signal)
+ assert.equal(url,'https://mujaprime-staging-mujamila.aws-ap-southeast-1.turso.io/v2/pipeline');assert.ok(opts.signal)
  if(n++)throw Error('offline')
  const cols=['id','name','price','stock','private'].map(name=>({name}))
  const rows=[['p','Demo',12,1,'secret'].map(value=>({value,type:typeof value==='number'?'integer':'text'}))]
