@@ -1,0 +1,9 @@
+{
+  "name": "mujaprime-worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "google-auth-library": "^10.9.1"
+  }
+}
