@@ -1,5 +1,11 @@
 # MUJAPRIME — Status implementasi
 
+## Kemajuan integrasi pemulihan dan cache
+
+- PASS lokal 2d89b9d15e5b6fedbbfbfd92d357a596d8781870 operations/colab-catalog.mjs dan tests/colab-catalog.test.mjs. Uji lintas Python dan Node dengan data sintetis memverifikasi checksum asli, autentikasi arsip dan pemetaan produk dalam memori. Menolak checksum yang berbeda, arsip rusak, dan manifest gambar yang belum lengkap. Tidak ada impor live.
+- PASS lokal f9478c929defe2bfda772b0e194bee7aa9d7574c edge/router.mjs, edge/worker.mjs dan tests/media-cache.test.mjs. Cache Workers hanya untuk gambar publik dengan nama berdasarkan hash. API, bukti pembayaran, query dan cookie tidak dibawa ke cache. Uji kegagalan cache tetap membaca R2. NOT TESTED di runtime Cloudflare.
+- BLOCKED otorisasi notebook dan pemulihan produksi. Rilis tetap menunggu hasil pemulihan terverifikasi. Kandidat Neon tetap terpisah dan hanya mengubah tiga file backend. Tidak ada deployment baru.
+
 ## Alternatif tanpa Cloud Shell — Google Colab
 
 - PASS 7abe2687e01517d4d93603147c7e04f905ad2077, operations/colab_backup.py dan tests/test_colab_backup.py. Tiga tes sintetis memeriksa paginasi dan satu waktu baca, restore dokumen bersubkoleksi, deteksi arsip rusak, kunci salah, duplikasi dan batas baca. Notebook privat milik pengguna di Drive. Akses terbatas diperiksa, runtime CPU berhasil memuat kode dengan verifikasi SHA-256. Tidak ada link privat atau kredensial dalam repositori.
