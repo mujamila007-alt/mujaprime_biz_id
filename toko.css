@@ -299,7 +299,7 @@ html body.access-page {
 .access-page :is(.access-tools svg,.field-icon) {
   width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
 }
-html body.access-page main.access-panel {
+html body.access-page :is(main,.wrap).access-panel {
   width:100%;max-width:880px;margin:clamp(28px,11vh,124px) auto;
   border:1px solid var(--mp-line);border-radius:30px;overflow:hidden;
   display:grid;grid-template-columns:43% 57%;background:var(--mp-surface);
@@ -373,7 +373,7 @@ html body nav.mobile-nav .mobile-nav-menu .mobile-nav-item.active .mp-nav-icon {
   stroke-width:2.1;fill:color-mix(in srgb,currentColor 14%,transparent)!important;
 }
 @media(max-width:768px){
-  html body.access-page main.access-panel {max-width:470px;margin:clamp(14px,5svh,48px) auto;grid-template-columns:100%;border-radius:25px}
+  html body.access-page :is(main,.wrap).access-panel {max-width:470px;margin:clamp(14px,5svh,48px) auto;grid-template-columns:100%;border-radius:25px}
   .access-page .access-intro {padding:26px 35% 26px 22px;min-height:162px}
   .access-page .pass-art {position:absolute;width:36%;top:50%;right:1%;transform:translateY(-50%);margin:0}
   html body.access-page .access-intro h1 {font-size:clamp(24px,6.5vw,30px)!important}
@@ -388,7 +388,7 @@ html body nav.mobile-nav .mobile-nav-menu .mobile-nav-item.active .mp-nav-icon {
   html body.access-page .access-panel .card {padding:20px 14px!important}
 }
 
-html body.access-page main.access-panel {max-width:900px!important;padding:0!important}
+html body.access-page :is(main,.wrap).access-panel {max-width:900px!important;padding:0!important}
 html body.access-page .access-panel .field-icon {z-index:2;display:block!important}
 html body.access-page .muja-sidebar:not(:has([data-help])) .sidebar-content {border-radius:20px!important}
 html body.access-page .mobile-nav .mobile-nav-menu .mobile-nav-item {cursor:pointer}
@@ -402,7 +402,7 @@ html body.access-page #header .site-logo {display:flex;align-items:center;gap:6p
   html body.access-page .muja-sidebar .sidebar-menu li:nth-last-child(-n+4) {display:none!important}
 }
 @media(max-width:768px) {
-  html body.access-page main.access-panel {max-width:470px!important}
+  html body.access-page :is(main,.wrap).access-panel {max-width:470px!important}
   html body.access-page #sidebar-toggle:not(:checked) ~ .muja-sidebar {visibility:hidden!important}
   html body.access-page .muja-sidebar {z-index:5000!important}
 }
@@ -413,3 +413,12 @@ html body.access-page #header .site-logo {display:flex;align-items:center;gap:6p
 .access-legal a {color:var(--mp-muted)!important;font:13px system-ui;text-decoration:none}
 .access-legal a:hover {text-decoration:underline}
 @media(max-width:768px){.access-legal {display:none}}
+
+html body.access-page .wrap.access-panel {padding:0!important;opacity:1!important;transform:none!important;animation:none!important}
+html body.access-page .access-hint a {color:var(--mp-accent)!important}
+html body.access-page .access-panel .cta:not(:disabled) i {display:none!important}
+html body.access-page .mbox {opacity:1!important;animation:none!important;transform:none!important}
+
+html body.access-page .hero.access-intro {margin:0!important;max-width:none!important;width:100%!important;text-align:left!important}
+html body.access-page .hero.access-intro p {width:100%!important;max-width:100%!important;text-align:left!important;margin:0!important}
+html body.access-page .mbox .mbtn-ghost {color:var(--mp-type)!important;background:var(--mp-bg)!important;border:1px solid var(--mp-line)!important}
