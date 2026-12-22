@@ -16,12 +16,20 @@
     {
       "src": "api/mp-auth-check.mjs",
       "use": "@vercel/node"
+    },
+    {
+      "src": "api/mp-session.mjs",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
     {
       "src": "/auth-check",
       "dest": "/demo/auth-check.html"
+    },
+    {
+      "src": "/api/mp-session",
+      "dest": "/api/mp-session.mjs"
     },
     {
       "src": "/api/mp-auth-check",
