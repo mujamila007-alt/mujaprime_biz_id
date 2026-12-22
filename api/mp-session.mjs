@@ -1,6 +1,7 @@
 // Staging-only proxy between the Vercel Preview site and the private Cloudflare auth Worker.
 const projectId='prj_rbGJx0LYZCwA3OY164sTrRrpDBYx'
 const publicHost='mujaprime-turso-staging.vercel.app'
+const allowedHost=host=>host===publicHost||/^mujaprime-turso-staging-[a-z0-9]+-mujahiid\\.vercel\\.app$/.test(host)
 const workerUrl='https://mujaprime-member-auth-staging.mujaprime-backup.workers.dev'
 const browserOrigin='https://'+publicHost
 
@@ -10,7 +11,7 @@ export default async function handler(req,res){
  const reply=(status,body={ok:false})=>res.status(status).json(body)
  const env=process.env
  if(env.VERCEL_ENV!=='preview'||env.VERCEL_PROJECT_ID!==projectId)return reply(404)
- if(req.headers.host!==publicHost)return reply(404)
+ if(!allowedHost(req.headers.host))return reply(404)
  if(!['GET','POST','DELETE'].includes(req.method))return reply(405)
  if(req.method!=='GET'&&req.headers.origin!==browserOrigin)return reply(403)
  if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return reply(403)
