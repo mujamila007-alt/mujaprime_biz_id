@@ -57,6 +57,62 @@
       el.insertAdjacentHTML('afterbegin', `<span class="menu-symbol" aria-hidden="true" style="--symbol:${color}"><svg viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`);
     });
 
+    const modal = document.getElementById('settingsModal');
+    const profile = modal?.querySelector('#settingsPanelProfile');
+    if (profile && !profile.querySelector('#pref-dark')) {
+      profile.insertAdjacentHTML('afterbegin', `<div class="setting-card">
+    <div class="setting-title">Tampilan perangkat</div>
+    <div class="setting-sub">Pilihan ini disimpan di browser ini.</div>
+    <label class="device-choice">Mode gelap<input type="checkbox" role="switch" id="pref-dark"></label>
+    <label class="device-choice">Teks lebih besar<input type="checkbox" role="switch" id="pref-large"></label>
+    <label class="device-choice">Mode ringan<input type="checkbox" role="switch" id="pref-lite" aria-describedby="liteHint"></label>
+    <small id="liteHint">Kurangi animasi, bayangan, dan ilustrasi.</small>
+</div>`);
+      const dark = profile.querySelector('#pref-dark');
+      dark.addEventListener('change', () => {
+        if (dark.checked !== document.body.classList.contains('light-mode')) return;
+        window.toggleTheme();
+      });
+      const dialog = modal.querySelector('.settings-modal-lg');
+      const close = modal.querySelector('.modal-close-btn');
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      dialog.setAttribute('aria-label', 'Pengaturan akun');
+      close.setAttribute('aria-label', 'Tutup pengaturan');
+      const tabs = modal.querySelectorAll('.settings-tab');
+      const syncTabs = () => {
+        tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.classList.contains('active'))));
+        dialog.scrollTop = 0;
+      };
+      tabs.forEach(tab => tab.addEventListener('click', syncTabs));
+      let opener;
+      new MutationObserver(() => {
+        if (modal.classList.contains('open')) {
+          opener = document.activeElement;
+          dark.checked = !document.body.classList.contains('light-mode');
+          window.switchSettingsTab('profile');
+          syncTabs();
+          close.focus();
+        } else if (document.activeElement === document.body || modal.contains(document.activeElement)) {
+          opener?.focus();
+        }
+      }).observe(modal, {attributes:true, attributeFilter:['class']});
+      modal.addEventListener('keydown', event => {
+        if (event.key === 'Escape') close.click();
+        if (event.key !== 'Tab') return;
+        const controls = [...dialog.querySelectorAll('button:not(:disabled),input,a[href]')].filter(el => el.offsetWidth);
+        const first = controls[0], last = controls[controls.length - 1];
+        if ((event.shiftKey && event.target === first) || (!event.shiftKey && event.target === last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      });
+      modal.querySelector('#settingsPanelTheme .setting-title').textContent = 'Warna tema';
+      modal.querySelector('#settingsPanelTheme .setting-sub').textContent = 'Pilih warna aksen tombol dan menu aktif.';
+      modal.querySelector('#settingsPanelLanguage .setting-title').textContent = 'Bahasa akun';
+      modal.querySelector('#settingsPanelLanguage .setting-sub').textContent = 'Pilih bahasa untuk informasi akun.';
+    }
+
     for (const key of ['lite','large']) {
       const input = document.getElementById('pref-' + key);
       const apply = enabled => {
