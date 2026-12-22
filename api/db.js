@@ -748,7 +748,53 @@ async function runMemberPointsMutation(req,session,kind,payload) {
   } finally { if(release)await release().catch(()=>{}); }
 }
 
+const storefrontFields = [
+  'name', 'groupName', 'productType', 'order', 'price', 'oldPrice',
+  'discount', 'sold', 'stock', 'poinReward', 'imageUrl'
+];
+
+async function storefrontCatalog(res, summary) {
+  // Keep the existing public failover path, isolated from user cookies and inputs.
+  const body = {
+    action: 'query', collection: 'products', publicCatalog: true,
+    filters: [{ field: 'status', op: '==', value: 'active' }]
+  };
+  if (summary) body.excludeFields = ['imageUrl'];
+  const response = {
+    setHeader() {},
+    status(code) {
+      return { json: data => ({ code, data }) };
+    }
+  };
+  const {code, data} = await databaseRequest({method: 'POST', headers: {}, body}, response);
+  if (code !== 200 || !Array.isArray(data?.docs)) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(503).json({error: 'Katalog sementara tidak tersedia'});
+  }
+  const products = [];
+  for (const doc of data.docs) {
+    if (doc.data?.status !== 'active') continue;
+    const item = {id: doc.id};
+    for (const field of storefrontFields) {
+      if (summary && field === 'imageUrl') continue;
+      const value = doc.data[field];
+      if (typeof value === 'string' || Number.isFinite(value)) item[field] = value;
+    }
+    products.push(item);
+  }
+  res.setHeader('Cache-Control', 'public, max-age=15');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=180, stale-while-revalidate=60');
+  return res.status(200).json({products});
+}
+
 export default async function handler(req,res) {
+  if (req.method === 'GET' && ['home', 'summary'].includes(req.query?.catalog)) {
+    return storefrontCatalog(res, req.query.catalog === 'summary');
+  }
+  return databaseRequest(req,res);
+}
+
+async function databaseRequest(req,res) {
   if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
   let auto=false,manual=false,managed=false,backend='primary',release=null,mirrorSuspended=false;
   let action='unknown',collection='unknown';
