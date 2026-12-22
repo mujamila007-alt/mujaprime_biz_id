@@ -1,5 +1,10 @@
 # MUJA PRIME — Handover
 
+## 22 Desember 2026 WIB — pemeriksaan akses lewat browser
+
+- PASS akses baca konsol Firebase melalui browser. Tidak ada perubahan data.
+- BLOCKED eksekusi backup karena Cloud Shell tidak tersedia. NOT TESTED pemulihan produksi. Lanjutkan dengan [panduan backup](operations/FIRESTORE_BACKUP.md) pada terminal tepercaya yang sudah terotorisasi. Rilis Neon, impor Turso dan pengalihan hosting masih ditunda. Tidak ada deployment baru.
+
 ## 22 Desember 2026 WIB — lanjutan backup Spark, Neon dan migrasi
 
 - PASS konfigurasi Vercel produksi menunjukkan FIREBASE_BACKEND primary dan FIREBASE_PROJECT_ID shoppe-muja-prime. Deployment produksi terakhir dpl_2KDvNn56LhnF2gy1GzsY9SB8P5bu READY pada main 2a55ae4ec5036771d07cfc91aea454811ddc639a. Tidak membuat deployment baru atau mengubah DNS, billing, data, main maupun secret.
