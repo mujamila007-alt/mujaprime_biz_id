@@ -1,5 +1,11 @@
 # MUJA PRIME — Handover
 
+## 22 Desember 2026 WIB 17:32 — checkpoint Instant
+
+- PASS audit GitHub: HEAD staging 3607d50e61a47def4bf865ae5ca726e2c87a7734 sebelum commit dokumentasi ini. Handover dibaca kembali. Tidak ada konektor langsung Firestore, Colab, Neon atau Turso yang terlihat pada sesi ini; bukti PASS backup/restore produksi belum diperoleh. Jangan mengulang backup tanpa memeriksa hasil Colab sebelumnya.
+- NO-GO produksi: pertahankan kandidat Neon tiga file, jangan merge branch penuh. Login Google/Firebase identity-check historis PASS, sesi member masih belum terbukti. D1/R2 dan impor Turso live belum diverifikasi ulang. Tidak ada perubahan aplikasi, deployment, data, DNS, secret atau billing pada checkpoint ini.
+- Berikutnya: peroleh bukti Colab PASS dan rekonsiliasi cakupan sumber, audit metadata Vercel dan Cloudflare, lalu uji staging dan rollback sebelum rilis. Kerjakan bertahap tanpa upgrade atau pergantian model.
+
 ## Pemeriksaan pemulihan dan migrasi media
 
 - PASS 51cd9232ae4062081bcd81ab3bf20a4923acaf73 operations/catalog-media.mjs dan tests/catalog-media.test.mjs. Uji lokal memverifikasi pembatasan jalur publik, checksum, deduplikasi, pembuatan tanpa penimpaan dan deteksi hasil baca ulang yang tidak cocok. Mode awal hanya memeriksa sumber. Detail produk dari observasi awal dihilangkan dari catatan publik.
