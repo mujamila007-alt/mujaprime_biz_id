@@ -1,5 +1,12 @@
 # MUJAPRIME — Status implementasi
 
+## Alternatif tanpa Cloud Shell — Google Colab
+
+- PASS 7abe2687e01517d4d93603147c7e04f905ad2077, operations/colab_backup.py dan tests/test_colab_backup.py. Tiga tes sintetis memeriksa paginasi dan satu waktu baca, restore dokumen bersubkoleksi, deteksi arsip rusak, kunci salah, duplikasi dan batas baca. Notebook privat milik pengguna di Drive. Akses terbatas diperiksa, runtime CPU berhasil memuat kode dengan verifikasi SHA-256. Tidak ada link privat atau kredensial dalam repositori.
+- BLOCKED sebelum otorisasi pengguna dan frasa sandi baru. Jangan menulis frasa sandi dalam sel, chat atau repo. Sel kedua menjalankan recovery.colab() dengan akun berizin, memeriksa kuota penyimpanan, lalu membaca paling banyak 1500 dokumen pada satu readTime. Ini bukan jaminan saldo kuota. Tidak ada penulisan ke Firestore. Arsip terenkripsi dengan frasa sandi memakai format MP-COLAB-1, berbeda dari format Node. Pulihkan dengan recover(blob, password, expected) dari modul Python yang sama. Jangan pakai verifier Node untuk arsip ini.
+- NOT TESTED backup dan restore produksi sampai hasil PASS sel kedua menunjukkan pembacaan ulang file privat di Drive, pemulihan SQLite di memori, pemeriksaan integritas dan checksum cocok. Belum memulihkan ke Firestore live. Bila BLOCKED periksa tahap dan status sebelum mengulang. Jangan mengulang jika PASS. Belum ada deployment, perubahan main, DNS, D1 atau impor Turso.
+
+
 ## 22 Desember 2026 WIB — pemeriksaan akses lewat browser
 
 - PASS akses baca konsol Firebase melalui browser. Tidak ada perubahan data.
