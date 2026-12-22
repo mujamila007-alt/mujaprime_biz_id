@@ -15,7 +15,7 @@ export default async function handler(req,res){
  if(!['GET','POST','DELETE'].includes(req.method))return reply(405)
  if(req.method!=='GET'&&req.headers.origin!==browserOrigin)return reply(403)
  if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return reply(403)
- if(env.MP_D1_MEMBER_AUTH_URL!==workerUrl||!env.MP_D1_MEMBER_AUTH_TOKEN)return reply(503)
+ if(env.MP_D1_MEMBER_AUTH_URL!==workerUrl||!env.MP_D1_MEMBER_AUTH_TOKEN)return res.status(503).json({code:'bridge-config'})
  const headers=new Headers({
   'x-mp-bridge-token':env.MP_D1_MEMBER_AUTH_TOKEN,
   'origin':browserOrigin,
@@ -37,6 +37,6 @@ export default async function handler(req,res){
   const body=await upstream.text()
   return res.send(body||'{"ok":false}')
  }catch{
-  return reply(503)
+  return res.status(502).json({code:'bridge-upstream'})
  }
 }
