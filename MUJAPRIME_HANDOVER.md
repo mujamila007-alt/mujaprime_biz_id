@@ -1,5 +1,9 @@
 # MUJA PRIME — Handover
 
+## 22 Desember 2026 — local proxy and bridge regression
+
+- PASS Node v22.16.0: manually transcribed non-secret modules from connector results into isolated /tmp/mpcheck, no git clone. node --test lab/*.test.mjs: 2/2 focused tests, 0 failed, 239.108464 ms. Proxy regression committed 563fdfd (lab/proxy.test.mjs); bridge case already in lab/preview-worker.test.mjs was run separately. Mock fetch and DB guard only; no live credentials. Full SQLite suite and Node 24 not run; no byte-for-byte checkout verification. No new runtime fix or deployment. Live 503 bridge-secret and backup/restore remain unresolved. Production and billing unchanged.
+
 ## 22 Desember 2026 — runtime audit Instant
 
 - LIVE 10:50 UTC: deployment dpl_8L4wo31NtgiH3QFpEoGmjGNLkhjm GET /api/mp-session 503 bridge-secret; GET /api/mp-auth-check 200 ready; keduanya private,no-store. Vercel authenticated fetch dapat membuat share link sementara 23 jam; tidak ada link dicatat. Cloudflare settings mencantumkan MP_VERCEL_BRIDGE_TOKEN secret_text, D1, scope, Google client dan Firebase project; nilai tidak dibaca atau diubah. Runtime tetap gagal. Tidak ada deployment baru.
