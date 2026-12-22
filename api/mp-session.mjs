@@ -1,6 +1,6 @@
 // Staging-only proxy between the Vercel Preview site and the private Cloudflare auth Worker.
 const projectId='prj_rbGJx0LYZCwA3OY164sTrRrpDBYx'
-const publicHost='mujaprime-turso-staging.vercel.app'
+const publicHost='mujaprime-turso-preview-mujahiid.vercel.app'
 const allowedHost=host=>host===publicHost||/^mujaprime-turso-staging-[a-z0-9]+-mujahiid\.vercel\.app$/.test(host)
 const workerUrl='https://mujaprime-member-auth-staging.mujaprime-backup.workers.dev'
 const browserOriginFor=host=>'https://'+host
@@ -18,7 +18,7 @@ export default async function handler(req,res){
  if(env.MP_D1_MEMBER_AUTH_URL!==workerUrl||!env.MP_D1_MEMBER_AUTH_TOKEN)return res.status(503).json({code:'bridge-config'})
  const headers=new Headers({
   'x-mp-bridge-token':env.MP_D1_MEMBER_AUTH_TOKEN,
-  'origin':browserOriginFor(req.headers.host),
+  'origin':browserOriginFor(publicHost),
   'sec-fetch-site':'same-origin',
   'accept':'application/json'
  })
