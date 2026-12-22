@@ -17,7 +17,7 @@ export default {
     }
     async function verifyGoogle(token) {
       const response=await env.MP_GOOGLE_VERIFIER.fetch('https://verifier.internal/google',{
-        method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token}
+        method:'POST',redirect:'error',signal:AbortSignal.timeout(3500),headers:{Authorization:'Bearer '+token}
       })
       if(response.status===401 || response.status===403) throw Error('Rejected')
       if(!response.ok) throw Error('Verifier unavailable')
