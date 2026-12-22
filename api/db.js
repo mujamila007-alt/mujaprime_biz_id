@@ -1,3 +1,4 @@
+import thumbnails from '../catalog-thumbnails.js';
 import {storeAction} from './_store.js';
 import { googleReservationKey, googleIdentity, googleBinding, googleClientId } from './_google-member.js';
 import admin from 'firebase-admin';
@@ -759,7 +760,6 @@ async function storefrontCatalog(res, summary) {
     action: 'query', collection: 'products', publicCatalog: true,
     filters: [{ field: 'status', op: '==', value: 'active' }]
   };
-  if (summary) body.excludeFields = ['imageUrl'];
   const response = {
     setHeader() {},
     status(code) {
@@ -779,6 +779,11 @@ async function storefrontCatalog(res, summary) {
       if (summary && field === 'imageUrl') continue;
       const value = doc.data[field];
       if (typeof value === 'string' || Number.isFinite(value)) item[field] = value;
+    }
+    if (item.imageUrl?.startsWith('data:image/')) {
+      const thumb = thumbnails[item.id];
+      const hash = crypto.createHash('sha256').update(item.imageUrl).digest('hex').slice(0,16);
+      if (thumb?.hash === hash) item.imageUrl = thumb.url;
     }
     products.push(item);
   }
