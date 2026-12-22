@@ -1,6 +1,6 @@
 // Staging-only proxy between the Vercel Preview site and the private Cloudflare auth Worker.
 const projectId='prj_rbGJx0LYZCwA3OY164sTrRrpDBYx'
-const publicHost='mujaprime-turso-preview-mujahiid.vercel.app'
+const publicHost='mujaprime-turso-staging.vercel.app'
 const workerUrl='https://mujaprime-member-auth-staging.mujaprime-backup.workers.dev'
 const browserOrigin='https://'+publicHost
 
