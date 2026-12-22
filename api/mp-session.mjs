@@ -3,7 +3,7 @@ const projectId='prj_rbGJx0LYZCwA3OY164sTrRrpDBYx'
 const publicHost='mujaprime-turso-staging.vercel.app'
 const allowedHost=host=>host===publicHost||/^mujaprime-turso-staging-[a-z0-9]+-mujahiid\.vercel\.app$/.test(host)
 const workerUrl='https://mujaprime-member-auth-staging.mujaprime-backup.workers.dev'
-const browserOrigin='https://'+publicHost
+const browserOriginFor=host=>'https://'+host
 
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store')
@@ -13,12 +13,12 @@ export default async function handler(req,res){
  if(env.VERCEL_ENV!=='preview'||env.VERCEL_PROJECT_ID!==projectId)return reply(404)
  if(!allowedHost(req.headers.host))return reply(404)
  if(!['GET','POST','DELETE'].includes(req.method))return reply(405)
- if(req.method!=='GET'&&req.headers.origin!==browserOrigin)return reply(403)
+ if(req.method!=='GET'&&req.headers.origin!==browserOriginFor(req.headers.host))return reply(403)
  if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return reply(403)
  if(env.MP_D1_MEMBER_AUTH_URL!==workerUrl||!env.MP_D1_MEMBER_AUTH_TOKEN)return res.status(503).json({code:'bridge-config'})
  const headers=new Headers({
   'x-mp-bridge-token':env.MP_D1_MEMBER_AUTH_TOKEN,
-  'origin':browserOrigin,
+  'origin':browserOriginFor(req.headers.host),
   'sec-fetch-site':'same-origin',
   'accept':'application/json'
  })
