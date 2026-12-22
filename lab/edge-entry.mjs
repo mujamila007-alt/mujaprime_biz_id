@@ -28,6 +28,7 @@ export default {
   if(env.MP_GOOGLE_VERIFIER) return worker.fetch(request,env)
   const binding={fetch:(url,init)=>verify(new Request(url,init),env)}
   return worker.fetch(request,{MP_PREVIEW_DB:env.MP_PREVIEW_DB,MP_SCOPE:env.MP_SCOPE,
-   MP_GOOGLE_CLIENT_ID:env.MP_GOOGLE_CLIENT_ID,MP_GOOGLE_VERIFIER:binding})
+   MP_GOOGLE_CLIENT_ID:env.MP_GOOGLE_CLIENT_ID,MP_VERCEL_BRIDGE_TOKEN:env.MP_VERCEL_BRIDGE_TOKEN,
+   MP_FIREBASE_PROJECT_ID:env.MP_FIREBASE_PROJECT_ID,MP_GOOGLE_VERIFIER:binding})
  }
 }
