@@ -1,5 +1,9 @@
 # MUJA PRIME — Handover
 
+## 22 Desember 2026 — staging bridge code checkpoint
+
+- Commit 6a6e55a menyelaraskan alias proxy Vercel dengan origin member-handler dan meneruskan origin kanonis setelah pemeriksaan origin browser. Commit 3856430 memperbarui fixture bridge dan menambah regresi fail-closed. NOT RUN: tes lokal dan endpoint live belum dijalankan; jangan klaim PASS. 503 bridge-secret masih unresolved; jangan melemahkan pemeriksaan token atau mengubah secret tanpa jalur aman. Backup/restore masih belum terverifikasi. Tidak ada deployment manual, perubahan produksi, data atau billing. Berikutnya jalankan Node 24 tests, verifikasi binding runtime dan endpoint staging terproteksi.
+
 ## 22 Desember 2026 WIB — audit API Instant lanjutan
 
 - PASS metadata Vercel: produksi dpl_2KDvNn56LhnF2gy1GzsY9SB8P5bu READY main 2a55ae4, isRollbackCandidate=true; deployment sebelumnya dpl_5FamWXP9Hom1bUorWwLosWtZuTUr juga kandidat rollback. Manual staging dpl_8L4wo31NtgiH3QFpEoGmjGNLkhjm READY, target null, meta kosong. Tidak membuktikan SHA atau sesi live.
