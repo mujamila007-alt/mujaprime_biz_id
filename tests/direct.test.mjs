@@ -11,7 +11,7 @@ function setup(){
  const db=new DatabaseSync(':memory:')
  db.exec(sql('lab/schema.sql')+sql('operations/business.sql')+sql('operations/sessions.sql'))
  db.exec(`INSERT INTO users(id,name,points) VALUES ('u','User',50);
- INSERT INTO identities VALUES('google','sub','u');
+
  INSERT INTO mp_member_bindings VALUES('u','sub',1);
  INSERT INTO products(id,name,kind,price,stock,active,parent) VALUES
  ('group','Collection','group',0,0,1,NULL),('child','Item','single',500,2,1,'group'),('off','Hidden','single',100,1,0,NULL);
@@ -52,10 +52,13 @@ test('storefront query and detail use active records, no private fields or invis
  await assert.rejects(catalog(client,{action:'getDoc',collection:'orders',id:'child'}))
 })
 test('cart, checkout, voucher, points and retries commit exactly once',async()=>{
- const {db,client}=setup()
- const principal={userId:'u',googleSub:'sub'}
+ const {db,client,env}=setup()
+ const auth=await route(new Request(site+'/api/mp-session',{method:'POST',headers:{origin:site,authorization:'Bearer a.b.c'}}),env,{
+   verify:async(_,aud)=>({sub:'sub',aud,iss:'accounts.google.com',email_verified:true,exp:Math.floor(Date.now()/1000)+300})
+ })
+ const token=auth.headers.get('set-cookie').split(';')[0].split('=')[1]
  const input={action:'checkout',product:'child',key:'order001',qty:1,voucher:'sale',points:10}
- const run=x=>transact(client,principal,{...input,...x})
+ const run=x=>transact(client,env.MEMBER_DB,token,{...input,...x})
  await run({action:'cart'})
  await assert.rejects(run({points:60}))
  assert.equal(db.prepare('SELECT remaining FROM vouchers').get().remaining,1)
@@ -64,7 +67,8 @@ test('cart, checkout, voucher, points and retries commit exactly once',async()=>
  await run({action:'cart'})
  assert.equal(await run(),id)
  await assert.rejects(run({qty:2}))
- await assert.rejects(transact(client,{...principal,googleSub:'wrong'},input))
+ db.exec("UPDATE mp_member_bindings SET active=0")
+ await assert.rejects(run({action:'cart',qty:0}))
  assert.deepEqual([...db.prepare(`SELECT amount,stock,users.points AS current_points,remaining,ledger.points AS delta,cart_items.qty
    FROM orders,products,users,vouchers,ledger,cart_items WHERE products.id='child'`).all()].map(Object.values),[[390,1,40,0,-10,1]])
 })

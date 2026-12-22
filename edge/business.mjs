@@ -1,15 +1,15 @@
+import {resolveSession} from './session.mjs'
 import {checkoutSteps} from '../lab/business.mjs'
 
 // Internal only. Principal comes from a validated session, never from the body.
-export async function transact(client,principal,input){
-  const {userId,googleSub}=principal
-  if(!userId||!googleSub||typeof input.product!=='string'||!input.product||
+export async function transact(client,d1,sessionToken,input){
+  const userId=(await resolveSession(d1,sessionToken))?.user_id
+  if(!userId||typeof input.product!=='string'||!input.product||
     (input.voucher!=null&&typeof input.voucher!=='string'))throw Error('Rejected')
   const tx=await client.transaction('write')
   try{
     const run=(sql,...args)=>tx.execute({sql,args})
-    const owner=await run(`SELECT u.id FROM users u JOIN identities i ON u.id=i.user_id
-      WHERE u.active=1 AND i.provider='google' AND i.subject=? AND u.id=?`,googleSub,userId)
+    const owner=await run('SELECT id FROM users WHERE active=1 AND id=?',userId)
     if(!owner.rows.length)throw Error('Unbound')
     let value
     if(input.action==='cart'){
@@ -41,6 +41,7 @@ export async function transact(client,principal,input){
       }
       value=step.value
     }else throw Error('Action')
+    if((await resolveSession(d1,sessionToken))?.user_id!==userId)throw Error('Revoked')
     await tx.commit()
     return value
   }catch(e){if(!tx.closed)await tx.rollback();throw e}

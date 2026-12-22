@@ -25,8 +25,7 @@ export async function session(req,env,verify,now=Math.floor(Date.now()/1000)){
     }
     if(req.method==='GET'){
       if(!old)return reply(401)
-      const row=await db.prepare(`SELECT expires FROM mp_member_sessions s JOIN mp_member_bindings b
-        USING(user_id,google_sub) WHERE digest=? AND revoked=0 AND expires>? AND active=1`).bind(old,now).first()
+      const row=await resolveSession(db,raw,now)
       return row?reply(200,{ok:true,expires:row.expires}):reply(401)
     }
     const auth=req.headers.get('authorization')||''
@@ -47,4 +46,12 @@ export async function session(req,env,verify,now=Math.floor(Date.now()/1000)){
     headers.set('Set-Cookie',cookie(token,expires-now))
     return reply(200,{ok:true,expires})
   }catch{return reply(503)}
+}
+
+// Server-side use only. Never serialize this row into an HTTP response.
+export async function resolveSession(db,token,now=Math.floor(Date.now()/1000)){
+  if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))return null
+  return db.prepare(`SELECT s.user_id,s.expires FROM mp_member_sessions s JOIN mp_member_bindings b
+    USING(user_id,google_sub) WHERE digest=? AND revoked=0 AND expires>? AND active=1`)
+    .bind(await digest(token),now).first()
 }
