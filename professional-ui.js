@@ -26,6 +26,35 @@
       } catch(_) {}
     });
 
+    // Consistent 24px line icons. Keep existing links, badges and event handlers.
+    const navPaths = {
+      '/': 'M3 10.5 10.2 4a2.7 2.7 0 0 1 3.6 0L21 10.5v7.2a3.3 3.3 0 0 1-3.3 3.3H15v-5a3 3 0 0 0-6 0v5H6.3A3.3 3.3 0 0 1 3 17.7Z',
+      '/semua-produk': 'M4 8.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2l1 9a3.2 3.2 0 0 1-3.2 3.5H6.2A3.2 3.2 0 0 1 3 17.5ZM8 10V7a4 4 0 0 1 8 0v3',
+      '/akun-saya': 'M16.4 7.2a4.4 4.4 0 1 1-8.8 0 4.4 4.4 0 0 1 8.8 0ZM4 19c.4-3.2 3.4-5 8-5s7.6 1.8 8 5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z',
+      '/kontak': 'M4 14v-3a8 8 0 0 1 16 0v5q0 5-7 5M4 11h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2ZM20 11h-2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2Z',
+      '/user-join': 'M12 3l8 3v6q0 6-8 10-8-4-8-10V6ZM8.5 12l2.5 2.5 5-5',
+      cart: 'M2 4h1.5q1 0 1.3 1.5L7 14q.4 1.5 2 1.5h8q1.6 0 2-1.5l2-6H5.5M10 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0m9 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+      menu: 'M4 6h16M4 12h12M4 18h16',
+      search: 'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5L21 21'
+    };
+    function navIcon(el, key) {
+      if (!navPaths[key]) return;
+      el.querySelector(':scope > svg')?.remove();
+      el.insertAdjacentHTML('afterbegin', `<svg aria-hidden="true" class="mp-nav-icon" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${navPaths[key]}"/></svg>`);
+    }
+    document.querySelectorAll('.mobile-nav .mobile-nav-item').forEach(el => {
+      if (el.id === 'aiChatNavTrigger') navIcon(el, '/kontak');
+      else if (el.hasAttribute('data-access')) navIcon(el, '/user-join');
+      else if (el.matches('[onclick*="toggleCart"]')) navIcon(el, 'cart');
+      else if (el.pathname) navIcon(el, el.pathname.replace(/\/+$/, '') || '/');
+    });
+    document.querySelectorAll('.muja-header .menu-toggle').forEach(el => {
+      el.setAttribute('aria-label', 'Buka menu');
+      navIcon(el, 'menu');
+    });
+    document.querySelectorAll('.muja-header .search-toggle').forEach(el => navIcon(el, 'search'));
+    document.querySelectorAll('.muja-header [onclick*="toggleCart"]').forEach(el => navIcon(el, 'cart'));
+
     const cartTab = document.querySelector('.mobile-nav [onclick*="toggleCart"]');
     if (cartTab && !cartTab.querySelector('[data-cart-badge]')) {
       cartTab.insertAdjacentHTML('beforeend', '<b class="dock-count" data-cart-badge></b>');
