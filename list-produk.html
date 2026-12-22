@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0">
     <link rel="stylesheet" href="/liquid-glass.css?v=20260603-theme-chat-global-v3">
 <link rel="stylesheet" href="/theme.css?v=20260603-theme-chat-global-v3">
-<script src="/theme.js?v=20260603-theme-chat-global-v3"></script>
+
     <script>
     // Cache tidak lagi dihapus pada setiap halaman. Static assets boleh memakai cache browser/SW.
     (function() {
@@ -23,11 +23,6 @@
     
     <link rel="apple-touch-icon" href="/muja.png?v=20260603-theme-chat-global-v3">
     <meta name="theme-color" content="#080810">
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
     
     <link rel="stylesheet" href="/nav.css?v=20260603-theme-chat-global-v3">
     
@@ -729,72 +724,41 @@
 
     <!-- MUJA PRIME Professional Responsive Upgrade -->
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
-    <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
-<link rel="stylesheet" href="/toko.css?v=mp4">
+    <script src="/professional-ui.js?v=shop-2" defer></script>
+<link rel="stylesheet" href="/toko.css?v=shop-2">
 </head>
-<body>
-
-   <!-- Hidden checkbox untuk sidebar -->
-<input class="hidden" id="sidebar-toggle" type="checkbox"/>
+<body class="store-page">
+<input class="hidden" id="sidebar-toggle" type="checkbox" aria-label="Menu utama">
 <label class="sidebar-overlay" for="sidebar-toggle"></label>
-
-<!-- Sidebar Menu -->
 <aside class="muja-sidebar">
-    <div class="sidebar-header">
-        <h3>Muja Prime</h3>
-        <label class="sidebar-close" for="sidebar-toggle">
-            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                <line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/>
-            </svg>
-        </label>
-    </div>
-    <div class="sidebar-content">
-        <ul class="sidebar-menu">
+        <div class="sidebar-header"><h3>Muja Prime</h3><label class="sidebar-close" for="sidebar-toggle"><svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg></label></div>
+        <div class="sidebar-content"><ul class="sidebar-menu">
             <li><a href="/">Beranda</a></li>
+<li><a href="/tutorial/">Video Tutorial</a></li>
             <li><a href="/semua-produk/">Semua Produk</a></li>
             <li><a href="/tukar-point/">Tukar Poin</a></li>
             <li><a href="/top-pembeli/">Top Pembeli</a></li>
-            <li><a href="/kontak/">Kontak</a></li>
-            <li><a href="/tentang/">Tentang</a></li>
-            <li><a href="/disclaimer/">Disclaimer</a></li>
-            <li><a href="/kebijakan-privasi/">Kebijakan Privasi</a></li>
-            <li><a href="/syarat-ketentuan/">Syarat &amp; Ketentuan</a></li>
-        </ul>
-    </div>
-    <div class="sidebar-footer"></div>
-</aside>
-
-<!-- Header -->
-<!-- Header -->
+            <li><a href="/kontak/" data-help>Bantuan</a></li></ul></div>
+        <div class="sidebar-footer"><div class="social-links"></div></div>
+    </aside>
 <header class="muja-header" id="header">
-    <div class="container">
-        <div class="header-wrapper">
-            <!-- KIRI: Logo & Menu Toggle -->
-            <div class="logo-section">
-                <label class="menu-toggle" for="sidebar-toggle">
-                    <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
-                        <line x1="3" x2="21" y1="12" y2="12"/>
-                        <line x1="3" x2="15" y1="6" y2="6"/>
-                        <line x1="3" x2="18" y1="18" y2="18"/>
-                    </svg>
-                </label>
-                <a class="site-logo" href="/"><span class="site-title">MUJA PRIME</span></a>
-            </div>
-
-            <!-- KANAN: Keranjang -->
-            <div class="header-actions">
-                <button type="button" class="action-btn" onclick="toggleCart()" aria-label="Buka produk tersimpan" title="Produk Tersimpan">
-                    <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M3.5 4.5H5.1c.7 0 1.05 0 1.31.19.26.19.37.52.59 1.18L7.5 7.5" stroke="currentColor" stroke-linecap="round"/>
-                        <path d="M17.5 17.5H8.1c-.78 0-1.36-.72-1.2-1.48.2-.92.99-1.52 1.94-1.52H14.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
-                        <path d="M14.18 14.5h-3.04c-1.28 0-1.92 0-2.42-.33-.5-.33-.75-.92-1.26-2.09l-.17-.4C6.48 9.8 6.08 8.85 6.52 8.17 6.97 7.5 7.99 7.5 10.05 7.5h5.28c2.3 0 3.45 0 3.88.75.44.74-.13 1.74-1.27 3.74l-.29.49c-.56.99-.84 1.48-1.31 1.75-.46.27-1.03.27-2.16.27Z" stroke="currentColor" stroke-linecap="round"/>
-                        <circle cx="17" cy="20" r="1" fill="currentColor"/><circle cx="9" cy="20" r="1" fill="currentColor"/>
-                    </svg>
-                    <span class="cart-badge" id="cartBadge">0</span>
-                </button>
-            </div>
-        </div>
+  <div class="container">
+    <div class="header-wrapper">
+      <div class="logo-section">
+        <label class="menu-toggle" for="sidebar-toggle" aria-label="Buka menu"></label>
+        <a class="site-logo" href="/"><img class="site-logo-mark" src="/muja-mark.webp" alt="" width="38" height="38"><span class="site-title">MUJA PRIME</span></a>
+      </div>
+      <form class="store-search" action="/semua-produk/" role="search" id="storeSearch">
+        <input type="search" name="q" placeholder="Cari produk..." aria-label="Cari produk">
+        <button type="submit">Cari</button>
+      </form>
+      <div class="header-actions">
+        <button type="button" class="action-btn1 search-toggle" aria-label="Cari produk" aria-expanded="false" aria-controls="storeSearch"></button>
+        <button type="button" class="action-btn" onclick="toggleCart()" aria-label="Keranjang"><span class="cart-badge" id="cartBadge">0</span></button>
+        <a class="action-btn" href="/akun-saya/" aria-label="Akun"></a>
+      </div>
     </div>
+  </div>
 </header>
 
     <!-- MAIN CONTENT -->
@@ -810,7 +774,7 @@
             </div>
             <h1 id="collectionTitle">Koleksi Produk</h1>
             <p class="subtitle" id="collectionDesc">Pilih produk favorit Anda dari koleksi ini</p>
-            <span class="item-count" id="itemCount" style="display:none;">📦 <span id="countNumber">0</span> item tersedia</span>
+            <span class="item-count" id="itemCount" style="display:none;"><span id="countNumber">0</span> item tersedia</span>
         </div>
 
      
@@ -923,7 +887,7 @@
                 return `
                     <div class="cart-item">
                         <a href="/detail-produk.html?id=${encodeURIComponent(item.id || '')}" class="cart-item-link">
-                            <div class="cart-item-image"><img src="${image}" alt="" loading="lazy"></div>
+                            <div class="cart-item-image"><img src="${image}" alt="" loading="lazy" decoding="async"></div>
                             <div class="cart-item-info">
                                 <div class="cart-item-name">${escapeHtml(item.name || 'Produk')}</div>
                                 <div class="cart-item-price">${formatRupiah(item.price)}</div>
@@ -1035,7 +999,7 @@
                 const pointReward = Number(item.poinReward || 0);
 
                 return `
-                    <article class="product-card" style="animation-delay:${index * 0.05}s">
+                    <article class="product-card">
                         <a class="product-link" href="${detailUrl}">
                             <div class="product-image-wrapper">
                                 <img class="product-image" src="${imageUrl}" alt="${escapeHtml(item.name || 'Produk')}" loading="lazy"
@@ -1045,7 +1009,7 @@
                                         <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>
                                     </svg>
                                 </div>
-                                <span class="product-shipping-badge">✦ Super Murah</span>
+                                
                                 ${item.discount ? `<div class="product-badges"><span class="badge-sale">-${escapeHtml(item.discount)}%</span></div>` : ''}
                             </div>
                             <div class="product-info">
@@ -1054,7 +1018,7 @@
                                 ${item.oldPrice ? `<span class="old-price">${formatRupiah(item.oldPrice)}</span>` : ''}
                                 <div class="product-stats">
                                     <span class="sold-count">${soldSvg} Terjual ${formatNumber(item.sold)}</span>
-                                    <span class="product-location">${stockSvg} Stok: ${Number(item.stock || 1).toLocaleString('id-ID')}</span>
+                                    <span class="product-location">${stockSvg} Stok: ${Number(item.stock ?? 1).toLocaleString('id-ID')}</span>
                                 </div>
                                 ${pointReward > 0 ? `<div class="product-poin-badge" title="Dapat ${pointReward.toLocaleString('id-ID')} poin"><span>${coinSvg} +${pointReward.toLocaleString('id-ID')}</span></div>` : ''}
                             </div>
