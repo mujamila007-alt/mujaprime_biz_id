@@ -10,7 +10,7 @@ export default {
        return ticket.getPayload()
      },
      client(){
-       if(!/^https:\/\/[a-z0-9-]+\.turso\.io$/.test(env.TURSO_URL)||!env.TURSO_READ_TOKEN)throw Error('Configuration')
+       if(env.TURSO_URL!=='https://mujaprime-production-mujamila.aws-ap-southeast-1.turso.io'||!env.TURSO_READ_TOKEN)throw Error('Configuration')
        return createClient({url:env.TURSO_URL,authToken:env.TURSO_READ_TOKEN})
      }
    })
