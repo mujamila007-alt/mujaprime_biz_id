@@ -1,5 +1,11 @@
 # MUJA PRIME — Handover
 
+## 22 Desember 2026 WIB — audit API Instant lanjutan
+
+- PASS metadata Vercel: produksi dpl_2KDvNn56LhnF2gy1GzsY9SB8P5bu READY main 2a55ae4, isRollbackCandidate=true; deployment sebelumnya dpl_5FamWXP9Hom1bUorWwLosWtZuTUr juga kandidat rollback. Manual staging dpl_8L4wo31NtgiH3QFpEoGmjGNLkhjm READY, target null, meta kosong. Tidak membuktikan SHA atau sesi live.
+- PASS inventaris akun Cloudflare staging: Worker mujaprime-member-auth-staging deployment b68501c5-e260-4453-a93f-e8606f1f7b55 versi 91dc3094-cfee-4593-b140-64e301d9bebb 100%; D1 staging d0634939-6c90-48b6-b26e-8ef9213bac16 terdaftar terpisah dari backup. R2 hanya mujaprime2 pada akun ini; jangan gunakan sebagai sandbox. Metadata bukan bukti secret runtime atau restore.
+- NO-GO: belum ada bukti baru Colab, backup/restore, sesi live atau migrasi. Tidak ada perubahan runtime, kode aplikasi, data, secret, DNS atau billing. Audit berikutnya: verifikasi endpoint staging terproteksi dan binding secret tanpa membaca nilainya, kemudian uji lokal sebelum perubahan staging.
+
 ## 22 Desember 2026 WIB 17:32 — checkpoint Instant
 
 - PASS audit GitHub: HEAD staging 3607d50e61a47def4bf865ae5ca726e2c87a7734 sebelum commit dokumentasi ini. Handover dibaca kembali. Tidak ada konektor langsung Firestore, Colab, Neon atau Turso yang terlihat pada sesi ini; bukti PASS backup/restore produksi belum diperoleh. Jangan mengulang backup tanpa memeriksa hasil Colab sebelumnya.
