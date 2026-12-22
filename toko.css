@@ -605,3 +605,48 @@ html body.store-page .item-grid .product-poin-badge {background:#ffca80!importan
 html body.store-page .item-grid .product-poin-badge span {color:#402000!important;-webkit-text-fill-color:#402000!important;font:700 11px system-ui!important}
 html body.store-page .item-grid .product-add-cart {background:#ffb570!important;color:#301706!important;width:38px!important;height:38px!important}
 @media(max-width:355px){html body.store-page .muja-header .logo-text {font-size:18px!important;letter-spacing:1px!important}}
+
+/* Saved products, activity and rewards */
+html body #cartOverlay{z-index:12000!important;backdrop-filter:none!important;background:#050b14a8!important}
+html body #cartSidebar{z-index:12001!important;width:min(410px,96vw)!important;max-width:none!important;top:8px!important;bottom:8px!important;height:auto!important;border:1px solid var(--mp-line)!important;border-radius:26px!important;overflow:hidden!important;transition:none!important}
+html body #cartSidebar.open{right:2vw!important}
+html body #cartSidebar .cart-header{padding:16px 18px!important;background:var(--mp-surface)!important;border-bottom:1px solid var(--mp-line)!important}
+#cartSidebar .cart-header h3{font:730 20px system-ui!important;color:var(--mp-type)!important}
+#cartSidebar :is(.cart-close,.cart-remove){border:1px solid var(--mp-line)!important;color:var(--mp-type)!important;background:var(--mp-bg)!important;display:grid!important;place-items:center;flex:0 0 42px;width:42px!important;height:42px!important;border-radius:50%!important;cursor:pointer}
+#cartSidebar .cart-remove svg{color:#ea7279!important}
+html body #cartSidebar .cart-item{display:flex!important;align-items:center;gap:6px;border-radius:18px!important;background:var(--mp-bg)!important;padding:10px!important;margin:0 0 10px!important;border:1px solid var(--mp-line)!important;backdrop-filter:none!important}
+#cartSidebar .cart-item a{min-width:0;align-items:center}
+#cartSidebar .cart-item-image{width:clamp(48px,15vw,70px);aspect-ratio:1;flex-shrink:0}
+#cartSidebar .cart-item-image img{width:100%;height:100%;object-fit:cover;border-radius:13px}
+#cartSidebar :is(.cart-item-name,.cart-item-info){min-width:0;overflow-wrap:anywhere;color:var(--mp-type)!important;font:650 14px/1.4 system-ui!important}
+#cartSidebar .cart-item-price{font:750 15px system-ui!important;color:var(--mp-accent)!important;-webkit-text-fill-color:currentColor!important;margin-top:6px}
+#cartSidebar .cart-empty{text-align:center;color:var(--mp-muted);padding:44px 8px}
+#cartSidebar .cart-browse,.reward-page button.btn-redeem:not(:disabled){display:block;text-decoration:none;text-align:center;padding:14px;background:linear-gradient(105deg,#ff9962,#ffca71)!important;color:#281504!important;border-radius:28px!important;font:700 14px system-ui!important}
+#cartSidebar .cart-browse{margin:14px 16px max(16px,env(safe-area-inset-bottom))}
+html body.store-page:is(.member-page,.reward-page) main.container{max-width:880px!important;padding-bottom:110px!important}
+html body.member-page .history-list{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+html body.member-page .history-list .history-item{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:15px!important;background:var(--mp-surface)!important;border:1px solid var(--mp-line)!important;border-radius:18px!important;box-shadow:none!important;animation:none!important;backdrop-filter:none!important;flex-wrap:wrap}
+.member-page .history-main{flex:1 1 120px;min-width:0;overflow-wrap:anywhere}
+.member-page .history-side{margin-left:auto;text-align:right;max-width:100%}
+.member-page .history-title{white-space:normal!important;font:700 15px/1.4 system-ui!important;color:var(--mp-type)!important}
+.member-page .history-meta{margin-top:5px;color:var(--mp-muted)!important;font:400 13px/1.55 system-ui!important}
+.member-page .history-meta a{display:inline-flex;align-items:center;min-height:38px;color:var(--mp-accent);font-weight:700}
+.member-page .history-value{font:740 15px system-ui!important;color:var(--mp-accent)!important}
+.member-page .history-status{display:inline-block;padding:5px 10px!important;margin-top:6px;border-radius:20px!important}
+html body.reward-page .poin-hero{padding:26px!important;border-radius:25px!important;background:linear-gradient(118deg,#10443f,#16344a)!important;text-align:left!important;box-shadow:none!important;animation:none!important;position:relative}
+.reward-page .poin-hero::before,.reward-page .poin-hero::after,.reward-page .poin-unit{display:none!important}
+.reward-page .poin-hero .poin-icon-wrap{position:absolute;right:22px;top:20px;animation:none!important}
+.reward-page .poin-hero-label,.reward-page .poin-desc{color:#c2ebe4!important}
+.reward-page #poinDisplay{font:750 36px system-ui!important;color:#ffce86!important;-webkit-text-fill-color:currentColor!important;margin:6px 0}
+.reward-page #poinDisplay:after{content:' poin';font-size:18px}
+html body.reward-page #productsContainer .product-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+html body.reward-page #productsContainer .product-card{display:flex!important;flex-direction:column;border-radius:20px!important;overflow:hidden;min-width:0;transform:none!important;animation:none!important}
+.reward-page .product-body{display:flex;flex-direction:column;flex:1;padding:12px!important;gap:7px}
+.reward-page .product-name{color:var(--mp-type)!important;overflow-wrap:anywhere;font:700 14px/1.4 system-ui!important}
+.reward-page .product-cost-row{margin-top:auto!important}
+.reward-page .product-cost-val{color:var(--mp-accent)!important;-webkit-text-fill-color:currentColor!important}
+.reward-page .product-body .btn-redeem{min-height:44px!important;width:100%;border-radius:24px!important;box-shadow:none!important;padding:9px 4px!important}
+.reward-page .btn-redeem:disabled{color:var(--mp-muted)!important;background:var(--mp-bg)!important;opacity:1!important}
+.reward-page #confirmModal,.member-page #settingsModal{z-index:13000!important}
+@media(min-width:680px){html body.reward-page #productsContainer .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:355px){html body.store-page #header .site-title{font-size:17px!important;letter-spacing:1px!important}}

@@ -68,9 +68,91 @@
   const ready = (fn) => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, {once:true}) : fn();
   ready(() => {
     if (joinPage) styleJoinPage();
-    document.documentElement.classList.add('muja-pro-ui');
-    if (document.body) document.body.dataset.mujaUi = 'professional';
+    const account = /^\/akun-saya(\/index\.html|\/)?$/.test(location.pathname);
+    const rewards = /^\/tukar-point(\/index\.html|\/)?$/.test(location.pathname);
+    const masthead = document.querySelector('#header');
+    if ((account || rewards) && masthead && !document.querySelector('#storeSearch')) {
+      document.body.classList.add('store-page', account ? 'member-page' : 'reward-page');
+      const theme = masthead.querySelector('#themeToggleDesktop');
+      masthead.innerHTML = `<div class="container">
+    <div class="header-wrapper">
+      <div class="logo-section">
+        <label class="menu-toggle" for="sidebar-toggle" aria-label="Buka menu"></label>
+        <a class="site-logo" href="/"><img class="site-logo-mark" src="/muja-mark.webp" alt="" width="38" height="38"><span class="site-title">MUJA PRIME</span></a>
+      </div>
+      <form class="store-search" action="/semua-produk/" role="search" id="storeSearch">
+        <input type="search" name="q" placeholder="Cari produk..." aria-label="Cari produk">
+        <button type="submit">Cari</button>
+      </form>
+      <div class="header-actions">
+        <button type="button" class="action-btn1 search-toggle" aria-label="Cari produk" aria-expanded="false" aria-controls="storeSearch"></button>
+        <button type="button" class="action-btn" onclick="toggleCart()" aria-label="Keranjang"><span class="cart-badge" id="cartBadge">0</span></button>
+        <a class="action-btn" href="/akun-saya/" aria-label="Akun"></a>
+      </div>
+    </div>
+  </div>`;
+      const menu = document.querySelector('.sidebar-menu');
+      if (menu) {
+        if (!menu.querySelector('[href="/tutorial/"]')) menu.firstElementChild?.insertAdjacentHTML('afterend','<li><a href="/tutorial/">Video Tutorial</a></li>');
+        if (theme) {
+          const li=document.createElement('li');
+          theme.append(' Ganti tema'); li.append(theme); menu.append(li);
+        }
+      }
+      window.MujaCart?.updateBadge();
+    }
+    const catalog=document.querySelector('#productsContainer');
+    if(rewards && catalog){
+      const updateRewards=()=>{
+        catalog.querySelectorAll('.product-card').forEach(card=>{
+          const stock=card.querySelector('.stock-badge');
+          const button=card.querySelector('.btn-redeem');
+          if(!button) return;
+          if(/^0\s+Sisa$/i.test(stock?.textContent.trim())) {
+            button.disabled=true; button.textContent='Stok habis';
+            stock.textContent='Habis';stock.classList.add('out');
+          } else if (!button.disabled) button.textContent='Tukar poin';
+        });
+      };
+      updateRewards();
+      new MutationObserver(updateRewards).observe(catalog,{childList:true});
+    }
+    function enhanceCart(){
+    const drawer=document.querySelector('#cartSidebar');
+    if (drawer?.querySelector('.cart-browse')) return;
+    const items=drawer?.querySelector('#cartItems');
+    if(items) {
+      drawer.setAttribute('aria-label','Keranjang');
+      drawer.querySelector('.cart-close')?.setAttribute('aria-label','Tutup keranjang');
+      const title=drawer.querySelector('.cart-header h3');
+      const link=document.createElement('a');
+      link.href='/semua-produk/';link.className='cart-browse';link.textContent='Jelajahi produk';
+      drawer.append(link);
+      function syncDrawer(){
+        const count=items.querySelectorAll('.cart-item').length;
+        if(title) title.textContent='Keranjang · '+count;
+        items.querySelectorAll('.cart-remove').forEach(btn=>{
+          btn.setAttribute('aria-label','Hapus '+(btn.closest('.cart-item')?.querySelector('.cart-item-name')?.textContent||'produk'));
+          btn.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>';
+        });
+      }
+      syncDrawer();
+      new MutationObserver(syncDrawer).observe(items,{childList:true});
+    }
 
+
+    }
+    document.documentElement.classList.add('muja-pro-ui');
+    document.body.dataset.mujaUi='professional';
+    enhanceCart();
+    if(!document.querySelector('#cartSidebar')) {
+      const onCartOpen = event=>{
+        if(!event.target.closest('[onclick*="toggleCart"],.muja-cart-shortcut'))return;
+        enhanceCart();
+        if(document.querySelector('.cart-browse')) document.removeEventListener('click',onCartOpen);
+      };
+      document.addEventListener('click',onCartOpen);
+    }
     // Better accessibility without changing handlers.
     document.querySelectorAll('a[target="_blank"]').forEach(a => a.setAttribute('rel','noopener noreferrer'));
     document.querySelectorAll('img').forEach(img => {

@@ -230,6 +230,9 @@
     });
   }
 
+  const adminPage = /^\/admin(?:\.html)?\/?$/.test(location.pathname);
+  if (adminPage) window.mpAdminRows = (collection, rows) => new QuerySnapshot(collection, rows);
+
   async function api(payload) {
     const isSafeRead = payload && (payload.action === 'query' || payload.action === 'getDoc');
     // A signed-in admin opening the storefront still needs its public read path.
@@ -239,7 +242,7 @@
       payload = {...payload,publicCatalog:true};
     }
     const isWrite = payload && ['add', 'set', 'update', 'delete', 'batch'].includes(payload.action);
-    const cacheable = isCacheableRead(payload);
+    const cacheable = !adminPage && isCacheableRead(payload);
     const cached = cacheable ? getCachedRead(payload) : null;
     if (cached) return cached;
 
@@ -275,11 +278,15 @@
             }
             throw err;
           }
+          if (payload.action === 'query' && !Array.isArray(data?.docs)) {
+            throw new Error('Respons daftar tidak lengkap. Silakan coba lagi.');
+          }
           const result = data || {};
           if (result.recovery) {
             showDatabaseRecoveryNotice({code:result.recovery.readOnly?'CATALOG_READ_ONLY':'CATALOG_IMAGES_UNAVAILABLE',backend:result.recovery.backend,scope:result.recovery.scope});
           } else if (cacheable) cacheRead(payload, result);
           if (isWrite) {
+            if (adminPage) window.dispatchEvent(new Event('mp:admin-write'));
             const changedCollections = payload.action === 'batch'
               ? (payload.ops || []).map(op => op && op.collection)
               : [payload.collection];

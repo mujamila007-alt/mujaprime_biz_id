@@ -306,10 +306,10 @@ th {
     }
 </style>
 
-    <script src="/firebase-config.js?v=20261215-network-recovery-v1"></script>
+    <script src="/firebase-config.js?v=admin-lists-1"></script>
 
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
-    <link rel="stylesheet" href="/admin-professional.css?v=20260910-product-table-v2">
+    <link rel="stylesheet" href="/admin-professional.css?v=admin-lists-1">
     <script src="/professional-ui.js?v=20260907-pro-v3-adminfix" defer></script>
     <!-- FIX 2026-09-10: AI chat actions + Dialog APK removed -->
 
@@ -1421,10 +1421,10 @@ body { background-attachment: fixed !important; }
                     <button class="btn btn-primary" onclick="initAllPoin()">⭐ Init Poin</button>
                 </div>
             </div>
-            <div class="section-card" style="margin:16px 0;padding:16px;border:1px solid var(--border-2);border-radius:14px;">
-                <h3 style="margin:0 0 6px;">Atur / Reset Password Member</h3>
+            <details class="password-tools" style="margin:16px 0;padding:16px;border:1px solid var(--border-2);border-radius:14px;">
+                <summary>Kelola kata sandi anggota</summary>
                 <p style="margin:0 0 12px;color:var(--text-secondary);font-size:12px;line-height:1.6;">Gunakan untuk member lama yang belum memiliki password atau member yang lupa password. Pastikan identitas pemilik akun diverifikasi terlebih dahulu. Password lama tidak dapat ditampilkan kembali karena tersimpan sebagai hash satu arah. Admin dapat menetapkan password sementara baru, menampilkannya, lalu menyalinnya untuk diberikan kepada pemilik akun. Setelah login, minta member mengganti password melalui Pengaturan Akun → Keamanan.</p>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;align-items:center;">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px;align-items:center;">
                     <input id="memberPasswordEmail" type="email" placeholder="Email member" autocomplete="off" style="min-width:0;padding:10px;border-radius:9px;border:1px solid var(--border-2);background:var(--bg-card);color:var(--text-primary);">
                     <input id="memberPasswordNew" type="password" minlength="10" maxlength="128" placeholder="Password baru (min. 10 karakter)" autocomplete="new-password" style="min-width:0;padding:10px;border-radius:9px;border:1px solid var(--border-2);background:var(--bg-card);color:var(--text-primary);">
                     <input id="memberPasswordConfirm" type="password" minlength="10" maxlength="128" placeholder="Ulangi password baru" autocomplete="new-password" style="min-width:0;padding:10px;border-radius:9px;border:1px solid var(--border-2);background:var(--bg-card);color:var(--text-primary);">
@@ -1435,7 +1435,7 @@ body { background-attachment: fixed !important; }
                     <button class="btn btn-secondary" type="button" onclick="copyMemberTemporaryPassword()">Salin Password Sementara</button>
                 </div>
                 <div id="memberPasswordResult" style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:var(--bg-card2);font-size:13px;line-height:1.7;"></div>
-            </div>
+            </details>
             <div class="stats-grid">
                 <div class="stat-card"><h3>Total</h3><div class="value" id="totalRegistrations">0</div></div>
                 <div class="stat-card"><h3>Hari Ini</h3><div class="value" id="todayRegistrations">0</div></div>
@@ -1446,7 +1446,7 @@ body { background-attachment: fixed !important; }
                 <table>
                     <thead>
                         <tr>
-                            <th>Foto</th><th>Tanggal</th><th>Nama</th><th>WhatsApp</th><th>Email</th><th>Poin</th><th>Aksi</th>
+                            <th>Profil</th><th>Tanggal</th><th>Nama</th><th>WhatsApp</th><th>Email</th><th>Poin</th><th>Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="registrationsTableBody"></tbody>
@@ -2082,6 +2082,126 @@ let currentCollectionImageMethod = 'url';
         }
     })();
 
+
+    // Only a verified, writable dashboard can seed lists in this page.
+    let adminRevision = 0, dashboardRows = null, dashboardAt = 0;
+    const tabReads = new Map();
+    function forgetAdminRows() {
+        ++adminRevision;
+        dashboardRows = null;
+        tabReads.clear();
+    }
+    window.addEventListener('mp:admin-write', forgetAdminRows);
+    window.addEventListener('pagehide', forgetAdminRows);
+    window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
+    function millis(value) {
+        if (value?.iso) value = value.iso;
+        if (typeof value === 'number' && value > 0 && value < 1e11) return value * 1000;
+        return aiToMillis(value) || 0;
+    }
+    function listDate(value) {
+        const ms = millis(value);
+        return ms ? new Date(ms).toLocaleString('id-ID') : '—';
+    }
+    function fromDashboard(name, index, field, limit) {
+        if (!dashboardRows || !window.mpAdminRows || Date.now()-dashboardAt > 30000) return null;
+        const rows = dashboardRows[index].docs;
+        if (rows.length >= 5000) return null;
+        const docs = window.mpAdminRows(name, rows).docs;
+        if (field) docs.sort((a,b)=>millis(b.data()[field])-millis(a.data()[field]));
+        return docs.slice(0,limit);
+    }
+    function showTabData(tab, loader) {
+        const prior = tabReads.get(tab);
+        if (prior && (prior.busy || Date.now()-prior.at < 30000)) return;
+        return loader(true);
+    }
+    async function readPanel(tab, reload, run) {
+        const section = document.getElementById(tab+'Tab');
+        let bar = section.querySelector('.read-bar');
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.className='read-bar';
+            bar.innerHTML='<span role="status"></span><button type="button">Perbarui</button>';
+            const heading=section.querySelector('.section-header');
+            if(heading) heading.after(bar); else section.prepend(bar);
+        }
+        const button=bar.querySelector('button'), label=bar.firstChild;
+        button.onclick=()=>reload();
+        const state={busy:true,at:0};
+        tabReads.set(tab,state);
+        const current=()=>tabReads.get(tab)===state;
+        const saved=bar.dataset.saved;
+        if (!saved) section.querySelectorAll('.stat-card .value').forEach(el=>el.textContent='—');
+        button.disabled=true;
+        label.textContent=saved?'Memperbarui · Data terakhir '+saved:'Memuat data…';
+        bar.dataset.state='loading';
+        const slow=setTimeout(()=>{if(current()) label.textContent='Koneksi lambat · Masih memuat…'},3500);
+        try {
+            await run(current);
+            if (!current()) return false;
+            state.at=Date.now();
+            bar.dataset.saved=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+            label.textContent='Dimuat pukul '+bar.dataset.saved;
+            bar.dataset.state='ready';
+            button.textContent='Perbarui';
+            return true;
+        } catch(error) {
+            if (!current()) return false;
+            if ([401,403].includes(error.status)) {
+                forgetAdminRows();
+                document.getElementById('mainPanel').style.display='none';
+                document.getElementById('loginScreen').style.display='block';
+                document.getElementById('passwordInput').value='';
+                showToast('Sesi admin perlu diverifikasi kembali. Silakan masuk ulang.', 'error');
+                return false;
+            }
+            const reason=error.code==='RESOURCE_EXHAUSTED'?'Kuota database tercapai':'Gagal memuat data';
+            bar.dataset.state='failed';
+            label.textContent=reason+(saved?' · Menampilkan data lama pukul '+saved:' · Data belum tersedia');
+            button.textContent='Coba lagi';
+            if (!saved) {
+                const body=section.querySelector('tbody');
+                if(body) body.innerHTML='<tr><td colspan="12">Data belum berhasil dimuat.</td></tr>';
+                section.querySelectorAll('.stat-card .value').forEach(el=>el.textContent='—');
+            }
+            return false;
+        } finally {
+            clearTimeout(slow);
+            if (current()) {button.disabled=false; state.busy=false;}
+            else if(!tabReads.has(tab)){button.disabled=false; label.textContent='Data berubah · Perbarui daftar';}
+        }
+    }
+    function pageRows(body, rows, render, page) {
+        const size=35, start=page*size;
+        const wrap=body.closest('.table-wrapper')||body.closest('table');
+        let pager=wrap.nextElementSibling;
+        if(!pager?.classList.contains('list-pages')){
+            pager=document.createElement('div');pager.className='list-pages';wrap.after(pager);
+        }
+        pager.replaceChildren();
+        if(rows.length>size) {
+            for (const [step,title] of [[-1,'Sebelumnya'],[1,'Berikutnya']]){
+                const btn=document.createElement('button');
+                btn.type='button';btn.textContent=title;
+                btn.disabled=step<0?!page:start+size>=rows.length;
+                btn.onclick=()=>{render(rows,page+step);wrap.scrollIntoView({block:'nearest'})};
+                pager.append(btn);
+                if(step<0) pager.append((start+1)+'–'+Math.min(start+size,rows.length)+' / '+rows.length);
+            }
+        }
+        return rows.slice(start,start+size);
+    }
+    async function showProductPicture(button) {
+        button.disabled=true;
+        try {
+            const doc=await db.collection('products').doc(button.closest('tr').dataset.id).get();
+            const src=doc.data()?.imageUrl;
+            if(!src){button.textContent='—';return;}
+            const img=new Image();img.className='product-image';img.alt='Produk';img.src=src;
+            button.replaceWith(img);
+        } catch {button.textContent='Ulangi';button.disabled=false;}
+    }
     // ========== SWITCH TAB ==========
     function switchTab(tab) {
         document.querySelectorAll('.tab').forEach(function(t) {
@@ -2091,18 +2211,18 @@ let currentCollectionImageMethod = 'url';
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });
-        if (tab === 'dashboard') { document.getElementById('dashboardTab').style.display = 'block'; loadDashboard(); }
-        else if (tab === 'products') { document.getElementById('productsTab').style.display = 'block'; loadProducts(); }
-        else if (tab === 'registrations') { document.getElementById('registrationsTab').style.display = 'block'; loadRegistrations(); }
+        if (tab === 'dashboard') { document.getElementById('dashboardTab').style.display = 'block'; showTabData(tab,loadDashboard); }
+        else if (tab === 'products') { document.getElementById('productsTab').style.display = 'block'; showTabData(tab,loadProducts); }
+        else if (tab === 'registrations') { document.getElementById('registrationsTab').style.display = 'block'; showTabData(tab,loadRegistrations); }
         else if (tab === 'manualMembers') { document.getElementById('manualMembersTab').style.display = 'block'; loadManualMembers(); }
         else if (tab === 'capcutMembers') { document.getElementById('capcutMembersTab').style.display = 'block'; loadManualMembers('capcut'); }
-        else if (tab === 'leaderboard') { document.getElementById('leaderboardTab').style.display = 'block'; loadLeaderboardAdmin(); }
-        else if (tab === 'poinProducts') { document.getElementById('poinProductsTab').style.display = 'block'; loadPoinProducts(); }
-        else if (tab === 'poinRedeems') { document.getElementById('poinRedeemsTab').style.display = 'block'; loadPoinRedeems(); }
-        else if (tab === 'sections') { document.getElementById('sectionsTab').style.display = 'block'; loadSections(); }
+        else if (tab === 'leaderboard') { document.getElementById('leaderboardTab').style.display = 'block'; showTabData(tab,loadLeaderboardAdmin); }
+        else if (tab === 'poinProducts') { document.getElementById('poinProductsTab').style.display = 'block'; showTabData(tab,loadPoinProducts); }
+        else if (tab === 'poinRedeems') { document.getElementById('poinRedeemsTab').style.display = 'block'; showTabData(tab,loadPoinRedeems); }
+        else if (tab === 'sections') { document.getElementById('sectionsTab').style.display = 'block'; showTabData(tab,loadSections); }
         else if (tab === 'collectionItems') { document.getElementById('collectionItemsTab').style.display = 'block'; loadCollectionGroups(); }
-        else if (tab === 'orders') { document.getElementById('ordersTab').style.display = 'block'; loadOrders(); }
-        else if (tab === 'userPoinLogs') { document.getElementById('userPoinLogsTab').style.display = 'block'; loadUserPoinLogs(); }
+        else if (tab === 'orders') { document.getElementById('ordersTab').style.display = 'block'; showTabData(tab,loadOrders); }
+        else if (tab === 'userPoinLogs') { document.getElementById('userPoinLogsTab').style.display = 'block'; showTabData(tab,loadUserPoinLogs); }
         else if (tab === 'appInstalls') { document.getElementById('appInstallsTab').style.display = 'block'; loadAppInstalls(); }
         else if (tab === 'aiChats') { document.getElementById('aiChatsTab').style.display = 'block'; loadAiChats(); }
     }
@@ -2258,7 +2378,7 @@ let currentCollectionImageMethod = 'url';
                 '<td><span class="manual-member-chip ' + manualMemberStatusClass(status) + '">' + manualMemberStatusLabel(status) + '</span></td>' +
                 '<td style="max-width:220px;font-size:12px;color:var(--text-secondary);">' + notes + '</td>' +
                 '<td style="white-space:nowrap;">' +
-                    '<button class="action-btn edit-stock" onclick="addManualMemberMonth(\'' + d.id + '\',\'' + config.type + '\')" title="Tambah bulan berjalan">+1 Bulan</button>' +
+                    '<button aria-label="Ubah stok" class="action-btn edit-stock" onclick="addManualMemberMonth(\'' + d.id + '\',\'' + config.type + '\')" title="Tambah bulan berjalan">+1 Bulan</button>' +
                     '<button class="action-btn edit-btn" onclick="editManualMember(\'' + d.id + '\',\'' + config.type + '\')">Edit</button>' +
                     '<button class="action-btn delete-btn" onclick="deleteManualMember(\'' + d.id + '\',\'' + config.type + '\')">Hapus</button>' +
                 '</td>' +
@@ -2661,11 +2781,14 @@ let currentCollectionImageMethod = 'url';
     window.repairFirebaseBackup=repairFirebaseBackup;
     window.changeFirebaseBackend=changeFirebaseBackend;
 
-    async function loadDashboard() {
+    function loadDashboard() {
+        return readPanel('dashboard',loadDashboard,async current=>{
+        const revision=adminRevision;
+        dashboardRows=null;
         window.mpOpenReceipt?.();
         loadFirebaseFailoverStatus();
         const health = [];
-        try {
+
             // Satu request Vercel untuk seluruh ringkasan. Ini menghindari 6 cold-start/request terpisah.
             // Field besar (foto profil dan bukti pembayaran base64) tidak ikut dikirim ke dashboard.
             const multi = await window.mujaDbApi({
@@ -2680,7 +2803,10 @@ let currentCollectionImageMethod = 'url';
                     { collection: 'poin_redeems' }
                 ]
             });
-            const result = multi.results || [];
+            if(!current() || revision!==adminRevision) return;
+            const result = multi.results;
+            if(!Array.isArray(result)||result.length!==6||result.some(x=>!Array.isArray(x?.docs))) throw Error('Ringkasan tidak lengkap');
+            if(!multi.recovery) {dashboardRows=result;dashboardAt=Date.now();}
             function docsAt(i){ return ((result[i] && result[i].docs) || []).map(function(r){ return { id:r.id, ...(r.data || {}) }; }); }
             const products = docsAt(0);
             const regs = docsAt(1);
@@ -2696,7 +2822,7 @@ let currentCollectionImageMethod = 'url';
             const emptyStock = products.filter(function(p){ return (p.status || 'active') === 'active' && Number(p.stock || 0) <= 0; }).length;
             const missingRedirect = products.filter(function(p){ return !p.redirectPage; }).length;
             const missingPoin = products.filter(function(p){ return Number(p.poinReward || 0) <= 0; }).length;
-            const badOrders = orders.filter(function(o){ return !(o.customerEmail || '').trim() || !(o.customerWa || '').trim(); }).length;
+            const badOrders = orders.filter(function(o){ return !(o.customerEmail || '').trim() || !String(o.customerWa || '').trim(); }).length;
             const pendingRedeems = redeems.filter(function(r){ return (r.status || 'pending') === 'pending'; }).length;
             const doneRedeems = redeems.filter(function(r){ return ['processed','done','selesai'].includes(r.status || ''); }).length;
             const redeemedCost = redeems.reduce(function(sum, r){ return sum + Number(r.cost || r.poinCost || 0); }, 0);
@@ -2739,17 +2865,7 @@ let currentCollectionImageMethod = 'url';
             else health.push({ level: 'ok', title: 'Penukaran poin beres', desc: 'Tidak ada penukaran poin berstatus menunggu.' });
 
             renderHealth(health);
-        } catch(e) {
-            console.error('Dashboard error:', e);
-            ['dashProducts','dashOrders','dashRevenue','dashUsers','dashPoin','dashWhatsappProducts','dashUnusedTokens','dashEmptyStock','dashRedeems','dashRedeemPending','dashRedeemDone','dashRedeemCost'].forEach(function(id) {
-                const el = document.getElementById(id);
-                if (el) el.textContent = '—';
-            });
-            const detail = e && e.code === 'RESOURCE_EXHAUSTED'
-                ? 'Layanan database sedang mencapai batas penggunaan. Angka tidak tersedia; ini bukan berarti datanya nol.'
-                : 'Koneksi ke database belum berhasil. Angka tidak tersedia; ini bukan berarti datanya nol.';
-            renderHealth([{ level: 'danger', title: 'Dashboard belum dapat memuat data', desc: detail }]);
-        }
+        });
     }
 
     function exportDashboardCSV() {
@@ -2777,12 +2893,14 @@ let currentCollectionImageMethod = 'url';
 
     // ========== LOG POIN - DENGAN NAMA USER ==========
 // ========== LOG POIN - AMBIL NAMA DARI DATA PENDAFTAR ==========
-async function loadUserPoinLogs() {
-    const tb = document.getElementById('userPoinLogsBody');
-    tb.innerHTML = '<tr><td colspan="10"><div class="loading-spinner"></div></td></tr>';
-    try {
-        // ✅ Ambil SEMUA data pendaftar dulu untuk mapping
-        const regSnap = await db.collection('registrations').get();
+    function loadUserPoinLogs(reuse=false) {
+        return readPanel('userPoinLogs', loadUserPoinLogs, async current=>{
+        const tb=document.getElementById('userPoinLogsBody');
+        const [regSnap,snap]=await Promise.all([
+          (reuse===true && fromDashboard('registrations',1)) || db.collection('registrations').exclude('photo').get(),
+          (reuse===true && fromDashboard('user_poins',3,'createdAt',100)) || db.collection('user_poins').orderBy('createdAt','desc').limit(100).get()
+        ]);
+        if(!current())return;
         const registrationMap = {}; // key: whatsapp, value: { name, email }
         const emailMap = {}; // key: email, value: { name, whatsapp }
         
@@ -2803,16 +2921,13 @@ async function loadUserPoinLogs() {
             }
         });
         
-        console.log('📋 Total pendaftar dimapping:', Object.keys(registrationMap).length);
-        
-        // ✅ Ambil log poin
-        const snap = await db.collection('user_poins').orderBy('createdAt', 'desc').limit(100).get();
+
         allPoinLogs = [];
         
         snap.forEach(doc => {
             const d = doc.data();
-            const wa = (d.whatsapp || '').trim();
-            const email = (d.email || '').toLowerCase().trim();
+            const wa = String(d.whatsapp || '').trim();
+            const email = String(d.email || '').toLowerCase().trim();
             
             // ✅ Cari nama dari Data Pendaftar
             let userName = '-';
@@ -2863,7 +2978,7 @@ async function loadUserPoinLogs() {
         }
         
         tb.innerHTML = allPoinLogs.map(l => {
-            const date = l.createdAt ? new Date(l.createdAt.toDate()).toLocaleString('id-ID') : '-';
+            const date = l.createdAt ? listDate(l.createdAt) : '-';
             const nameDisplay = escapeHtml(l._name);
             const isFromRegistration = l._name !== '-' && l._name !== (l.email || '-');
             
@@ -2879,17 +2994,14 @@ async function loadUserPoinLogs() {
         
         console.log('✅ Total log poin:', allPoinLogs.length);
         
-    } catch(e) { 
-        console.error('❌ Error loadUserPoinLogs:', e);
-        tb.innerHTML = '<tr><td colspan="6">❌ Gagal memuat: ' + escapeHtml(e.message) + '</td></tr>'; 
-    }
+    });
 }
     
     function exportPoinLogsCSV() {
         if (!allPoinLogs.length) { showToast('Tidak ada data', 'error'); return; }
         let csv = 'Tanggal,Nama,Email,WhatsApp,Poin,Produk\n';
         allPoinLogs.forEach(l => {
-            csv += '"' + (l.createdAt ? new Date(l.createdAt.toDate()).toLocaleString() : '') + '","' +
+            csv += '"' + (l.createdAt ? listDate(l.createdAt) : '') + '","' +
                    (l._name || '') + '","' + (l.email || '') + '","' + (l.whatsapp || '') + '","' +
                    (l.poinAdded || 0) + '","' + (l.productName || '') + '"\n';
         });
@@ -2950,7 +3062,7 @@ async function loadUserPoinLogs() {
                 '<td>' + formatNumber(remaining) + '</td>' +
                 '<td>' + statusHtml + '</td>' +
                 '<td style="min-width:230px;">' +
-                    '<button class="action-btn edit-stock" onclick="updatePoinRedeemStatus(\'' + r.id + '\',\'processed\')">Proses</button>' +
+                    '<button aria-label="Ubah stok" class="action-btn edit-stock" onclick="updatePoinRedeemStatus(\'' + r.id + '\',\'processed\')">Proses</button>' +
                     '<button class="action-btn edit-btn" onclick="updatePoinRedeemStatus(\'' + r.id + '\',\'done\')">Selesai</button>' +
                     '<button class="action-btn delete-btn" onclick="updatePoinRedeemStatus(\'' + r.id + '\',\'cancelled\')">Batal</button>' +
                     '<button class="action-btn delete-btn" onclick="deletePoinRedeem(\'' + r.id + '\')">Hapus</button>' +
@@ -2959,13 +3071,11 @@ async function loadUserPoinLogs() {
         }).join('');
     }
 
-    async function loadPoinRedeems() {
-        const tb = document.getElementById('poinRedeemsTableBody');
-        if (!tb) return;
-        tb.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px;"><div class="loading-spinner"></div></td></tr>';
-        try {
-            const snap = await db.collection('poin_redeems').orderBy('createdAt', 'desc').limit(300).get();
-            allPoinRedeems = snap.docs.map(function(doc) { return { id: doc.id, ...doc.data() }; });
+    function loadPoinRedeems(reuse=false) {
+        return readPanel('poinRedeems', loadPoinRedeems, async current=>{
+            const rows=(reuse===true && fromDashboard('poin_redeems',5,'createdAt',300)) || (await db.collection('poin_redeems').orderBy('createdAt','desc').limit(300).get()).docs;
+            if(!current())return;
+            allPoinRedeems = rows.map(function(doc) { return { id: doc.id, ...doc.data() }; });
             const total = allPoinRedeems.length;
             const pending = allPoinRedeems.filter(function(r){ return normalizeRedeemStatus(r.status) === 'pending'; }).length;
             const done = allPoinRedeems.filter(function(r){ const s = normalizeRedeemStatus(r.status); return s === 'processed' || s === 'done'; }).length;
@@ -2975,11 +3085,7 @@ async function loadUserPoinLogs() {
             document.getElementById('donePoinRedeems').textContent = done;
             document.getElementById('totalRedeemedPoin').textContent = formatNumber(totalCost);
             renderPoinRedeemsTable(allPoinRedeems);
-        } catch(e) {
-            console.error('Gagal load penukaran poin:', e);
-            tb.innerHTML = '<tr><td colspan="9" style="color:#ef4444;text-align:center;padding:30px;">❌ Gagal memuat penukaran poin: ' + escapeHtml(e.message || e) + '</td></tr>';
-            showToast('❌ Gagal memuat penukaran poin', 'error');
-        }
+        });
     }
 
     function searchPoinRedeems() {
@@ -3048,11 +3154,10 @@ async function loadUserPoinLogs() {
     }
 
     // ========== PRODUCTS ==========
-    async function loadProducts() {
-        const tb = document.getElementById('productsTableBody');
-        tb.innerHTML = '<tr><td colspan="9"><div class="loading-spinner"></div></td></tr>';
-        try {
-            const snap = await db.collection('products').get();
+    function loadProducts(reuse=false) {
+        return readPanel('products', loadProducts, async current=>{
+            const snap = (reuse===true && fromDashboard('products',0)) || await db.collection('products').get();
+            if(!current())return;
             allProducts = [];
             let sold = 0, price = 0, active = 0;
             snap.forEach(doc => {
@@ -3067,21 +3172,8 @@ async function loadUserPoinLogs() {
             document.getElementById('totalSold').textContent = formatNumber(sold);
             document.getElementById('activeProducts').textContent = active;
             document.getElementById('avgPrice').textContent = allProducts.length ? formatRupiah(price / allProducts.length) : 'Rp0';
-            renderProductsTable(allProducts);
-            return true;
-        } catch (e) {
-            ['totalProducts','totalSold','activeProducts','avgPrice'].forEach(function(id) {
-                const el = document.getElementById(id);
-                if (el) el.textContent = '—';
-            });
-            const message = e && e.code === 'RESOURCE_EXHAUSTED'
-                ? 'Layanan database sedang mencapai batas penggunaan.'
-                : 'Koneksi ke database belum berhasil.';
-            tb.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;">' +
-                '<strong>Daftar produk belum dapat dimuat.</strong><br><span style="font-size:12px;color:var(--text-muted);">' + message + ' Jangan menganggap daftar kosong.</span><br>' +
-                '<button type="button" class="btn btn-secondary" style="margin-top:10px;" onclick="loadProducts()">Coba lagi</button></td></tr>';
-            return false;
-        }
+            searchProducts();
+        });
     }
     
     function renderProductsTable(prods) {
@@ -3089,15 +3181,15 @@ async function loadUserPoinLogs() {
         if (!prods.length) { tb.innerHTML = '<tr><td colspan="9">📭 Tidak ada produk.</td></tr>'; return; }
         tb.innerHTML = prods.map(p => `
     <tr class="product-row" data-id="${p.id}" draggable="true" ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
-        <td><span class="drag-handle" title="Geser untuk urutkan">⋮⋮</span></td>
-        <td><img src="${p.imageUrl || 'https://placehold.co/48x48/1e1e2b/666'}" class="product-image" onerror="this.src='https://placehold.co/48x48/1e1e2b/666'"></td>
+        <td><span class="drag-handle" title="Geser untuk urutkan">⠿</span></td>
+        <td>${p.imageUrl ? '<img loading="lazy" decoding="async" src="'+escapeHtml(p.imageUrl).replace(/"/g,'&quot;')+'" class="product-image" alt="">' : '<button type="button" class="preview-image" onclick="showProductPicture(this)">Lihat</button>'}</td>
         <td><strong>${escapeHtml(p.name)}</strong></td>
         <td><span style="font-size:11px;background:${p.productType==='collection2'?'rgba(245,197,40,0.15)':(p.productType==='collection'?'rgba(59,130,246,0.15)':'rgba(16,185,129,0.15)')};color:${p.productType==='collection2'?'#f5c528':(p.productType==='collection'?'#3b82f6':'#10b981')};padding:3px 8px;border-radius:12px;">${p.productType==='collection2'?'📘 List 2':(p.productType==='collection'?'📁 Koleksi':'📄 Direct')}</span></td>
         <td>${formatRupiah(p.price)}</td>
-        <td><div style="display:flex;align-items:center;gap:5px;">${p.stock || 1} <button class="action-btn edit-stock" onclick="editStock('${p.id}', ${p.stock || 1})">✏️</button></div></td>
-        <td><div style="display:flex;align-items:center;gap:5px;">${(p.sold || 0).toLocaleString('id-ID')} <button class="action-btn edit-sold" onclick="editSold('${p.id}', ${p.sold || 0})">✏️</button></div></td>
+        <td><div style="display:flex;align-items:center;gap:5px;">${p.stock ?? 1} <button aria-label="Ubah stok" class="action-btn edit-stock" onclick="editStock('${p.id}', ${p.stock ?? 1})"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Edit"><path d="m15 5 4 4m-16 12 5-1L21 7l-4-4L4 16z"/></svg></button></div></td>
+        <td><div style="display:flex;align-items:center;gap:5px;">${(p.sold || 0).toLocaleString('id-ID')} <button aria-label="Ubah jumlah terjual" class="action-btn edit-sold" onclick="editSold('${p.id}', ${p.sold || 0})"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Edit"><path d="m15 5 4 4m-16 12 5-1L21 7l-4-4L4 16z"/></svg></button></div></td>
         <td><strong style="color:var(--gold-400);">${(p.poinReward || 0).toLocaleString('id-ID')}</strong> pts</td>
-        <td><button class="action-btn edit-btn" onclick="editProduct('${p.id}')">✏️</button> <button class="action-btn delete-btn" onclick="deleteProduct('${p.id}', '${escapeHtml(p.name).replace(/'/g, "\\'")}')">🗑️</button></td>
+        <td><button class="action-btn edit-btn" onclick="editProduct('${p.id}')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Edit"><path d="m15 5 4 4m-16 12 5-1L21 7l-4-4L4 16z"/></svg></button> <button class="action-btn delete-btn" onclick="deleteProduct('${p.id}', '${escapeHtml(p.name).replace(/'/g, "\\'")}')">🗑️</button></td>
     </tr>
 `).join('');
     }
@@ -3178,8 +3270,8 @@ function dragEnd(e) {
         draggedItem = null;
     }
 }
-    function editStock(id, cs) { const ns=prompt('Stok baru:',cs); if(ns!==null&&!isNaN(ns)&&parseInt(ns)>=0){db.collection('products').doc(id).update({stock:parseInt(ns)});showToast('✅ Stok diperbarui!','success');loadProducts();} }
-    function editSold(id, cs) { const ns=prompt('Jumlah terjual baru:',cs); if(ns!==null&&!isNaN(ns)&&parseInt(ns)>=0){db.collection('products').doc(id).update({sold:parseInt(ns)});showToast('✅ Diperbarui!','success');loadProducts();} }
+    async function editStock(id, cs) { const ns=prompt('Stok baru:',cs); if(ns!==null&&!isNaN(ns)&&parseInt(ns)>=0){try{await db.collection('products').doc(id).update({stock:parseInt(ns)});showToast('✅ Stok diperbarui!','success');loadProducts();}catch{showToast('Perubahan belum tersimpan','error')}} }
+    async function editSold(id, cs) { const ns=prompt('Jumlah terjual baru:',cs); if(ns!==null&&!isNaN(ns)&&parseInt(ns)>=0){try{await db.collection('products').doc(id).update({sold:parseInt(ns)});showToast('✅ Diperbarui!','success');loadProducts();}catch{showToast('Perubahan belum tersimpan','error')}} }
     function searchProducts() { const q=document.getElementById('productSearchInput').value.trim().toLowerCase();renderProductsTable(q?allProducts.filter(p=>(p.name||'').toLowerCase().includes(q)):allProducts);}
     function resetProductSearch(){document.getElementById('productSearchInput').value='';renderProductsTable(allProducts);}
     
@@ -3266,35 +3358,36 @@ function dragEnd(e) {
     function clearImagePreview(){uploadedImageBase64=null;document.getElementById('productImageFile').value='';document.getElementById('imagePreviewContainer').style.display='none';}
     
     // ========== REGISTRATIONS - DENGAN POIN ==========
-    async function loadRegistrations(){
-        const tb=document.getElementById('registrationsTableBody');
-        tb.innerHTML='<tr><td colspan="7"><div class="loading-spinner"></div></td></tr>';
-        try{
-            const snap=await db.collection('registrations').orderBy('registeredAt','desc').get();
+    function loadRegistrations(reuse=false) {
+        return readPanel('registrations', loadRegistrations, async current=>{
+            const snap=(reuse===true && fromDashboard('registrations',1,'registeredAt')) || await db.collection('registrations').exclude('photo').get();
+            if(!current())return;
             allRegistrations=[];
             snap.forEach(doc=>{allRegistrations.push({id:doc.id,...doc.data()});});
+            allRegistrations.sort((a,b)=>millis(b.registeredAt)-millis(a.registeredAt));
             const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
             const weekAgo=new Date(today.getTime()-7*24*60*60*1000);const monthAgo=new Date(now.getFullYear(),now.getMonth(),1);
             let tc=0,wc=0,mc=0;
-            allRegistrations.forEach(r=>{if(r.registeredAt){const d=r.registeredAt.toDate();if(d>=today)tc++;if(d>=weekAgo)wc++;if(d>=monthAgo)mc++;}});
+            allRegistrations.forEach(r=>{if(r.registeredAt){const d=new Date(millis(r.registeredAt));if(d>=today)tc++;if(d>=weekAgo)wc++;if(d>=monthAgo)mc++;}});
             document.getElementById('totalRegistrations').textContent=allRegistrations.length;
             document.getElementById('todayRegistrations').textContent=tc;
             document.getElementById('weekRegistrations').textContent=wc;
             document.getElementById('monthRegistrations').textContent=mc;
-            renderRegistrationsTable(allRegistrations);
-        }catch(e){tb.innerHTML='<tr><td colspan="7">❌ Gagal: '+e.message+'</td></tr>';}
+            searchRegistrations();
+        });
     }
     
-    function renderRegistrationsTable(list){
+    function renderRegistrationsTable(list,page=0){
         const tb=document.getElementById('registrationsTableBody');
+        list=pageRows(tb,list,renderRegistrationsTable,page);
         if(!list.length){tb.innerHTML='<tr><td colspan="7">📭 Tidak ada data.</td></tr>';return;}
         tb.innerHTML=list.map(r=>{
-            const date=r.registeredAt?new Date(r.registeredAt.toDate()).toLocaleString('id-ID'):'-';
-            const name=r.name||'-';const wa=r.whatsapp||'-';const email=r.email||'-';const photo=r.photo||'';
+            const date=r.registeredAt?listDate(r.registeredAt):'-';
+            const name=r.name||'-';const wa=String(r.whatsapp||'-');const email=r.email||'-';const photo=r.photo||'';
             const initials=name!=='-'?getInitial(name):(wa!=='-'?wa.substring(0,2).toUpperCase():'?');
             const poin=(r.poin!==undefined&&r.poin!==null)?Number(r.poin):0;
             const poinDisplay=poin.toLocaleString('id-ID');
-            const avatarHtml=(photo&&photo.startsWith('data:image'))?`<img src="${photo}" class="user-avatar-admin" style="width:36px;height:36px;border-radius:50%;object-fit:cover;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"><div class="user-avatar-admin" style="width:36px;height:36px;display:none;">${initials}</div>`:`<div class="user-avatar-admin" style="width:36px;height:36px;">${initials}</div>`;
+            const avatarHtml=(photo&&photo.startsWith('data:image'))?`<img src="${photo}" class="user-avatar-admin" style="width:36px;height:36px;border-radius:50%;object-fit:cover;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"><div class="user-avatar-admin" style="width:36px;height:36px;display:none;">${escapeHtml(initials)}</div>`:`<div class="user-avatar-admin" style="width:36px;height:36px;">${escapeHtml(initials)}</div>`;
             return `<tr><td>${avatarHtml}</td><td>${date}</td><td><strong>${escapeHtml(name)}</strong></td><td>${escapeHtml(wa)}</td><td><span style="color:var(--text-secondary);">${escapeHtml(email)}</span></td><td><strong style="color:var(--gold-400);font-size:14px;">⭐ ${poinDisplay}</strong></td><td style="white-space:nowrap;"><button class="action-btn edit-btn" onclick="openEditPoinModal('${escapeHtml(wa).replace(/'/g,"\\'")}', ${poin})">⭐</button> <button class="action-btn delete-btn" onclick="deleteUserAccount('${escapeHtml(wa).replace(/'/g,"\\'")}')">🗑️</button></td></tr>`;
         }).join('');
     }
@@ -3344,7 +3437,7 @@ function dragEnd(e) {
     }
     window.copyMemberTemporaryPassword=copyMemberTemporaryPassword;
 
-    function searchRegistrations(){const q=document.getElementById('regSearchInput').value.trim().toLowerCase();renderRegistrationsTable(q?allRegistrations.filter(r=>(r.name||'').toLowerCase().includes(q)||(r.whatsapp||'').includes(q)||(r.email||'').includes(q)):allRegistrations);}
+    function searchRegistrations(){const q=document.getElementById('regSearchInput').value.trim().toLowerCase();renderRegistrationsTable(q?allRegistrations.filter(r=>String(r.name||'').toLowerCase().includes(q)||String(r.whatsapp||'').includes(q)||String(r.email||'').includes(q)):allRegistrations);}
     function resetRegSearch(){document.getElementById('regSearchInput').value='';renderRegistrationsTable(allRegistrations);}
     
     async function deleteUserAccount(wa){
@@ -3378,7 +3471,7 @@ function dragEnd(e) {
     
     function exportToCSV(){if(!allRegistrations.length){showToast('Tidak ada data','error');return;}
     let csv='Nama,WhatsApp,Email,Tanggal,Poin\n';
-    allRegistrations.forEach(r=>{csv+='"'+ (r.name||'') +'","'+ (r.whatsapp||'') +'","'+ (r.email||'') +'","'+ (r.registeredAt?r.registeredAt.toDate().toLocaleString():'') +'","'+ (r.poin||0) +'"\n';});
+    allRegistrations.forEach(r=>{csv+='"'+ (r.name||'') +'","'+ (r.whatsapp||'') +'","'+ (r.email||'') +'","'+ (r.registeredAt?new Date(millis(r.registeredAt)).toLocaleString():'') +'","'+ (r.poin||0) +'"\n';});
     downloadFile(csv,'pendaftar.csv');}
     
     async function clearAllRegistrations(){if(!confirm('⚠️ HAPUS SEMUA PENDAFTAR?'))return;
@@ -3411,29 +3504,32 @@ function dragEnd(e) {
     }
     
     // ========== ORDERS - DENGAN HAPUS SEMUA ==========
-    async function loadOrders(){
-        const tb=document.getElementById('ordersTableBody');
-        tb.innerHTML='<tr><td colspan="8"><div class="loading-spinner"></div></td></tr>';
-        try{const snap=await db.collection('orders').exclude('paymentProof').orderBy('createdAt','desc').limit(1000).get();allOrders=[];
+    function loadOrders(reuse=false) {
+        return readPanel('orders', loadOrders, async current=>{
+        const snap=(reuse===true && fromDashboard('orders',2,'createdAt',1000)) || await db.collection('orders').exclude('paymentProof').orderBy('createdAt','desc').limit(1000).get();
+        if(!current())return;
+        allOrders=[];
         let tr=0;const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());const monthStart=new Date(now.getFullYear(),now.getMonth(),1);let tc=0,mc=0;
-        snap.forEach(doc=>{const o={id:doc.id,...doc.data()};allOrders.push(o);tr+=o.price||0;if(o.createdAt){const d=o.createdAt.toDate();if(d>=today)tc++;if(d>=monthStart)mc++;}});
+        snap.forEach(doc=>{const o={id:doc.id,...doc.data()};allOrders.push(o);tr+=o.price||0;if(o.createdAt){const d=new Date(millis(o.createdAt));if(d>=today)tc++;if(d>=monthStart)mc++;}});
         document.getElementById('totalOrders').textContent=allOrders.length;document.getElementById('todayOrders').textContent=tc;
         document.getElementById('monthOrders').textContent=mc;document.getElementById('totalRevenue').textContent=formatRupiah(tr);
-        renderOrdersTable(allOrders);}catch(e){console.error('Load orders error:',e);tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--ember-400);">❌ Gagal memuat pesanan<br><small>'+escapeHtml(e.message||'Periksa koneksi database')+'</small><br><button class="btn btn-secondary" style="margin-top:10px" onclick="loadOrders()">Coba Lagi</button></td></tr>';}
+        searchOrders();
+        });
     }
     
-    function renderOrdersTable(orders) {
+    function renderOrdersTable(orders,page=0) {
     const tb = document.getElementById('ordersTableBody');
+        orders=pageRows(tb,orders,renderOrdersTable,page);
     if (!orders.length) {
         tb.innerHTML = '<tr><td colspan="8">📭 Belum ada pesanan</td></tr>';
         return;
     }
     
     tb.innerHTML = orders.map((o, index) => {
-        const date = o.createdAt ? new Date(o.createdAt.toDate()).toLocaleString('id-ID') : '-';
-        const safeName = (o.customerName || '-').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-        const safeWa = (o.customerWa || '-').replace(/'/g, "\\'");
-        const safeProduct = (o.productName || '-').replace(/'/g, "\\'");
+        const date = o.createdAt ? listDate(o.createdAt) : '-';
+        const safeName = String(o.customerName || '-').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        const safeWa = String(o.customerWa || '-').replace(/'/g, "\\'");
+        const safeProduct = String(o.productName || '-').replace(/'/g, "\\'");
         
         return `<tr>
             <td style="font-size:11px;">${date}</td>
@@ -3491,27 +3587,27 @@ function dragEnd(e) {
         showToast('✅ Semua pesanan dihapus!','success');loadOrders();}catch(e){showToast('❌ Gagal: '+e.message,'error');}
     }
     
-    function searchOrders(){const q=document.getElementById('orderSearchInput').value.trim().toLowerCase();renderOrdersTable(q?allOrders.filter(o=>(o.customerName||'').toLowerCase().includes(q)||(o.customerWa||'').includes(q)||(o.productName||'').toLowerCase().includes(q)):allOrders);}
+    function searchOrders(){const q=document.getElementById('orderSearchInput').value.trim().toLowerCase();renderOrdersTable(q?allOrders.filter(o=>String(o.customerName||'').toLowerCase().includes(q)||String(o.customerWa||'').includes(q)||String(o.productName||'').toLowerCase().includes(q)):allOrders);}
     function resetOrderSearch(){document.getElementById('orderSearchInput').value='';renderOrdersTable(allOrders);}
-    function exportOrdersCSV(){if(!allOrders.length){showToast('Tidak ada data','error');return;}let csv='Tanggal,Nama,WhatsApp,Produk,Total,Metode\n';allOrders.forEach(o=>{csv+='"'+ (o.createdAt?new Date(o.createdAt.toDate()).toLocaleString():'') +'","'+ (o.customerName||'') +'","'+ (o.customerWa||'') +'","'+ (o.productName||'') +'","'+ (o.price||0) +'","'+ (o.paymentMethod||'') +'"\n';});downloadFile(csv,'pesanan.csv');}
+    function exportOrdersCSV(){if(!allOrders.length){showToast('Tidak ada data','error');return;}let csv='Tanggal,Nama,WhatsApp,Produk,Total,Metode\n';allOrders.forEach(o=>{csv+='"'+ (o.createdAt?listDate(o.createdAt):'') +'","'+ (o.customerName||'') +'","'+ (o.customerWa||'') +'","'+ (o.productName||'') +'","'+ (o.price||0) +'","'+ (o.paymentMethod||'') +'"\n';});downloadFile(csv,'pesanan.csv');}
     
     // ========== POIN PRODUCTS ==========
-    async function loadPoinProducts(){
-        const tb=document.getElementById('poinProductsTableBody');tb.innerHTML='<tr><td colspan="10"><div class="loading-spinner"></div></td></tr>';
-        try{const snap=await db.collection('poin_products').orderBy('cost','asc').get();allPoinProducts=[];
+    function loadPoinProducts(reuse=false) {
+        return readPanel('poinProducts', loadPoinProducts, async current=>{
+        const snap=await db.collection('poin_products').orderBy('cost','asc').get();if(!current())return;allPoinProducts=[];
         let min=Infinity,max=0,total=0;
         snap.forEach(doc=>{const p={id:doc.id,...doc.data()};allPoinProducts.push(p);const c=p.cost||0;if(c<min)min=c;if(c>max)max=c;total+=c;});
         document.getElementById('totalPoinProducts').textContent=allPoinProducts.length;
         document.getElementById('minPoinProduct').textContent=allPoinProducts.length?min.toLocaleString('id-ID'):'0';
         document.getElementById('maxPoinProduct').textContent=allPoinProducts.length?max.toLocaleString('id-ID'):'0';
         document.getElementById('avgPoinProduct').textContent=allPoinProducts.length?Math.round(total/allPoinProducts.length).toLocaleString('id-ID'):'0';
-        renderPoinProductsTable(allPoinProducts);}catch(e){tb.innerHTML='<tr><td colspan="6">❌ Gagal</td></tr>';}
+        renderPoinProductsTable(allPoinProducts);});
     }
     
     function renderPoinProductsTable(prods){
         const tb=document.getElementById('poinProductsTableBody');
         if(!prods.length){tb.innerHTML='<tr><td colspan="6">📭 Tidak ada produk.</td></tr>';return;}
-        tb.innerHTML=prods.map(p=>`<tr><td><img src="${p.imageUrl||'https://placehold.co/48x48/1e1e2b/666'}" class="product-image" onerror="this.src='https://placehold.co/48x48/1e1e2b/666'"></td><td><strong>${escapeHtml(p.name)}</strong></td><td><span style="font-size:11px;background:${p.productType==='collection'?'rgba(59,130,246,0.15)':'rgba(16,185,129,0.15)'};color:${p.productType==='collection'?'#3b82f6':'#10b981'};padding:3px 8px;border-radius:12px;">${p.productType==='collection'?'📁 Koleksi':'📄 Direct'}</span></td><td><strong style="color:var(--gold-400);">${(p.cost||0).toLocaleString('id-ID')}</strong> poin</td><td>${p.stock||0}</td><td>${p.status==='active'?'<span style="color:var(--jade-500);">● Aktif</span>':'<span style="color:var(--text-muted);">○ Nonaktif</span>'}</td><td><button class="action-btn edit-btn" onclick="editPoinProduct('${p.id}')">✏️</button> <button class="action-btn delete-btn" onclick="deletePoinProduct('${p.id}','${escapeHtml(p.name).replace(/'/g,"\\'")}')">🗑️</button></td></tr>`).join('');
+        tb.innerHTML=prods.map(p=>`<tr><td><img src="${p.imageUrl||'https://placehold.co/48x48/1e1e2b/666'}" class="product-image" onerror="this.src='https://placehold.co/48x48/1e1e2b/666'"></td><td><strong>${escapeHtml(p.name)}</strong></td><td><span style="font-size:11px;background:${p.productType==='collection'?'rgba(59,130,246,0.15)':'rgba(16,185,129,0.15)'};color:${p.productType==='collection'?'#3b82f6':'#10b981'};padding:3px 8px;border-radius:12px;">${p.productType==='collection'?'📁 Koleksi':'📄 Direct'}</span></td><td><strong style="color:var(--gold-400);">${(p.cost||0).toLocaleString('id-ID')}</strong> poin</td><td>${p.stock||0}</td><td>${p.status==='active'?'<span style="color:var(--jade-500);">● Aktif</span>':'<span style="color:var(--text-muted);">○ Nonaktif</span>'}</td><td><button class="action-btn edit-btn" onclick="editPoinProduct('${p.id}')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Edit"><path d="m15 5 4 4m-16 12 5-1L21 7l-4-4L4 16z"/></svg></button> <button class="action-btn delete-btn" onclick="deletePoinProduct('${p.id}','${escapeHtml(p.name).replace(/'/g,"\\'")}')">🗑️</button></td></tr>`).join('');
     }
     
     function searchPoinProducts(){const q=document.getElementById('poinProductSearchInput').value.trim().toLowerCase();renderPoinProductsTable(q?allPoinProducts.filter(p=>(p.name||'').toLowerCase().includes(q)):allPoinProducts);}
@@ -3531,14 +3627,14 @@ function dragEnd(e) {
     function closePoinProductModal(){document.getElementById('poinProductModal').classList.remove('active');}
     
     // ========== SECTIONS ==========
-    async function loadSections(){
-        const tb=document.getElementById('sectionsTableBody');tb.innerHTML='<tr><td colspan="7"><div class="loading-spinner"></div></td></tr>';
-        try{const snap=await db.collection('sections').orderBy('order','asc').get();allSections=[];let ac=0,ic=0;
+    function loadSections(reuse=false) {
+        return readPanel('sections', loadSections, async current=>{
+        const snap=await db.collection('sections').orderBy('order','asc').get();if(!current())return;allSections=[];let ac=0,ic=0;
         snap.forEach(doc=>{const s={id:doc.id,...doc.data()};allSections.push(s);if(s.status==='active')ac++;else ic++;});
         document.getElementById('totalSections').textContent=allSections.length;document.getElementById('activeSections').textContent=ac;document.getElementById('inactiveSections').textContent=ic;
-        renderSectionsTable(allSections);}catch(e){tb.innerHTML='<tr><td colspan="7">❌ Gagal</td></tr>';}
+        renderSectionsTable(allSections);});
     }
-    function renderSectionsTable(sec){const tb=document.getElementById('sectionsTableBody');if(!sec.length){tb.innerHTML='<tr><td colspan="7">📭 Belum ada section.</td></tr>';return;}tb.innerHTML=sec.map((s,i)=>`<tr><td><span class="drag-handle">⋮⋮</span></td><td><strong>${escapeHtml(s.title)}</strong></td><td style="font-size:20px;">${s.icon||'📌'}</td><td>${s.type==='new'?'🆕 Terbaru':s.type==='popular'?'🔥 Best Seller':s.type==='discount'?'💰 Diskon':'✨ Custom'}</td><td>${s.status==='active'?'<span style="color:var(--jade-500);">● Aktif</span>':'<span style="color:var(--text-muted);">○ Nonaktif</span>'}</td><td>${s.order||i}</td><td><button class="action-btn edit-btn" onclick="editSection('${s.id}')">✏️</button> <button class="action-btn delete-btn" onclick="deleteSection('${s.id}','${escapeHtml(s.title).replace(/'/g,"\\'")}')">🗑️</button></td></tr>`).join('');}
+    function renderSectionsTable(sec){const tb=document.getElementById('sectionsTableBody');if(!sec.length){tb.innerHTML='<tr><td colspan="7">📭 Belum ada section.</td></tr>';return;}tb.innerHTML=sec.map((s,i)=>`<tr><td><span class="drag-handle">⋮⋮</span></td><td><strong>${escapeHtml(s.title)}</strong></td><td style="font-size:20px;">${s.icon||'📌'}</td><td>${s.type==='new'?'🆕 Terbaru':s.type==='popular'?'🔥 Best Seller':s.type==='discount'?'💰 Diskon':'✨ Custom'}</td><td>${s.status==='active'?'<span style="color:var(--jade-500);">● Aktif</span>':'<span style="color:var(--text-muted);">○ Nonaktif</span>'}</td><td>${s.order||i}</td><td><button class="action-btn edit-btn" onclick="editSection('${s.id}')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Edit"><path d="m15 5 4 4m-16 12 5-1L21 7l-4-4L4 16z"/></svg></button> <button class="action-btn delete-btn" onclick="deleteSection('${s.id}','${escapeHtml(s.title).replace(/'/g,"\\'")}')">🗑️</button></td></tr>`).join('');}
     function openSectionModal(){document.getElementById('sectionModalTitle').textContent='Tambah Section';document.getElementById('sectionForm').reset();document.getElementById('sectionStatus').value='active';document.getElementById('sectionOrder').value=allSections.length;document.getElementById('sectionModal').classList.add('active');}
     async function editSection(id){try{const doc=await db.collection('sections').doc(id).get();if(doc.exists){const d=doc.data();document.getElementById('sectionModalTitle').textContent='Edit Section';document.getElementById('sectionId').value=id;document.getElementById('sectionTitle').value=d.title||'';document.getElementById('sectionIcon').value=d.icon||'';document.getElementById('sectionType').value=d.type||'custom';document.getElementById('sectionDesc').value=d.description||'';document.getElementById('sectionStatus').value=d.status||'active';document.getElementById('sectionOrder').value=d.order||0;document.getElementById('sectionModal').classList.add('active');}}catch(e){showToast('Gagal','error');}}
     async function deleteSection(id,name){if(!confirm('Hapus "'+name+'"?'))return;try{await db.collection('sections').doc(id).delete();showToast('✅ Dihapus','success');loadSections();}catch(e){showToast('Gagal','error');}}
@@ -3546,8 +3642,12 @@ function dragEnd(e) {
     function closeSectionModal(){document.getElementById('sectionModal').classList.remove('active');}
     
     // ========== LEADERBOARD ==========
-    async function loadLeaderboardAdmin(){const tb=document.getElementById('leaderboardAdminTableBody');tb.innerHTML='<tr><td colspan="10"><div class="loading-spinner"></div></td></tr>';try{const snap=await db.collection('leaderboard').orderBy('purchaseCount','desc').get();allLeaderboard=[];snap.forEach(doc=>allLeaderboard.push({id:doc.id,...doc.data()}));renderLeaderboardTable();}catch(e){tb.innerHTML='<tr><td colspan="6">❌ Gagal</td></tr>';}}
-    function renderLeaderboardTable(){const tb=document.getElementById('leaderboardAdminTableBody');if(!allLeaderboard.length){tb.innerHTML='<tr><td colspan="6">📭 Belum ada data.</td></tr>';return;}tb.innerHTML=allLeaderboard.map((item,i)=>`<tr><td><strong>${i+1}</strong></td><td>${escapeHtml(item.userName||'-')}</td><td>${escapeHtml(item.userWa||'-')}</td><td><strong>${item.purchaseCount||0}</strong></td><td>${item.isVIP?'👑 VIP':'-'}</td><td><button class="action-btn edit-btn" onclick="editLeaderboardEntry('${item.id}')">✏️</button> <button class="action-btn delete-btn" onclick="deleteLeaderboardEntry('${item.id}')">🗑️</button></td></tr>`).join('');}
+    function loadLeaderboardAdmin(){return readPanel('leaderboard',loadLeaderboardAdmin,async current=>{
+        const snap=await db.collection('leaderboard').orderBy('purchaseCount','desc').get();
+        if(!current())return;
+        allLeaderboard=snap.docs.map(doc=>({id:doc.id,...doc.data()}));renderLeaderboardTable();
+    });}
+    function renderLeaderboardTable(){const tb=document.getElementById('leaderboardAdminTableBody');if(!allLeaderboard.length){tb.innerHTML='<tr><td colspan="6">📭 Belum ada data.</td></tr>';return;}tb.innerHTML=allLeaderboard.map((item,i)=>`<tr><td><strong>${i+1}</strong></td><td>${escapeHtml(item.userName||'-')}</td><td>${escapeHtml(item.userWa||'-')}</td><td><strong>${item.purchaseCount||0}</strong></td><td>${item.isVIP?'👑 VIP':'-'}</td><td><button class="action-btn edit-btn" onclick="editLeaderboardEntry('${item.id}')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Edit"><path d="m15 5 4 4m-16 12 5-1L21 7l-4-4L4 16z"/></svg></button> <button class="action-btn delete-btn" onclick="deleteLeaderboardEntry('${item.id}')">🗑️</button></td></tr>`).join('');}
     function openLeaderboardModal(){document.getElementById('leaderboardModalTitle').textContent='Tambah Top Pembeli';document.getElementById('leaderboardForm').reset();document.getElementById('leaderboardModal').classList.add('active');}
     async function editLeaderboardEntry(id){try{const doc=await db.collection('leaderboard').doc(id).get();if(doc.exists){const d=doc.data();document.getElementById('leaderboardModalTitle').textContent='Edit Top Pembeli';document.getElementById('leaderboardId').value=id;document.getElementById('leaderboardName').value=d.userName||'';document.getElementById('leaderboardWa').value=d.userWa||'';document.getElementById('leaderboardCount').value=d.purchaseCount||0;document.getElementById('leaderboardVip').checked=d.isVIP||false;document.getElementById('leaderboardModal').classList.add('active');}}catch(e){showToast('Gagal','error');}}
     async function saveLeaderboardEntry(e){e.preventDefault();const id=document.getElementById('leaderboardId').value;const data={userName:document.getElementById('leaderboardName').value.trim(),userWa:document.getElementById('leaderboardWa').value.trim(),purchaseCount:parseInt(document.getElementById('leaderboardCount').value)||0,isVIP:document.getElementById('leaderboardVip').checked,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};if(!data.userName||!data.userWa){showToast('Nama dan WA wajib!','error');return;}try{if(!id){data.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection('leaderboard').add(data);}else{await db.collection('leaderboard').doc(id).update(data);}closeLeaderboardModal();loadLeaderboardAdmin();showToast('✅ Berhasil','success');}catch(e){showToast('Gagal','error');}}
@@ -3577,7 +3677,7 @@ async function loadCollectionGroups() {
     const select = document.getElementById('collectionGroupSelect');
     select.innerHTML = '<option value="">-- Pilih Produk Koleksi --</option>';
     try {
-        const snap = await db.collection('products').get();
+        const snap = fromDashboard('products',0) || await db.collection('products').get();
         allCollectionGroups = [];
         snap.forEach(doc => {
             const data = {id:doc.id,...doc.data()};
@@ -3634,7 +3734,7 @@ tb.innerHTML = allCollectionItems.map(item => `
         <td><strong style="color:var(--gold-400);">${(item.poinReward||0).toLocaleString('id-ID')}</strong></td>
         <td><a href="${item.demoUrl||'#'}" target="_blank" style="color:var(--info);">🔗</a></td>
         <td>${item.order||0}</td>
-        <td><button class="action-btn edit-btn" onclick="editCollectionItem('${item.id}')">✏️</button> <button class="action-btn delete-btn" onclick="deleteCollectionItem('${item.id}','${escapeHtml(item.name).replace(/'/g,"\\'")}')">🗑️</button></td>
+        <td><button class="action-btn edit-btn" onclick="editCollectionItem('${item.id}')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Edit"><path d="m15 5 4 4m-16 12 5-1L21 7l-4-4L4 16z"/></svg></button> <button class="action-btn delete-btn" onclick="deleteCollectionItem('${item.id}','${escapeHtml(item.name).replace(/'/g,"\\'")}')">🗑️</button></td>
     </tr>
 `).join('');
         
