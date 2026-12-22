@@ -13,9 +13,9 @@ test('Private staging worker checks service binding, audience, issuer and active
   return {bind:(...args)=>({first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)})})}
  }}
  const origin='https://mujaprime-turso-preview-mujahiid.vercel.app'
- const env={MP_PREVIEW_DB:db,MP_SCOPE:'staging'}
+ const env={MP_PREVIEW_DB:db,MP_SCOPE:'staging',MP_VERCEL_BRIDGE_TOKEN:'fixture-bridge'}
  const call=(method,cookie='')=>worker.fetch(new Request(origin+'/api/mp-session',{
-  method,headers:{origin,cookie,authorization:'Bearer fixture'}
+  method,headers:{origin,cookie,'x-mp-bridge-token':'fixture-bridge',authorization:'Bearer fixture'}
  }),env)
  assert.equal((await call('POST')).status,503)
  const claims={iss:'accounts.google.com',aud:'wrong',sub:'sub1',email_verified:true,exp:Math.floor(Date.now()/1000)+600}
@@ -79,10 +79,10 @@ test('private Worker isolates verifier outages without exposing tokens or openin
   if(calls===1)throw new DOMException('timeout','TimeoutError')
   return new Response('unavailable',{status:503})
  }}
- const env={MP_SCOPE:'staging',MP_PREVIEW_DB:db,MP_GOOGLE_CLIENT_ID:'test',MP_GOOGLE_VERIFIER:verifier}
+ const env={MP_SCOPE:'staging',MP_VERCEL_BRIDGE_TOKEN:'fixture-bridge',MP_PREVIEW_DB:db,MP_GOOGLE_CLIENT_ID:'test',MP_GOOGLE_VERIFIER:verifier}
  for(let i=0;i<2;i++){
   const res=await worker.fetch(new Request(origin+'/api/mp-session',{
-   method:'POST',headers:{origin,authorization:'Bearer fixture'}
+   method:'POST',headers:{origin,'x-mp-bridge-token':'fixture-bridge',authorization:'Bearer fixture'}
   }),env)
   assert.equal(res.status,503)
   assert.equal(res.headers.get('cache-control'),'private, no-store')
@@ -93,3 +93,13 @@ test('private Worker isolates verifier outages without exposing tokens or openin
  assert.equal(guarded,2)
  assert.equal(reads,0)
 })
+
+ test('bridge fails closed before database access',async()=>{
+ const env={MP_SCOPE:'staging',MP_PREVIEW_DB:{prepare(){throw Error('unexpected DB access')}}}
+ const call=token=>worker.fetch(new Request('https://mujaprime-turso-preview-mujahiid.vercel.app/api/mp-session',{headers:token?{'x-mp-bridge-token':token}:{}}),env)
+ assert.equal((await (await call()).json()).code,'bridge-secret')
+ env.MP_VERCEL_BRIDGE_TOKEN='fixture-bridge'
+ assert.equal((await call()).status,403)
+ assert.equal((await call('wrong')).status,403)
+ assert.equal((await call('fixture-bridge')).status,401)
+ })
