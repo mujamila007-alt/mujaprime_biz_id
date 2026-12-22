@@ -1,4 +1,35 @@
 # MUJA PRIME — Handover
+
+## 22 Desember 2026 WIB — implementasi langsung
+
+Bagian ini menggantikan instruksi staging lama di bawah dan di lab/OPERATIONS.md. Gunakan branch staging/turso-resilience-20261221 untuk kode toko utama. Jangan terbitkan demo atau membuat storefront kedua. Riwayat di bawah dipertahankan untuk audit.
+
+### Produksi dan diagnosis
+
+- PASS pada waktu observasi, sebelum perubahan kode. Apex 308 ke www, HTML 200. Browser baru menampilkan tiga kategori, 14 entri di /semua-produk/ dan 14 gambar dengan naturalWidth positif. /detail-produk.html?id=Y60p9YhbTzfLmgJBxC0R menampilkan CapCut Rp20.000, stok 224, gambar 1254 px. Data diminta lewat firebase-config.js dan POST /api/db. NOT TESTED asal persis setiap dokumen (primary, temporary atau pemulihan) dan stabilitas jangka panjang. Tidak ada katalog contoh yang digunakan sebagai pengganti.
+- FAILED log produksi Vercel dpl_2KDvNn56LhnF2gy1GzsY9SB8P5bu, main 2a55ae4ec5036771d07cfc91aea454811ddc639a. POST /api/db pada 15.54 WIB mencatat Neon idleListener, Uncaught Exception, exit 129 dan peringatan arsip gambar. Ini bukti kegagalan proses, bukan bukti kuota Firebase habis. Vercel masih melayani trafik. Tidak ada deployment baru yang diminta.
+- PASS inventaris Cloudflare utama. Worker mujaprime-member-auth (deployment 34c93a83-f02c-4d5d-a0d4-64a6711564c3) terikat D1 mujaprime-member-auth, 58 baris muja_member_auth. Worker mujaprime-image-store (3d5907ba-276f-4a9a-a1ce-093ef07b5b50) terikat R2 mujaprime-images. Akun lain memuat D1 staging/backup, Worker cadangan dan R2 mujaprime2. Daftar zone dan Workers custom domain yang terlihat di kedua akun kosong. Jangan menganggap kontrol DNS tersedia.
+- FAILED GET tanpa cookie ke /api/mp-session pada deployment lama dpl_J6W7USKJvtNd6Zh45XRJC7orsWCF masih 503 bridge-secret. Worker staging b68501c5-e260-4453-a93f-e8606f1f7b55 mencantumkan binding secret, tidak membuktikan isi atau kecocokan. D1 staging 0 anggota aktif, 0 sesi. Tidak merotasi secret atau mengulang login Google.
+- BLOCKED backup sumber dan OAuth produksi. Firebase shoppe-muja-prime (Spark) menunjukkan 34K baca, 108 tulis dalam 24 jam, pengaturan PITR/backup terjadwal perlu upgrade. Host utama dan www tidak terlihat pada Authorized Domains proyek itu maupun mujaprime-cadangan. Pastikan proyek yang benar dari konfigurasi produksi dan periksa origin klien Google sebelum perubahan apa pun. Tidak ada upgrade.
+
+### Perubahan dan bukti
+
+- 45610a6efc54be4909668cfb37cb4eb3921a6cb1 menyatukan main dengan branch awal e885b8c56b602da7df99c67371ef2bb21da5e55f. vercel.json memulihkan rute utama, menonaktifkan Git deployment branch ini. .vercelignore mengecualikan demo, lab, API Preview dan bahan pengembangan. admin.html dan api/db.js kembali ke basis main sebelum perbaikan. Perubahan checkout dan adminuser-aktif mengikuti main.
+- 2f5ced3b5244eaa7636ed600cac534a9724436da api/_neon-pool.js, api/db.js, api/_firebase-auto.js dan tests/neon-idle.test.mjs menangani error koneksi idle di kedua pool tanpa mengulang transaksi. PASS dua tes lokal. NOT TESTED di runtime Vercel.
+- c9b48c4b741c604629841caf3c9d43124498d71c edge/business.mjs, edge/catalog.mjs dan operations/business.sql menambahkan proyeksi katalog aktif, kategori, pengaturan, indeks, transaksi keranjang dan checkout internal melalui kontrak libSQL. Belum dibuka ke HTTP. Pemetaan produk, voucher dan nilai poin produksi belum disahkan.
+- a69b24d7ea2de7a6747cde5b272f665d18e8c237 edge/{worker,router,session}.mjs, edge/package.json, operations/sessions.sql dan tests/direct.test.mjs. Worker parsial untuk www, verifikasi Google langsung, allowlist D1, cookie terotasi lewat POST dengan token valid, DELETE, katalog, ASSETS dan media publik R2. PASS empat tes SQLite lokal dengan binding dan identitas simulasi. Tes transaksi awal FAILED karena dua kolom points bertabrakan di hasil tes, diperbaiki dengan alias dan PASS. NOT TESTED bundling, Google nyata, D1 baru, R2 nyata dan cache edge. Skema D1 belum diterapkan. Jangan arahkan trafik ke router parsial, API lain masih 503.
+- d60fd1804e8453903567bcb64b9d1513944f9dc0 operations/check-restore.mjs dan tests/restore.test.mjs. PASS backup dan pemeriksaan restore SQLite sintetis, termasuk perubahan harga dengan total sama. Pemeriksaan ini khusus dua snapshot SQLite offline, tidak membuktikan backup Firestore.
+- 4e5ab71de0d1a81cc501411cf0befa16f7def34e edge/worker.mjs dan operations/verify-target.sql. PASS satu database baru mujaprime-production, Turso Starter Free, default aws-ap-southeast-1. Hanya DDL lab/schema.sql dan operations/business.sql. Run tanpa seleksi awal tidak menerapkan seluruh batch. Seleksi eksplisit dan Run All berhasil, verifikasi langsung 12 tabel, 5 indeks eksplisit, 0 relasi rusak, 0 produk, 0 pengguna, 0 pesanan. Jangan ulangi pembuatan. Belum ada token produksi baru, pengalihan aplikasi atau impor.
+- Reproduksi lokal bila kode terkait berubah dengan Node 24 dan perintah node --test tests/neon-idle.test.mjs tests/direct.test.mjs tests/restore.test.mjs. Total akhir PASS 7 tes lokal.
+
+### Batas rilis dan pemulihan
+
+1. BLOCKED sampai ada snapshot sumber konsisten dan terenkripsi, uji restore terpisah, pemetaan backend aktif, D1 dan media, serta pemeriksaan deployment Vercel. Setelah itu rilis perbaikan Neon terlebih dahulu, verifikasi halaman, POST /api/db dan laju exit 129. Bila gagal, rollback ke deployment main di atas. Tidak ada perubahan DNS, main, kredensial, pembayaran, Firestore atau D1 dalam pekerjaan ini.
+2. BLOCKED impor bisnis. Cocokkan seluruh koleksi dan subkoleksi, akun, stok, status, nominal, poin, ledger dan event per ID. Jangan menjalankan lab/migrate.mjs pada produksi. Jangan menyalin identitas ke Turso baru. Tabel identities pada skema awal masih dependensi adapter, pindahkan validasi binding ke D1 sebelum aktivasi. Pastikan hanya satu sistem menerima tulisan. Pertahankan database lama, bekukan tulisan dan rekonsiliasi delta sebelum rollback setelah cutover.
+3. NOT TESTED integrasi frontend sesi dengan akun aktual, keranjang, checkout, gateway, riwayat, admin, poin dan pemulihan lintas penyedia. Lengkapi API dan ekspor aset publik terpilih, uji runtime Workers, rute lama dan batas ukuran, pisahkan bukti pembayaran dari gambar publik. Pertahankan CATALOG_READY nonaktif sampai data lengkap dan hak akses disahkan. Cutover DNS dan pemantauan stabilitas masih BLOCKED.
+
+## Arsip sebelum implementasi langsung
+
 Pembaruan 22 Desember 2026 (WIB). Dokumen kesinambungan lintas ChatGPT Plus/Business. Repository publik: jangan memasukkan rahasia atau data pelanggan.
 
 ## Lokasi dan batas
