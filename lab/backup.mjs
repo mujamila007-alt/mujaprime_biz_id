@@ -27,3 +27,28 @@ export async function verifySandbox({data,checksum},key){
  }finally{db.close()}
  })
 }
+
+// Synthetic SQLite only. Storage is injected by the job, never selected by an HTTP request.
+// The caller must persist the returned manifest separately from the private object.
+export async function checkArchive(store,manifest,key){
+ const {path,checksum}=manifest
+ if(!/^sandbox-private\/sqlite\/[a-f0-9]{64}\.bin$/.test(path)||path!=='sandbox-private/sqlite/'+checksum+'.bin')throw Error('Invalid manifest')
+ const object=await store.get(path)
+ if(!object||!Number.isSafeInteger(object.size)||object.size<28||object.size>32*1024*1024)throw Error('Archive unavailable')
+ const data=Buffer.from(await object.arrayBuffer())
+ if(data.length!==object.size)throw Error('Incomplete archive')
+ return verifySandbox({data,checksum},key)
+}
+export async function archiveSandbox(db,key,{scope,privateStore}){
+ if(scope!=='staging'||!privateStore||!Buffer.isBuffer(key)||key.length!==32)throw Error('Disabled')
+ const {data,checksum}=await packSandbox(db,key)
+ if(data.length>32*1024*1024)throw Error('Sandbox size limit')
+ const path='sandbox-private/sqlite/'+checksum+'.bin'
+ const manifest={path,checksum}
+ const result=await privateStore.put(path,data,{
+  onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/octet-stream',cacheControl:'private, no-store'}
+ })
+ if(!result)throw Error('Archive not written')
+ const totals=await checkArchive(privateStore,manifest,key)
+ return {manifest,totals}
+}
