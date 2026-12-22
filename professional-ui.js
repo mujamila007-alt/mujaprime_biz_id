@@ -85,7 +85,9 @@
       if (!href || href.startsWith('javascript:') || href.startsWith('#')) return;
       try {
         const p = new URL(href, location.origin).pathname.replace(/\/+$/,'') || '/';
-        const active = p === '/' ? path === '/' : path === p || path.startsWith(p + '/');
+        const productPage = /^\/(detail-produk|list-produk(?:-2)?)(?:\.html)?$/.test(path);
+        const active = p === '/' ? path === '/' : path === p || path.startsWith(p + '/') ||
+          (productPage && p === '/semua-produk');
         a.classList.toggle('active', active);
         if (active) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
       } catch(_) {}
@@ -119,6 +121,31 @@
     });
     document.querySelectorAll('.muja-header .search-toggle').forEach(el => navIcon(el, 'search'));
     document.querySelectorAll('.muja-header [onclick*="toggleCart"]').forEach(el => navIcon(el, 'cart'));
+
+    const search = document.querySelector('#storeSearch');
+    if (search) {
+      const toggle = document.querySelector('#header .search-toggle');
+      const input = search.querySelector('input');
+      function setSearch(open) {
+        search.classList.toggle('open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        if (open) input.focus();
+      }
+      toggle.addEventListener('click', () => setSearch(!search.classList.contains('open')));
+      search.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          setSearch(false);
+          toggle.focus();
+        }
+      });
+      document.addEventListener('pointerdown', event => {
+        if (search.classList.contains('open') && !search.contains(event.target) && !toggle.contains(event.target)) {
+          setSearch(false);
+        }
+      });
+      navIcon(document.querySelector('#header .header-actions a[href="/akun-saya/"]'), '/akun-saya');
+      navIcon(search.querySelector('button'), 'search');
+    }
 
     const cartTab = document.querySelector('.mobile-nav [onclick*="toggleCart"]');
     if (cartTab && !cartTab.querySelector('[data-cart-badge]')) {
