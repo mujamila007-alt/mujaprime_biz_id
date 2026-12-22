@@ -24,12 +24,15 @@ export async function catalog(client,p) {
   if(rows.length>500)throw Error('incomplete catalog')
   const docs=rows.map(r=>{
     if(!r.product||![r.price,r.stock,r.reward,r.sold].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('unmapped')
-    const data={name:r.name,price:r.price,stock:r.stock,status:'active',productType:r.kind,
+    const data={name:r.name,price:r.price,stock:r.stock,status:'active',productType:r.kind==='single'?'direct':r.kind,
       description:r.description,category:r.category,groupName:r.group_name,groupId:r.parent,
       order:r.position,sold:r.sold,poinReward:r.reward,oldPrice:r.old_price,discount:r.discount}
     const fields=JSON.parse(r.public_fields)
     for(const k of ['requireGuide','guideRequired'])if(typeof fields[k]==='boolean')data[k]=fields[k]
     for(const k of ['demoUrl','guideUrl','panduanUrl'])if(typeof fields[k]==='string'&&/^https:\/\/[^\s"'<>]+$/.test(fields[k]))data[k]=fields[k]
+    if(fields.guideUrl==='/panduan-backup-restore/')data.guideUrl=fields.guideUrl
+    if(['status-aktif','status-whatsapp','status-whatsapp-admin2'].includes(fields.redirectPage))data.redirectPage=fields.redirectPage
+    if(Number.isFinite(fields.rating)&&fields.rating>=0&&fields.rating<=5)data.rating=fields.rating
     if(r.public_image){
       if(!/^[a-f0-9]{64}\.(png|webp|jpg|avif)$/.test(r.public_image))throw Error('unmapped media')
       data.imageUrl='/media/products/'+r.public_image
