@@ -1,9 +1,10 @@
+import {redirects,policies} from './legacy.mjs'
 import {catalog} from './catalog.mjs'
 import {session} from './session.mjs'
 const types={webp:'image/webp',jpg:'image/jpeg',png:'image/png',avif:'image/avif'}
 const fail=status=>Response.json({ok:false},{status,headers:{'Cache-Control':'private, no-store'}})
 
-export async function route(req,env,{verify,client}){
+async function dispatch(req,env,{verify,client}){
   const url=new URL(req.url)
   if(url.origin!=='https://www.mujaprime.biz.id'||env.MP_SCOPE!=='production')return fail(503)
   try{
@@ -19,6 +20,10 @@ export async function route(req,env,{verify,client}){
       return Response.json(await catalog(client(),p),{headers:{'Cache-Control':'private, no-store'}})
     }
     if(!['HEAD','GET'].includes(req.method))return fail(405)
+    if(redirects.has(url.pathname)){
+      url.pathname=redirects.get(url.pathname)
+      return Response.redirect(url.href,308)
+    }
     if(url.pathname.startsWith('/media/')){
       const m=/^\/media\/products\/([a-f0-9]{64}\.(webp|png|jpg|avif))$/.exec(url.pathname)
       if(!m||url.search)return fail(404)
@@ -30,6 +35,21 @@ export async function route(req,env,{verify,client}){
     }
     if(/^\/api(?:\/|$)/i.test(url.pathname))return fail(503)
     // ASSETS must contain only the reviewed public export, never the repository.
-    return env.ASSETS.fetch(req)
+    if(/^\/(api|operations|lab|demo|tests|edge|\.[^/]*)(\/|$)/i.test(url.pathname)||/\.(sql|md|map|sqlite|mpb|key)$/i.test(url.pathname))return fail(404)
+    const res=await env.ASSETS.fetch(req)
+    const headers=new Headers(res.headers)
+    for(const [key,value] of policies.get(url.pathname)??[])headers.set(key,value)
+    return new Response(res.body,{status:res.status,headers})
+  }catch{return fail(503)}
+}
+
+export async function route(req,env,deps){
+  try{
+    const response=await dispatch(req,env,deps)
+    const headers=new Headers(response.headers)
+    headers.set('X-Content-Type-Options','nosniff')
+    headers.set('Referrer-Policy','strict-origin-when-cross-origin')
+    if(new URL(req.url).pathname.startsWith('/api/'))headers.set('Cache-Control','private, no-store')
+    return new Response(response.body,{status:response.status,headers})
   }catch{return fail(503)}
 }
