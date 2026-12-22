@@ -64,3 +64,32 @@ test('D1 blocks stale issuance, reactivation, reassignment and reinsertion of me
  db.exec("DELETE FROM mp_preview_members WHERE user_id='fixture'; INSERT INTO mp_preview_members VALUES('fixture','sub1',1)")
  assert.equal(active(),0)
 })
+
+test('private Worker isolates verifier outages without exposing tokens or opening D1',async()=>{
+ const origin='https://mujaprime-turso-preview-mujahiid.vercel.app'
+ let reads=0,guarded=0
+ const db={prepare(){reads++;throw Error('unexpected read')}}
+ let calls=0
+ const verifier={async fetch(url,init){
+  calls++
+  assert.equal(url,'https://verifier.internal/google')
+  assert.equal(init.redirect,'error')
+  assert.ok(init.signal instanceof AbortSignal)
+  guarded++
+  if(calls===1)throw new DOMException('timeout','TimeoutError')
+  return new Response('unavailable',{status:503})
+ }}
+ const env={MP_SCOPE:'staging',MP_PREVIEW_DB:db,MP_GOOGLE_CLIENT_ID:'test',MP_GOOGLE_VERIFIER:verifier}
+ for(let i=0;i<2;i++){
+  const res=await worker.fetch(new Request(origin+'/api/mp-session',{
+   method:'POST',headers:{origin,authorization:'Bearer fixture'}
+  }),env)
+  assert.equal(res.status,503)
+  assert.equal(res.headers.get('cache-control'),'private, no-store')
+  assert.equal(res.headers.get('set-cookie'),null)
+  assert.deepEqual(await res.json(),{ok:false})
+ }
+ assert.equal(calls,2)
+ assert.equal(guarded,2)
+ assert.equal(reads,0)
+})
