@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@libsql/client": "^0.18.0"
+  },
+  "name": "mujaprime-staging-lab",
+  "private": true
+}

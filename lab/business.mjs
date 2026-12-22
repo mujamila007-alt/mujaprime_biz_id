@@ -9,25 +9,36 @@ function requireValid(ok){if(!ok)throw Error('Rejected')}
 export function identity(db,provider,verifiedSubject){
  return db.prepare('SELECT user_id FROM identities JOIN users ON users.id=user_id WHERE provider=? AND subject=? AND active=1').get(provider,verifiedSubject)?.user_id
 }
-export function checkout(db,uid,{product,qty,key,voucher=null,points=0}){
+export function* checkoutSteps(uid,{product,qty,key,voucher=null,points=0}){
  requireValid(typeof key==='string'&&/^[a-zA-Z0-9_-]{8,80}$/.test(key)&&Number.isSafeInteger(qty)&&qty>0&&qty<=100&&Number.isSafeInteger(points)&&points>=0)
- return transaction(db,()=>{
- const old=db.prepare('SELECT id,product,qty,voucher,points FROM orders WHERE user_id=? AND idem=?').get(uid,key)
+
+ requireValid((yield {sql:'SELECT id FROM users WHERE id=? AND active=1',args:[uid],op:'get'}))
+ const old=(yield {sql:'SELECT id,product,qty,voucher,points FROM orders WHERE user_id=? AND idem=?',args:[uid,key],op:'get'})
  if(old){requireValid(old.product===product&&old.qty===qty&&old.voucher===voucher&&old.points===points);return old.id}
- const item=db.prepare("UPDATE products SET stock=stock-? WHERE id=? AND active=1 AND kind='single' AND stock>=? RETURNING price").get(qty,product,qty)
+ const item=(yield {sql:"UPDATE products SET stock=stock-? WHERE id=? AND active=1 AND kind='single' AND stock>=? RETURNING price",args:[qty,product,qty],op:'get'})
  requireValid(item)
  let total=item.price*qty
  requireValid(Number.isSafeInteger(total))
  if(voucher!==null){
- const v=db.prepare('UPDATE vouchers SET remaining=remaining-1 WHERE code=? AND remaining>0 AND minimum<=? AND expires>unixepoch() RETURNING discount').get(voucher,total)
+ const v=(yield {sql:'UPDATE vouchers SET remaining=remaining-1 WHERE code=? AND remaining>0 AND minimum<=? AND expires>unixepoch() RETURNING discount',args:[voucher,total],op:'get'})
  requireValid(v);total-=v.discount
  }
  requireValid(total>points)
- requireValid(db.prepare('UPDATE users SET points=points-? WHERE id=? AND active=1 AND points>=?').run(points,uid,points).changes)
+ requireValid((yield {sql:'UPDATE users SET points=points-? WHERE id=? AND active=1 AND points>=?',args:[points,uid,points],op:'run'}).changes)
  const id=randomUUID()
- db.prepare("INSERT INTO orders(id,user_id,idem,product,qty,unit,amount,voucher,points,state) VALUES(?,?,?,?,?,?,?,?,?,'pending')").run(id,uid,key,product,qty,item.price,total-points,voucher,points)
- if(points)db.prepare("INSERT INTO ledger(user_id,order_id,reason,points,balance) VALUES(?,?,'redeem',?,0)").run(uid,id,-points)
+ ;(yield {sql:"INSERT INTO orders(id,user_id,idem,product,qty,unit,amount,voucher,points,state) VALUES(?,?,?,?,?,?,?,?,?,'pending')",args:[id,uid,key,product,qty,item.price,total-points,voucher,points],op:'run'})
+ if(points)(yield {sql:"INSERT INTO ledger(user_id,order_id,reason,points,balance) VALUES(?,?,'redeem',?,0)",args:[uid,id,-points],op:'run'})
  return id
+}
+export function checkout(db,uid,input){
+ return transaction(db,()=>{
+  const plan=checkoutSteps(uid,input)
+  let step=plan.next()
+  while(!step.done){
+   const {sql,args,op}=step.value
+   step=plan.next(db.prepare(sql)[op](...args))
+  }
+  return step.value
  })
 }
 export function settleSandbox(db,{ref,id,amount}){
