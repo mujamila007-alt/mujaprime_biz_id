@@ -5,7 +5,8 @@ import {googleVerifier} from '../lab/google-verifier.mjs'
 const google=googleVerifier()
 const projectId='mujaprime-cadangan'
 const domain=projectId+'.firebaseapp.com'
-const host='mujaprime-turso-preview-mujahiid.vercel.app'
+const host='mujaprime-turso-staging.vercel.app'
+const allowedHost=value=>value===host||/^mujaprime-turso-staging-[a-z0-9]+-mujahiid\\.vercel\\.app$/.test(value||'')
 const project='prj_rbGJx0LYZCwA3OY164sTrRrpDBYx'
 let auth
 async function clientConfig(env){
@@ -30,12 +31,12 @@ export function checkHandler({env=process.env,config=clientConfig,verifyGoogle=g
   if(req.method==='GET'){
    try{
     const web=await config(env)
-    if(req.headers.host===host&&req.headers['x-mp-web']==='config'&&req.headers['sec-fetch-site']==='same-origin')return res.status(200).json(web)
+    if(allowedHost(req.headers.host)&&req.headers['x-mp-web']==='config'&&req.headers['sec-fetch-site']==='same-origin')return res.status(200).json(web)
     return reply(200,'ready')
    }catch{return reply(503,'web-config')}
   }
   if(req.method!=='POST')return reply(405,'method')
-  if(req.headers.host!==host||req.headers.origin!=='https://'+host||req.headers['sec-fetch-site']!=='same-origin')return reply(403,'origin')
+  if(!allowedHost(req.headers.host)||req.headers.origin!=='https://'+req.headers.host||req.headers['sec-fetch-site']!=='same-origin')return reply(403,'origin')
   if(req.headers['content-type']!=='application/json')return reply(415,'type')
   const {gis,firebase}=req.body||{}
   if(![gis,firebase].every(x=>typeof x==='string'&&x.length<=8000&&/^[\w-]+\.[\w-]+\.[\w-]+$/.test(x)))return reply(401,'credentials')
