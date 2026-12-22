@@ -4309,7 +4309,7 @@ firebase.initializeApp(firebaseConfig);
             msg = `*MASA AKTIF CANVA PRO TELAH BERAKHIR*\n\nHalo Pelanggan,\n\nMasa aktif Canva Pro Anda *telah kadaluarsa*.\n\n Email: ${e.email}\n Berakhir: ${exp}\n\nJangan khawatir! Perpanjang sekarang:\nhttps://mujaprime.biz.id\n\nTerima kasih,\n*Tim Mujahiid*`;
                } else if (total > 30) {
         // Untuk durasi 2-4 bulan (lebih dari 30 hari)
-        msg = `*CANVA PRO VIP - INFORMASI AKSES*\n\nHalo Kak,\n\nTerima kasih sudah berlangganan Canva Pro di platform kami!\n\n*DETAIL AKSES ANDA:*\nEmail : ${e.email}\nNo. WA : ${wa}\nMasa Aktif : ${total} hari\nBerakhir : ${exp}\nStatus : AKTIF (Sisa ${dl} hari)\n\n*TIPS:*\n- Apabila Canva nya Tidak Pro Lagi Maka Anda bisa Join Lagi disini\nhttps://mujaprime.xo.je/user-join\n\n-----------------------------------------\n*BUTUH PERPANJANGAN?*\nJika masa aktif Canva Pro Anda sudah habis, silakan kunjungi link berikut:\n\nhttps://mujaprime.biz.id\n\n-----------------------------------------\n*BUTUH BANTUAN?*\nBalas chat ini atau hubungi admin kami.\n\n*JOIN GRUP PREMIUM UNTUK MELIHAT PROMO LAINNYA*\nhttps://chat.whatsapp.com/FrDTIXYYzHU0V8oDvWr824\n\nTerima kasih telah menggunakan layanan kami!\nSalam,\n*Tim Canva Pro VIP Mujahiid*`;
+        msg = `*CANVA PRO VIP - INFORMASI AKSES*\n\nHalo Kak,\n\nTerima kasih sudah berlangganan Canva Pro di platform kami!\n\n*DETAIL AKSES ANDA:*\nEmail : ${e.email}\nNo. WA : ${wa}\nMasa Aktif : ${total} hari\nBerakhir : ${exp}\nStatus : AKTIF (Sisa ${dl} hari)\n\n*TIPS:*\n- Apabila Canva nya Tidak Pro Lagi Maka Anda bisa Join Lagi disini\nhttps://mujaprime.biz.id/user-join\n\n-----------------------------------------\n*BUTUH PERPANJANGAN?*\nJika masa aktif Canva Pro Anda sudah habis, silakan kunjungi link berikut:\n\nhttps://mujaprime.biz.id\n\n-----------------------------------------\n*BUTUH BANTUAN?*\nBalas chat ini atau hubungi admin kami.\n\n*JOIN GRUP PREMIUM UNTUK MELIHAT PROMO LAINNYA*\nhttps://chat.whatsapp.com/FrDTIXYYzHU0V8oDvWr824\n\nTerima kasih telah menggunakan layanan kami!\nSalam,\n*Tim Canva Pro VIP Mujahiid*`;
     } else {
         // Untuk durasi 1 bulan (30 hari atau kurang)
         msg = `*CANVA PRO VIP - INFORMASI AKSES*\n\nHalo Kak,\n\nTerima kasih sudah berlangganan Canva Pro di platform kami!\n\n*DETAIL AKSES ANDA:*\nEmail : ${e.email}\nNo. WA : ${wa}\nMasa Aktif : ${total} hari\nBerakhir : ${exp}\nStatus : AKTIF (Sisa ${dl} hari)\n-----------------------------------------\n*BUTUH PERPANJANGAN?*\nJika masa Aktif Canva Pro Anda sudah habis, silakan kunjungi link berikut:\nhttps://mujaprime.biz.id\n-----------------------------------------\n*BUTUH BANTUAN?*\nBalas chat ini.\n\nTerima kasih telah menggunakan layanan kami!\nSalam,\n*Tim Mujahiid*`;
@@ -4506,7 +4506,7 @@ firebase.initializeApp(firebaseConfig);
             created_at: new Date().toISOString(), created_by: currentUser?.email
         });
         // ✅ KIRIM PARAMETER duration & type KE URL
-        const link = `https://mujaprime.xo.je/status-aktif?token=${tokenId}&duration=${dur}&type=tim`;
+        const link = `https://mujaprime.biz.id/status-aktif?token=${tokenId}&duration=${dur}&type=tim`;
         document.getElementById('generatedLink').textContent = link;
         document.getElementById('generatedLinkContainer').style.display = 'block';
     } catch(e) { alert('Gagal generate'); }
