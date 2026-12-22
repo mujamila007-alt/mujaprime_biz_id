@@ -1,8 +1,73 @@
 /* MUJA PRIME progressive UX helpers. No business logic is replaced. */
 (function(){
   'use strict';
+  // User Join keeps its original verification form, events and result dialogs.
+  const joinPage = /^\/user-join(?:\/index\.html|\/)?$/.test(location.pathname);
+  if (joinPage) {
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = '/toko.css?v=access-1';
+    document.head.append(style);
+  }
+
+  function styleJoinPage() {
+    const panel = document.querySelector('.wrap');
+    const hero = panel?.querySelector('.hero');
+    const card = panel?.querySelector('.card');
+    const nav = document.querySelector('.mobile-nav-menu');
+    if (!hero || !card || !nav || !card.querySelector('#joinButton')) return;
+    document.body.classList.add('access-page');
+    panel.classList.add('access-panel');
+    panel.setAttribute('role', 'main');
+    hero.classList.add('access-intro');
+    hero.innerHTML = `<span class="access-kicker">Canva Pro</span>
+        <h1>Masuk ke tim</h1>
+        <p>Gunakan email yang terdaftar saat aktivasi.</p>
+        <svg class="pass-art" aria-hidden="true" viewBox="0 0 250 174" fill="none">
+  <g stroke="#a6f2da" opacity=".26"><ellipse cx="121" cy="90" rx="116" ry="49" transform="rotate(-26 121 90)"/><circle cx="124" cy="89" r="83"/><circle cx="124" cy="89" r="70"/></g>
+  <g transform="rotate(-12 122 87)">
+    <rect x="49" y="46" width="148" height="96" rx="18" fill="#ffbb64"/>
+    <rect x="49" y="40" width="148" height="96" rx="18" fill="#14333f" stroke="#a9efd9" stroke-width="2"/>
+    <circle cx="88" cy="83" r="24" fill="#235257"/>
+    <g fill="#c0f6de"><circle cx="88" cy="76" r="8"/><path d="M74 98a14 12 0 1 1 28 0q-14 10-28 0"/></g>
+    <path d="M126 72h45M126 86h29M70 118h56" stroke="#a9efd9" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="181" cy="122" r="25" fill="#8aebc7" stroke="#153e40" stroke-width="4"/>
+    <path d="m170 122 7 7 14-15" stroke="#14333f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M195 9q2 15 16 17-14 2-16 17-2-15-16-17 14-2 16-17M34 70q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11" fill="#ffc16d"/>
+</svg>
+    `;
+    panel.querySelector('.chip')?.remove();
+    panel.querySelector('.pills')?.remove();
+    panel.querySelector('.foot')?.remove();
+    const label = document.createElement('label');
+    label.htmlFor = 'userEmail';
+    label.textContent = 'Alamat email';
+    card.querySelector('.field-label')?.replaceWith(label);
+    card.querySelector('.ico')?.remove();
+    card.querySelector('.input-wrap').insertAdjacentHTML('afterbegin', `<svg class="field-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="4"/><path d="m4 7 7 5a2 2 0 0 0 2 0l7-5"/></svg>`);
+    card.insertAdjacentHTML('beforeend', '<p class="access-hint">Akses belum tersedia? <a href="/kontak/">Hubungi admin</a></p>');
+    document.querySelector('.muja-header .site-logo')?.insertAdjacentHTML('afterbegin',
+      '<img class="site-logo-mark" src="/muja-mark.webp" width="32" height="32" alt="">');
+    document.querySelector('.muja-header .header-wrapper')?.insertAdjacentHTML('beforeend',
+      `<div class="access-tools">
+        <button type="button" aria-label="Ganti tema" onclick="window.toggleTheme()"><svg viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3a9 9 0 1 0 10.7 10.7Z"/></svg></button>
+        <a href="/kontak/" aria-label="Bantuan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17h.01"/></svg></a>
+    </div>`);
+    nav.querySelector('#themeToggleMobile')?.remove();
+    nav.querySelector('a[href="/akun-saya/"]')?.insertAdjacentHTML('beforebegin',
+      '<a class="mobile-nav-item" href="/user-join/"><span>Akses</span></a><a class="mobile-nav-item" href="/kontak/"><span>Bantuan</span></a>');
+    panel.insertAdjacentHTML('afterend', `<footer class="access-legal">
+    <a href="/tentang/">Tentang</a>
+    <a href="/disclaimer/">Disclaimer</a>
+    <a href="/kebijakan-privasi/">Kebijakan Privasi</a>
+    <a href="/syarat-ketentuan/">Syarat &amp; Ketentuan</a>
+</footer>`);
+  }
+
   const ready = (fn) => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, {once:true}) : fn();
   ready(() => {
+    if (joinPage) styleJoinPage();
     document.documentElement.classList.add('muja-pro-ui');
     if (document.body) document.body.dataset.mujaUi = 'professional';
 
