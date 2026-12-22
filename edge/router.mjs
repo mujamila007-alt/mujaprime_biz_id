@@ -4,7 +4,7 @@ import {session} from './session.mjs'
 const types={webp:'image/webp',jpg:'image/jpeg',png:'image/png',avif:'image/avif'}
 const fail=status=>Response.json({ok:false},{status,headers:{'Cache-Control':'private, no-store'}})
 
-async function dispatch(req,env,{verify,client}){
+async function dispatch(req,env,{verify,client,cache,waitUntil}){
   const url=new URL(req.url)
   if(url.origin!=='https://www.mujaprime.biz.id'||env.MP_SCOPE!=='production')return fail(503)
   try{
@@ -27,11 +27,28 @@ async function dispatch(req,env,{verify,client}){
     if(url.pathname.startsWith('/media/')){
       const m=/^\/media\/products\/([a-f0-9]{64}\.(webp|png|jpg|avif))$/.exec(url.pathname)
       if(!m||url.search)return fail(404)
+      // Never forward request cookies, credentials or range headers to the cache.
+      const key=new Request(url.href)
+      if(cache){
+        try{
+          const hit=await cache.match(key)
+          if(hit?.status===200&&!hit.headers.has('Set-Cookie')&&
+             hit.headers.get('Content-Type')===types[m[2]]&&
+             hit.headers.get('Cache-Control')==='public, max-age=86400, immutable'){
+            return req.method==='HEAD'?new Response(null,{headers:hit.headers}):hit
+          }
+        }catch{ /* Cache availability must not block R2 reads. */ }
+      }
       const file=await env.PUBLIC_MEDIA.get('products/'+m[1])
       if(!file||file.httpMetadata?.contentType!==types[m[2]])return fail(404)
-      return new Response(req.method==='HEAD'?null:file.body,{headers:{
+      const image=new Response(req.method==='HEAD'?null:file.body,{headers:{
         'Content-Type':types[m[2]],'X-Content-Type-Options':'nosniff',
         'Cache-Control':'public, max-age=86400, immutable','ETag':file.httpEtag}})
+      if(req.method==='GET'&&cache&&waitUntil){
+        const copy=image.clone()
+        waitUntil(Promise.resolve().then(()=>cache.put(key,copy)).catch(()=>{}))
+      }
+      return image
     }
     if(/^\/api(?:\/|$)/i.test(url.pathname))return fail(503)
     // ASSETS must contain only the reviewed public export, never the repository.

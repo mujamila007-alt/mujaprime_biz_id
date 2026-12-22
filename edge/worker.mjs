@@ -3,8 +3,10 @@ import {OAuth2Client} from 'google-auth-library'
 import {route} from './router.mjs'
 const google=new OAuth2Client()
 export default {
- fetch(request,env){
+ fetch(request,env,ctx){
    return route(request,env,{
+     cache:globalThis.caches?.default,
+     waitUntil:promise=>ctx.waitUntil(promise),
      async verify(idToken,audience){
        const ticket=await google.verifyIdToken({idToken,audience})
        return ticket.getPayload()
