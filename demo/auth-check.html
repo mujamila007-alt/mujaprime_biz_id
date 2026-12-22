@@ -9,7 +9,7 @@
 const button=document.querySelector('button'),status=document.querySelector('output')
 const request=async opts=>fetch('/api/mp-auth-check',{redirect:'error',cache:'no-store',credentials:'same-origin',...opts})
 try{
- if(!(location.hostname==='mujaprime-turso-staging.vercel.app'||/^mujaprime-turso-staging-[a-z0-9]+-mujahiid\\.vercel\\.app$/.test(location.hostname)))throw Error()
+ if(!(location.hostname==='mujaprime-turso-staging.vercel.app'||/^mujaprime-turso-staging-[a-z0-9]+-mujahiid\.vercel\.app$/.test(location.hostname)))throw Error()
  const r=await request({headers:{'x-mp-web':'config'}})
  if(!r.ok)throw Error()
  const config=await r.json()
