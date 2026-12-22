@@ -218,7 +218,7 @@ input:focus, textarea:focus, select:focus, .color-choice.active, .quick-action:h
         ensureCartShortcut();
         var n=getCart().length;
         badgeTargets().forEach(function(b){
-            b.textContent=n;
+            if (b.textContent !== String(n)) b.textContent = String(n);
             b.setAttribute('aria-label', n + ' produk tersimpan');
             b.style.setProperty('display', n>0 ? 'flex' : 'none', 'important');
         });
@@ -247,7 +247,7 @@ input:focus, textarea:focus, select:focus, .color-choice.active, .quick-action:h
             var card=el.closest('.product-card');
             if(card) card.classList.toggle('is-cart-saved', saved);
             if(saved && el.classList.contains('btn-save')){
-                el.innerHTML='✓ Tersimpan di Keranjang';
+                if (el.textContent !== '✓ Tersimpan di Keranjang') el.textContent = '✓ Tersimpan di Keranjang';
             }
         });
     }
