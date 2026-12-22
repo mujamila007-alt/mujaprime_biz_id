@@ -1,3 +1,4 @@
+import { Filter } from 'firebase-admin/firestore';
 import thumbnails from '../catalog-thumbnails.js';
 import {storeAction} from './_store.js';
 import { googleReservationKey, googleIdentity, googleBinding, googleClientId } from './_google-member.js';
@@ -544,8 +545,72 @@ async function batchWrite(db, ops, isAdmin, memberSession = null) {
   return prepared.map(x => ({id:x.id,deleted:x.deleted||undefined}));
 }
 
+const historyFields = {
+  orders: ['memberId','customerEmail','email','productName','product','productId','price',
+    'total','paymentMethod','method','invoice','verification','status','createdAt','updatedAt'],
+  poin_redeems: ['userId','userEmail','email','productName','hadiah','cost','poinCost',
+    'points','status','createdAt','redeemedAt','updatedAt']
+};
+
+function historyDate(value) {
+  if (typeof value?.toMillis === 'function') return value.toMillis();
+  if (value?.seconds != null) return Number(value.seconds) * 1000;
+  return new Date(value?.iso ?? value).getTime() || 0;
+}
+
+async function readHistory(db, collection, session) {
+  const orders = collection === 'orders';
+  const owner = orders ? 'memberId' : 'userId';
+  const email = orders ? 'customerEmail' : 'userEmail';
+  const filters = [
+    Filter.where(owner, '==', session.registrationId),
+    Filter.where(email, '==', session.email),
+    Filter.where('email', '==', session.email)
+  ];
+  const phone = String(session.whatsapp || '').trim();
+  if (/\d/.test(phone)) {
+    filters.push(Filter.where(orders ? 'customerWa' : 'userWa', '==', phone),
+                 Filter.where('whatsapp', '==', phone));
+  }
+
+  // OR returns each document once. Legacy records can lack createdAt, so
+  // ordering on that field in Firestore would silently discard them.
+  const snapshot = await db.collection(collection).where(Filter.or(...filters))
+    .select(...historyFields[collection]).get();
+  const items = [];
+  for (const doc of snapshot.docs) {
+    const row = doc.data();
+    const address = normalizeMemberEmail(row[email] || row.email || '');
+    if (row[owner] && row[owner] !== session.registrationId) continue;
+    if (!row[owner] && address && address !== '-' && address !== session.email) continue;
+    const createdAt = historyDate(row.createdAt || row.redeemedAt || row.updatedAt);
+    const item = {createdAt};
+    for (const field of historyFields[collection]) {
+      if ([owner, email, 'email', 'createdAt', 'redeemedAt', 'updatedAt'].includes(field)) continue;
+      const value = row[field];
+      if (typeof value === 'string' || Number.isFinite(value)) item[field] = value;
+    }
+    items.push(item);
+  }
+  items.sort((a,b) => b.createdAt - a.createdAt);
+  return {count: items.length, items: items.slice(0,12)};
+}
+
+async function accountHistory(db, session, payload) {
+  if (!session) return {status:401,body:{error:'Silakan masuk kembali.'}};
+  if (session.registrationId !== payload.registrationId) {
+    return {status:403,body:{error:'Sesi akun telah berubah.'}};
+  }
+  const [orders, redeems] = await Promise.all([
+    readHistory(db, 'orders', session),
+    readHistory(db, 'poin_redeems', session)
+  ]);
+  return {status:200,body:{registrationId:session.registrationId, orders, redeems}};
+}
+
 async function executeDatabaseRequest(db, payload, isAdmin, memberSession = null, recovery = null) {
   const action = String(payload.action || '');
+  if (action === 'accountHistory') return accountHistory(db, memberSession, payload);
   if (action === 'getDoc') {
     validateCollection(payload.collection); validateId(payload.id);
     if (!isAdmin && !publicReadAllowed(action,payload.collection,payload,memberSession)) return {status:403,body:{error:'Data ini memerlukan login admin.'}};
@@ -905,7 +970,10 @@ async function databaseRequest(req,res) {
       }
       return res.status(result.status).json(result.body);
     }
-    const memberSession=isAdmin||isPublicCatalogRead(payload,isAdmin)?null:await getValidatedMemberSession(req);
+    const history = action === 'accountHistory';
+    if (history) res.setHeader('Cache-Control','private, no-store');
+    const memberSession = !history && (isAdmin || isPublicCatalogRead(payload,isAdmin))
+      ? null : await getValidatedMemberSession(req);
     if(process.env.CATALOG_SOURCE==='neon'&&['products','collection_items'].includes(String(payload.collection||''))&&['getDoc','query'].includes(action))return res.status(200).json(await runNeonCatalogRead(payload,isAdmin));
     auto=mode==='auto';
     manual=mode==='manual';
