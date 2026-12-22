@@ -19,11 +19,7 @@
     <title>Status Order — Muja Prime</title>
 <meta name="robots" content="noindex,nofollow">
     <link rel="icon" type="image/png" href="/muja.png?v=20260603-theme-chat-global-v3" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
-    
+                    
     <style>
         :root {
             --bg:        #07080f;
@@ -114,42 +110,111 @@
 
     <!-- MUJA PRIME Professional Responsive Upgrade -->
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
-    <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
+    <script src="/professional-ui.js?v=access-1" defer></script>
+<link rel="stylesheet" href="/toko.css?v=access-1">
 </head>
-<body>
+<body class="access-page">
+<!-- Hidden checkbox untuk sidebar -->
+<input class="hidden" id="sidebar-toggle" type="checkbox"/>
+<label class="sidebar-overlay" for="sidebar-toggle"></label>
 
-<div class="page-wrap">
-    <div class="payment-strip"><span class="dot"></span> Bukti diterima · Diproses otomatis</div>
-    <div class="header">
-        <div class="logo-wrap"><img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhekcIVmNU9dKjOXDwDfb7ehV3gOBwcy3Jcz_8SLXKihRzyMKXsVk242pVsFCRezu_teHB6hLdfdWuDOKFTAeNGogzLik71EvdDcbSOYYNNWgIxRodEJU81_40nrVrarmRCPl_ppyjFE8t7PMhATtjm2Alzwza20Vh_RWs0_4vtvXymSIpaCVc3nUrTS6M/s2000/Desain%20tanpa%20judul%20%281%29.png" alt="Logo"></div>
-        <h1 id="headerTitle">Canva Pro</h1>
-        <p id="headerSubtitle">Aktivasi akses premium · Tim workspace</p>
+<!-- Sidebar Menu -->
+<aside class="muja-sidebar">
+    <div class="sidebar-header">
+        <h3>Muja Prime</h3>
+        <label class="sidebar-close" for="sidebar-toggle">
+            <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
+                <line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/>
+            </svg>
+        </label>
     </div>
+    <div class="sidebar-content">
+        <ul class="sidebar-menu">
+            <li><a href="/">Beranda</a></li>
+            <li><a href="/semua-produk/">Semua Produk</a></li>
+            <li><a href="/tukar-point/">Tukar Poin</a></li>
+            <li><a href="/top-pembeli/">Top Pembeli</a></li>
+            <li><a href="/kontak/">Kontak</a></li>
+            <li><a href="/tentang/">Tentang</a></li>
+            <li><a href="/disclaimer/">Disclaimer</a></li>
+            <li><a href="/kebijakan-privasi/">Kebijakan Privasi</a></li>
+            <li><a href="/syarat-ketentuan/">Syarat &amp; Ketentuan</a></li>
+        </ul>
+    </div>
+    <div class="sidebar-footer"></div>
+</aside>
 
-    <div class="card">
-        <form id="registrationForm" onsubmit="return false;">
-            <div class="form-group">
-                <div class="form-label"><i class="fas fa-envelope"></i> Alamat Email</div>
-                <div class="input-wrap"><i class="input-icon fas fa-envelope"></i><input type="email" id="userEmail" placeholder="nama@email.com" autocomplete="email" required /></div>
+<!-- Header -->
+<!-- Header -->
+<header class="muja-header" id="header">
+    <div class="container">
+        <div class="header-wrapper">
+            <!-- KIRI: Logo & Menu Toggle -->
+            <div class="logo-section">
+                <label class="menu-toggle" for="sidebar-toggle">
+                    <svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20">
+                        <line x1="3" x2="21" y1="12" y2="12"/>
+                        <line x1="3" x2="15" y1="6" y2="6"/>
+                        <line x1="3" x2="18" y1="18" y2="18"/>
+                    </svg>
+                </label>
+                <a class="site-logo" href="/"><img class="site-logo-mark" src="/muja-mark.webp" width="32" height="32" alt=""><span class="site-title">MUJA PRIME</span></a>
             </div>
-            <div class="form-group">
-                <div class="form-label"><i class="fab fa-whatsapp"></i> Nomor WhatsApp</div>
-                <div class="input-wrap"><i class="input-icon fab fa-whatsapp"></i><input type="tel" id="userWhatsapp" placeholder="628123456789" autocomplete="tel" required /></div>
-            </div>
-            <button class="submit-btn" id="registerBtn" type="submit"><i class="fas fa-rocket"></i> Aktifkan Sekarang</button>
-        </form>
 
-        <div class="divider"></div>
-        <div class="badges">
-            <div class="badge-item"><i class="fas fa-shield-halved"></i> 1 Perangkat</div>
-            <div class="badge-item"><i class="fas fa-lock"></i> Data Aman</div>
-            <div class="badge-item"><i class="fas fa-bolt"></i> Akses Instan</div>
+            <div class="access-tools">
+        <button type="button" aria-label="Ganti tema" onclick="window.toggleTheme()"><svg viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3a9 9 0 1 0 10.7 10.7Z"/></svg></button>
+        <a href="/kontak/" aria-label="Bantuan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17h.01"/></svg></a>
+    </div>
+            
         </div>
     </div>
+</header>
 
-    <div class="note"><i class="fas fa-circle-info"></i> Poin akan otomatis ditambahkan setelah aktivasi</div>
+<main class="page-wrap access-panel">
+    <div class="access-intro">
+        <span class="access-kicker">Aktivasi produk</span>
+        <h1 id="headerTitle">Akses premium</h1>
+        <p id="headerSubtitle">Memeriksa pesanan…</p>
+        <svg class="pass-art" aria-hidden="true" viewBox="0 0 250 174" fill="none">
+  <g stroke="#a6f2da" opacity=".26"><ellipse cx="121" cy="90" rx="116" ry="49" transform="rotate(-26 121 90)"/><circle cx="124" cy="89" r="83"/><circle cx="124" cy="89" r="70"/></g>
+  <g transform="rotate(-12 122 87)">
+    <rect x="49" y="46" width="148" height="96" rx="18" fill="#ffbb64"/>
+    <rect x="49" y="40" width="148" height="96" rx="18" fill="#14333f" stroke="#a9efd9" stroke-width="2"/>
+    <circle cx="88" cy="83" r="24" fill="#235257"/>
+    <g fill="#c0f6de"><circle cx="88" cy="76" r="8"/><path d="M74 98a14 12 0 1 1 28 0q-14 10-28 0"/></g>
+    <path d="M126 72h45M126 86h29M70 118h56" stroke="#a9efd9" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="181" cy="122" r="25" fill="#8aebc7" stroke="#153e40" stroke-width="4"/>
+    <path d="m170 122 7 7 14-15" stroke="#14333f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M195 9q2 15 16 17-14 2-16 17-2-15-16-17 14-2 16-17M34 70q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11" fill="#ffc16d"/>
+</svg>
+    </div>
+    <div class="card">
+    <form id="registrationForm" onsubmit="return false;">
+        <label for="userEmail">Alamat email</label>
+        <div class="input-wrap"><svg class="field-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="4"/><path d="m4 7 7 5a2 2 0 0 0 2 0l7-5"/></svg><input type="email" id="userEmail" placeholder="nama@email.com" autocomplete="email" required /></div>
+        <label for="userWhatsapp">Nomor WhatsApp</label>
+        <div class="input-wrap"><svg class="field-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10 18.5h4"/></svg><input type="tel" id="userWhatsapp" placeholder="628123456789" autocomplete="tel" required /></div>
+        <button class="submit-btn" id="registerBtn" type="submit">Aktifkan Sekarang</button>
+    </form>
+    <p class="access-hint">Periksa email dan nomor WhatsApp sebelum aktivasi.</p>
 </div>
-
+</main>
+<footer class="access-legal">
+    <a href="/tentang/">Tentang</a>
+    <a href="/disclaimer/">Disclaimer</a>
+    <a href="/kebijakan-privasi/">Kebijakan Privasi</a>
+    <a href="/syarat-ketentuan/">Syarat &amp; Ketentuan</a>
+</footer>
+<nav class="mobile-nav" aria-label="Navigasi utama">
+    <div class="mobile-nav-menu">
+        <a class="mobile-nav-item" href="/"><span>Beranda</span></a>
+        <a class="mobile-nav-item" href="/semua-produk/"><span>Produk</span></a>
+        <button class="mobile-nav-item active" aria-current="page" data-access type="button" onclick="document.getElementById('userEmail').focus()"><span>Aktivasi</span></button>
+        <a class="mobile-nav-item" href="/kontak/"><span>Bantuan</span></a>
+        <a class="mobile-nav-item" href="/akun-saya/"><span>Akun</span></a>
+    </div>
+</nav>
 <!-- MODALS -->
 <div class="modal-backdrop" id="successModal">
     <div class="modal-box">
@@ -519,7 +584,7 @@ document.getElementById('registrationForm').addEventListener('submit', async fun
 
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-rocket"></i> Aktifkan Sekarang';
+        btn.innerHTML = 'Aktifkan Sekarang';
     }
 });
 
@@ -553,7 +618,7 @@ window.onload = async function() {
     if (orderData.customerWa) document.getElementById('userWhatsapp').value = orderData.customerWa;
     currentDurationMonths = orderData.duration;
     document.getElementById('headerTitle').textContent = orderData.productName;
-    document.getElementById('headerSubtitle').textContent = orderData.type==='private' ? 'Aktivasi akses premium · Private' : 'Aktivasi akses premium · Tim workspace';
+    document.getElementById('headerSubtitle').textContent = orderData.type==='private' ? 'Akses pribadi' : 'Akses tim';
     document.title = orderData.productName + ' — Aktivasi';
     currentDeviceId=''; hasJoined=false; sessionStorage.removeItem('hasJoinedCanva');
     await fetchJoinLink();
