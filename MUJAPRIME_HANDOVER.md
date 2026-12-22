@@ -1,5 +1,10 @@
 # MUJA PRIME — Handover
 
+## Pemeriksaan pemulihan dan migrasi media
+
+- PASS 51cd9232ae4062081bcd81ab3bf20a4923acaf73 operations/catalog-media.mjs dan tests/catalog-media.test.mjs. Uji lokal memverifikasi pembatasan jalur publik, checksum, deduplikasi, pembuatan tanpa penimpaan dan deteksi hasil baca ulang yang tidak cocok. Mode awal hanya memeriksa sumber. Detail produk dari observasi awal dihilangkan dari catatan publik.
+- PASS pemeriksaan ketersediaan bookmark D1. NOT TESTED pemulihan D1 dan pemindahan gambar nyata. BLOCKED menunggu otorisasi dan bukti pemulihan produksi dari Colab. Tidak ada deployment baru.
+
 ## Kemajuan integrasi pemulihan dan cache
 
 - PASS lokal 2d89b9d15e5b6fedbbfbfd92d357a596d8781870 operations/colab-catalog.mjs dan tests/colab-catalog.test.mjs. Uji lintas Python dan Node dengan data sintetis memverifikasi checksum asli, autentikasi arsip dan pemetaan produk dalam memori. Menolak checksum yang berbeda, arsip rusak, dan manifest gambar yang belum lengkap. Tidak ada impor live.
@@ -34,7 +39,7 @@ Bagian ini menggantikan instruksi staging lama di bawah dan di lab/OPERATIONS.md
 
 ### Produksi dan diagnosis
 
-- PASS pada waktu observasi, sebelum perubahan kode. Apex 308 ke www, HTML 200. Browser baru menampilkan tiga kategori, 14 entri di /semua-produk/ dan 14 gambar dengan naturalWidth positif. /detail-produk.html?id=Y60p9YhbTzfLmgJBxC0R menampilkan CapCut Rp20.000, stok 224, gambar 1254 px. Data diminta lewat firebase-config.js dan POST /api/db. NOT TESTED asal persis setiap dokumen (primary, temporary atau pemulihan) dan stabilitas jangka panjang. Tidak ada katalog contoh yang digunakan sebagai pengganti.
+- PASS observasi awal beranda, daftar produk, detail dan gambar melalui browser. Permintaan melalui firebase-config.js dan POST /api/db. NOT TESTED konsistensi sumber setiap dokumen dan stabilitas jangka panjang.
 - FAILED log produksi Vercel dpl_2KDvNn56LhnF2gy1GzsY9SB8P5bu, main 2a55ae4ec5036771d07cfc91aea454811ddc639a. POST /api/db pada 15.54 WIB mencatat Neon idleListener, Uncaught Exception, exit 129 dan peringatan arsip gambar. Ini bukti kegagalan proses, bukan bukti kuota Firebase habis. Vercel masih melayani trafik. Tidak ada deployment baru yang diminta.
 - PASS inventaris Cloudflare utama. Worker mujaprime-member-auth (deployment 34c93a83-f02c-4d5d-a0d4-64a6711564c3) terikat D1 mujaprime-member-auth, 58 baris muja_member_auth. Worker mujaprime-image-store (3d5907ba-276f-4a9a-a1ce-093ef07b5b50) terikat R2 mujaprime-images. Akun lain memuat D1 staging/backup, Worker cadangan dan R2 mujaprime2. Daftar zone dan Workers custom domain yang terlihat di kedua akun kosong. Jangan menganggap kontrol DNS tersedia.
 - FAILED GET tanpa cookie ke /api/mp-session pada deployment lama dpl_J6W7USKJvtNd6Zh45XRJC7orsWCF masih 503 bridge-secret. Worker staging b68501c5-e260-4453-a93f-e8606f1f7b55 mencantumkan binding secret, tidak membuktikan isi atau kecocokan. D1 staging 0 anggota aktif, 0 sesi. Tidak merotasi secret atau mengulang login Google.
