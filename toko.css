@@ -284,3 +284,132 @@ html body nav.mobile-nav .dock-count {
   min-width:19px;height:19px;align-items:center;justify-content:center;
   border-radius:12px;font:700 10px system-ui;
 }
+
+/* Activation and team access */
+html body.access-page {
+  display:block!important;min-height:100svh;height:auto!important;
+  padding-inline:14px!important;font-family:system-ui,sans-serif!important;
+  overflow-x:hidden;
+}
+.access-page .access-tools {display:flex;align-items:center;gap:6px;margin-left:auto}
+.access-page .access-tools :is(a,button) {
+  width:40px!important;height:40px!important;display:grid;place-items:center;
+  color:var(--mp-type);background:var(--mp-bg);border:0;border-radius:50%;padding:0;cursor:pointer;
+}
+.access-page :is(.access-tools svg,.field-icon) {
+  width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+html body.access-page main.access-panel {
+  width:100%;max-width:880px;margin:clamp(28px,11vh,124px) auto;
+  border:1px solid var(--mp-line);border-radius:30px;overflow:hidden;
+  display:grid;grid-template-columns:43% 57%;background:var(--mp-surface);
+  animation:none!important;box-shadow:0 14px 48px #0002;text-align:left;
+}
+.access-page .access-intro {
+  position:relative;padding:38px 32px 24px;
+  background:linear-gradient(140deg,#144b48,#102e38);color:white;
+}
+.access-page .access-intro .access-kicker {
+  color:#a0f1d1;font:700 12px/1.4 system-ui;text-transform:uppercase;letter-spacing:.12em;
+}
+html body.access-page .access-intro h1 {
+  margin:10px 0 12px!important;font:750 clamp(28px,3.3vw,40px)/1.1 system-ui!important;
+  letter-spacing:-.04em!important;overflow-wrap:anywhere;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important;
+}
+html body.access-page .access-intro p {
+  color:#d5ebe8!important;font:400 15px/1.55 system-ui!important;margin:0;
+}
+.access-page .pass-art {width:85%;max-height:185px;display:block;margin:20px auto 0}
+html body.access-page .access-panel .card {
+  align-self:center;width:100%;min-width:0;max-width:none;
+  margin:0!important;padding:clamp(24px,4vw,44px)!important;
+  border:none!important;background:transparent!important;box-shadow:none!important;
+  animation:none!important;backdrop-filter:none!important;overflow:visible!important;
+}
+.access-page .access-panel .card::before,.access-page .access-panel .card::after,
+.access-page .access-panel .cta::after {display:none!important}
+.access-page .access-panel label {
+  display:block;color:var(--mp-type)!important;margin-bottom:9px;font:650 14px system-ui;
+}
+.access-page .access-panel .input-wrap {position:relative;margin:0 0 21px}
+.access-page .access-panel .field-icon {
+  position:absolute;top:50%;left:16px;transform:translateY(-50%);color:var(--mp-muted);pointer-events:none;
+}
+html body.access-page .access-panel .input-wrap input {
+  width:100%!important;height:54px!important;border:1px solid var(--mp-line)!important;
+  padding:0 12px 0 47px!important;font:400 16px system-ui!important;
+  border-radius:16px!important;background:var(--mp-bg)!important;color:var(--mp-type)!important;
+}
+.access-page .access-panel input::placeholder {color:var(--mp-muted)!important;opacity:.82}
+html body.access-page .access-panel .input-wrap input:focus {outline:2px solid var(--mp-accent)!important;outline-offset:2px}
+html body.access-page .access-panel :is(.submit-btn,.cta) {
+  display:flex;align-items:center;justify-content:center;gap:12px;width:100%;
+  padding:14px 12px!important;min-height:52px;cursor:pointer;margin:4px 0 0!important;
+  background:linear-gradient(105deg,#ff9956,#ffcd78)!important;color:#231a12!important;
+  border:0!important;border-radius:28px!important;box-shadow:none!important;font:700 16px system-ui!important;
+}
+.access-page .access-panel :is(.submit-btn,.cta):not(:disabled)::before {
+  content:'→'!important;position:static!important;order:1;font:22px/1 system-ui;background:none!important;
+}
+html body.access-page .access-hint {
+  font:400 13px/1.55 system-ui!important;color:var(--mp-muted)!important;text-align:center;margin:18px auto 0;
+}
+html body.access-page :is(.modal-bg,.modal-backdrop) {
+  z-index:100001!important;background:#030c17bf!important;backdrop-filter:none!important;padding:14px;
+}
+html body.access-page :is(.mbox,.modal-box) {
+  max-height:88dvh;overflow:auto;border-radius:26px!important;max-width:420px!important;
+  background:var(--mp-surface)!important;border:1px solid var(--mp-line)!important;
+  color:var(--mp-type)!important;padding:26px 22px!important;font-family:system-ui!important;
+}
+html body.access-page :is(.mbox,.modal-box) h2 {font:700 22px/1.25 system-ui!important;color:var(--mp-type)!important}
+html body.access-page :is(.mbox,.modal-box) :is(p,.msub,.memail) {
+  color:var(--mp-muted)!important;font:400 14px/1.55 system-ui!important;overflow-wrap:anywhere;
+}
+html body.access-page :is(.m-btn,.mbtn) {border-radius:26px!important;min-height:46px;font:650 14px system-ui!important}
+html body.access-page :is(.mbtn-blue,.m-btn-primary:first-child) {background:#ffc16d!important;color:#21222a!important}
+html body nav.mobile-nav .mobile-nav-menu .mobile-nav-item.active .mp-nav-icon {
+  stroke-width:2.1;fill:color-mix(in srgb,currentColor 14%,transparent)!important;
+}
+@media(max-width:768px){
+  html body.access-page main.access-panel {max-width:470px;margin:clamp(14px,5svh,48px) auto;grid-template-columns:100%;border-radius:25px}
+  .access-page .access-intro {padding:26px 35% 26px 22px;min-height:162px}
+  .access-page .pass-art {position:absolute;width:36%;top:50%;right:1%;transform:translateY(-50%);margin:0}
+  html body.access-page .access-intro h1 {font-size:clamp(24px,6.5vw,30px)!important}
+  html body.access-page .access-intro p {font-size:14px!important}
+  html body.access-page .access-panel .card {padding:23px 20px!important}
+  html body.access-page .muja-header .header-wrapper {display:flex!important;justify-content:space-between!important}
+}
+@media(max-width:360px){
+  .access-page .access-tools {gap:2px}
+  .access-page .access-tools :is(a,button) {width:34px!important;height:36px!important}
+  .access-page .access-intro {padding:20px 32% 20px 16px}
+  html body.access-page .access-panel .card {padding:20px 14px!important}
+}
+
+html body.access-page main.access-panel {max-width:900px!important;padding:0!important}
+html body.access-page .access-panel .field-icon {z-index:2;display:block!important}
+html body.access-page .muja-sidebar:not(:has([data-help])) .sidebar-content {border-radius:20px!important}
+html body.access-page .mobile-nav .mobile-nav-menu .mobile-nav-item {cursor:pointer}
+html body.access-page #header .site-logo {display:flex;align-items:center;gap:6px}
+@media(min-width:769px) {
+  html body.access-page #header .menu-toggle {display:none!important}
+  html body.access-page .muja-sidebar {position:static!important;border-radius:25px!important;max-width:1050px!important}
+  html body.access-page .muja-sidebar .sidebar-menu {width:100%!important;flex-wrap:wrap!important;justify-content:center!important}
+  html body.access-page .muja-sidebar .sidebar-menu li {flex:0 0 auto!important}
+  html body.access-page .muja-sidebar .sidebar-menu li a {padding:9px 12px!important}
+  html body.access-page .muja-sidebar .sidebar-menu li:nth-last-child(-n+4) {display:none!important}
+}
+@media(max-width:768px) {
+  html body.access-page main.access-panel {max-width:470px!important}
+  html body.access-page #sidebar-toggle:not(:checked) ~ .muja-sidebar {visibility:hidden!important}
+  html body.access-page .muja-sidebar {z-index:5000!important}
+}
+@media(max-width:360px) {
+  html body.access-page #header .site-logo-mark {width:24px!important;height:24px!important}
+}
+.access-legal {display:flex;justify-content:center;gap:14px;flex-wrap:wrap;padding:0 8px 24px}
+.access-legal a {color:var(--mp-muted)!important;font:13px system-ui;text-decoration:none}
+.access-legal a:hover {text-decoration:underline}
+@media(max-width:768px){.access-legal {display:none}}
