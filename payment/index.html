@@ -9,21 +9,54 @@
   <title>Pembayaran · MUJA PRIME</title>
   <link rel="icon" type="image/webp" href="/muja-mark.webp">
   <link rel="manifest" href="/manifest.json">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="/payment/checkout.css?v=mp5">
+  <link rel="stylesheet" href="/theme.css?v=20260603-theme-chat-global-v3">
+<link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
+<link rel="stylesheet" href="/payment/checkout.css?v=mp5">
+<link rel="stylesheet" href="/toko.css?v=shop-2">
+<script defer src="/theme.js?v=20260603-theme-chat-global-v3"></script>
+<script defer src="/professional-ui.js?v=shop-2"></script>
 </head>
-<body class="mp-checkout">
+<body class="mp-checkout store-page">
   <script>try{document.body.classList.toggle('light-mode',localStorage.getItem('muja_theme')==='light')}catch{}</script>
-  <header class="mp-top">
-    <div>
-      <a class="mp-brand" href="/"><img width="36" height="36" alt="" src="/muja-mark.webp">MUJA PRIME</a>
-      <button type="button" id="getHelp" aria-haspopup="dialog">
-        <svg class="line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 13v-1a9 9 0 1 1 18 0v4a5 5 0 0 1-5 5h-4M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg>
-        Bantuan
-      </button>
+  <input class="hidden" id="sidebar-toggle" type="checkbox" aria-label="Menu utama">
+<label class="sidebar-overlay" for="sidebar-toggle"></label>
+<aside class="muja-sidebar">
+        <div class="sidebar-header"><h3>Muja Prime</h3><label class="sidebar-close" for="sidebar-toggle"><svg fill="none" height="20" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="20"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg></label></div>
+        <div class="sidebar-content"><ul class="sidebar-menu">
+            <li><a href="/">Beranda</a></li>
+<li><a href="/tutorial/">Video Tutorial</a></li>
+            <li><a href="/semua-produk/">Semua Produk</a></li>
+            <li><a href="/tukar-point/">Tukar Poin</a></li>
+            <li><a href="/top-pembeli/">Top Pembeli</a></li>
+            <li><a href="/kontak/" data-help>Bantuan</a></li></ul></div>
+        <div class="sidebar-footer"><div class="social-links"></div></div>
+    </aside>
+<header class="muja-header" id="header">
+  <div class="container">
+    <div class="header-wrapper">
+      <div class="logo-section">
+        <label class="menu-toggle" for="sidebar-toggle" aria-label="Buka menu"></label>
+        <a class="site-logo" href="/"><img class="site-logo-mark" src="/muja-mark.webp" alt="" width="38" height="38"><span class="site-title">MUJA PRIME</span></a>
+      </div>
+      <form class="store-search" action="/semua-produk/" role="search" id="storeSearch">
+        <input type="search" name="q" placeholder="Cari produk..." aria-label="Cari produk">
+        <button type="submit">Cari</button>
+      </form>
+      <div class="header-actions">
+        <button type="button" class="action-btn1 search-toggle" aria-label="Cari produk" aria-expanded="false" aria-controls="storeSearch"></button>
+        <button type="button" class="action-btn" onclick="toggleCart()" aria-label="Keranjang"><span class="cart-badge" id="cartBadge">0</span></button>
+        <a class="action-btn" href="/akun-saya/" aria-label="Akun"></a>
+      </div>
     </div>
-  </header>
+  </div>
+</header>
+<nav class="mobile-nav" aria-label="Navigasi utama"><div class="mobile-nav-menu">
+<a class="mobile-nav-item" href="/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3Z"/></svg><span>Beranda</span></a>
+<a class="mobile-nav-item" href="/semua-produk/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Produk</span></a>
+<button class="mobile-nav-item" type="button" onclick="toggleCart()"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M2 3h3l3 13h11l3-10H6M10 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0M20 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0"/></svg><span>Keranjang</span></button>
+<button class="mobile-nav-item" type="button" id="aiChatNavTrigger" aria-haspopup="dialog"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 12a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg><span>Bantuan</span></button>
+<a class="mobile-nav-item" href="/akun-saya/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span>Akun</span></a>
+</div></nav>
   <section class="mp-panel" id="emptyPayment" hidden>
     <svg class="line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16l1 13H3L4 8Zm4 1V6a4 4 0 0 1 8 0v3"/></svg>
     <h1>Belum ada pesanan</h1>
@@ -91,7 +124,11 @@
     </div>
     <div role="status" id="statusMessage"></div>
   </main>
-  <dialog class="mp-dialog" id="proofPreview" aria-label="Bukti transfer">
+  <div class="payment-support"><button type="button" id="getHelp" aria-haspopup="dialog">
+        <svg class="line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 13v-1a9 9 0 1 1 18 0v4a5 5 0 0 1-5 5h-4M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg>
+        Bantuan
+      </button></div>
+<dialog class="mp-dialog" id="proofPreview" aria-label="Bukti transfer">
     <form method="dialog"><button>Tutup</button></form>
     <img alt="Bukti pembayaran yang dipilih" id="largeProof">
   </dialog>
