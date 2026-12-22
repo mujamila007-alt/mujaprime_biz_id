@@ -434,117 +434,6 @@ body.light-mode::before {
         .desc-body { font-size: 13px; line-height: 1.8; color: var(--text-2); }
 
         /* ─── Payment Overlay ───────────────────────── */
-        .pay-overlay {
-            position: fixed; inset: 0;
-            background: rgba(0,0,0,.85);
-            backdrop-filter: blur(16px);
-            z-index: 1000;
-            display: none; align-items: flex-end; justify-content: center;
-        }
-        .pay-overlay.active { display: flex; }
-        .pay-sheet {
-            background: var(--bg-card);
-            border: 1px solid var(--line-mid);
-            border-radius: var(--r-xl) var(--r-xl) 0 0;
-            padding: 8px 24px 32px;
-            width: 100%; max-width: 600px;
-            animation: slideUp .35s var(--ease);
-        }
-        @keyframes slideUp { from { transform: translateY(60px); opacity:0; } to { transform: translateY(0); opacity:1; } }
-        .pay-handle {
-            width: 40px; height: 4px;
-            background: var(--line-mid);
-            border-radius: 2px;
-            margin: 14px auto 24px;
-        }
-        .pay-title {
-            font-family: sans-serif;
-            font-size: 18px; font-weight: 800;
-            text-align: center; margin-bottom: 4px;
-        }
-        .pay-subtitle { font-size: 13px; color: var(--text-3); text-align: center; margin-bottom: 22px; }
-
-        .pay-method {
-            display: flex; align-items: center; gap: 14px;
-            padding: 14px;
-            background: var(--bg-raised);
-            border: 1.5px solid var(--line);
-            border-radius: var(--r-md);
-            cursor: pointer;
-            transition: border-color .2s var(--ease), background .2s var(--ease);
-            margin-bottom: 8px;
-        }
-        .pay-method:hover { background: var(--bg-hover); }
-        .pay-method.selected { border-color: var(--accent); background: var(--accent-dim); }
-        .pay-method-logo {
-            width: 40px; height: 40px;
-            border-radius: 10px;
-            overflow: hidden;
-            flex-shrink: 0;
-            background: var(--bg-card);
-            display: flex; align-items: center; justify-content: center;
-        }
-        .pay-method-logo img { width:100%; height:100%; object-fit:contain; }
-        .pay-method-name { font-family:'Syne',sans-serif; font-size:14px; font-weight:700; }
-        .pay-method-desc { font-size:11px; color:var(--text-3); margin-top:2px; }
-        .pay-radio {
-            margin-left: auto;
-            width: 20px; height: 20px;
-            border: 2px solid var(--line-mid);
-            border-radius: 50%;
-            flex-shrink: 0;
-            display: flex; align-items: center; justify-content: center;
-            transition: border-color .2s;
-        }
-        .pay-method.selected .pay-radio { border-color: var(--accent); background: var(--accent); }
-        .pay-method.selected .pay-radio::after { content:''; width:7px; height:7px; background:#fff; border-radius:50%; }
-
-        .pay-summary {
-            background: var(--bg-raised);
-            border: 1px solid var(--line);
-            border-radius: var(--r-md);
-            padding: 16px;
-            margin: 16px 0;
-        }
-        .pay-row {
-            display: flex; justify-content: space-between;
-            font-size: 13px; padding: 5px 0; color: var(--text-2);
-        }
-        .pay-row.total {
-            border-top: 1px solid var(--line);
-            margin-top: 8px; padding-top: 12px;
-            font-family: sans-serif;
-            font-size: 16px; font-weight: 700;
-            color: var(--text-1);
-        }
-        .pay-row.total span:last-child { color: var(--accent); }
-
-        .btn-pay {
-            width: 100%;
-            padding: 16px;
-            background: linear-gradient(135deg, var(--jade) 0%, #00b894 100%);
-            color: #040f0a;
-            border: none;
-            border-radius: var(--r-md);
-            font-family: sans-serif;
-            font-size: 15px; font-weight: 800;
-            cursor: pointer;
-            display: flex; align-items: center; justify-content: center; gap: 9px;
-            transition: transform .2s var(--ease), box-shadow .2s var(--ease);
-        }
-        .btn-pay:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,229,180,.3); }
-        .btn-pay:disabled { opacity: .5; cursor: not-allowed; }
-        .btn-cancel {
-            display: block; width: 100%; text-align: center;
-            margin-top: 12px; font-size: 13px; color: var(--text-3);
-            cursor: pointer; padding: 8px;
-            transition: color .2s;
-        }
-        .pay-row{
-         margin-top: 8px;   
-        }
-        .btn-cancel:hover { color: var(--text-2); }
-        
          /* ── HEADER ── */
         .site-header {
             background:rgba(8,8,16,0.85);
@@ -603,6 +492,7 @@ body.light-mode::before {
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
     <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
 <link rel="stylesheet" href="/toko.css?v=mp4">
+<link rel="stylesheet" href="/payment/checkout.css?v=mp5">
 </head>
 <body>
 
@@ -676,73 +566,7 @@ body.light-mode::before {
     </div>
 </main>
 
-<!-- ─── PAYMENT SHEET ─────────────────────────────── -->
-<div class="pay-overlay" id="paymentOverlay">
-    <div class="pay-sheet">
-        <div class="pay-handle"></div>
-        <div class="pay-title">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="vertical-align:-3px;margin-right:6px"><rect x="1" y="4" width="22" height="16" rx="2" ry="2" stroke="currentColor" stroke-width="1.5"/><line x1="1" y1="10" x2="23" y2="10" stroke="currentColor" stroke-width="1.5"/></svg>
-            Pilih Pembayaran
-        </div>
-        <p class="pay-subtitle" id="paymentProductName">—</p>
-
-        <div id="paymentMethods">
-            <div class="pay-method selected" data-method="gopay" onclick="selectPayment('gopay')">
-                <div class="pay-method-logo">
-                    <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjF9CKPPKvCqtiM8xIUWh0INNeLn8FJrLK5ow3mFxMFLXcMJpCQzX8o1ki2uyd00ygUBXTwWZi6DDbicr708CJHaVACwDBhuc6mfktzjytkv8QWzbW9X0zz2aKJgbh50QptYAA1Cxa72yhuVOzilVL0kdV86VuE3S3q2PsyUB_MNc5ySN6fn-5Y46NIR-g/s500/Desain%20tanpa%20judul%20%281%29.png" onerror="this.src='https://placehold.co/40x40/141420/666?text=GP'">
-                </div>
-                <div>
-                    <div class="pay-method-name">GoPay</div>
-                    <div class="pay-method-desc">Bayar via aplikasi Gojek</div>
-                </div>
-                <div class="pay-radio"></div>
-            </div>
-            <div class="pay-method" data-method="dana" onclick="selectPayment('dana')">
-                <div class="pay-method-logo">
-                    <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiqiQ42Was703xRUW38qRGy4iyOPAvMBee4hWn9XwMF1OQRuPwFVFLt8d4Dkt7uhWBC_TUzOSj1sQLAiJhqiDvsHTZDQpYE2EGMvC5vilfhiALgGR5tryOlZFh2mEvrvly0lrUKTkTslNkNGXJOpThoycYcP-E3ZDXLIXcZTptu2D1P1xs6N9tuc5CeB_c/s500/Desain%20tanpa%20judul%20%282%29.png" onerror="this.src='https://placehold.co/40x40/141420/666?text=DANA'">
-                </div>
-                <div>
-                    <div class="pay-method-name">DANA</div>
-                    <div class="pay-method-desc">Dompet digital Indonesia</div>
-                </div>
-                <div class="pay-radio"></div>
-            </div>
-            <div class="pay-method" data-method="bsi" onclick="selectPayment('bsi')">
-                <div class="pay-method-logo">
-                    <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjxR0X9DFugEYMsVIw5XaV2sAHy9-6D2TUtQ3a5nKp46f1j5ClxqFC7UDCNJTzp0wiNkVS7oAW9x5uTl0BKglLw7C1dBXSdlrSnASt8rDo2BJFi2OctelPgt2eCSSq3ix8r2NY5N9VH2RCc5pU8EybkjKP1nb7ROX5x24R0Ct01xH9u3ksk13e_P-qghRw/s500/Desain%20tanpa%20judul%20%283%29.png" onerror="this.src='https://placehold.co/40x40/141420/666?text=BSI'">
-                </div>
-                <div>
-                    <div class="pay-method-name">Bank BSI</div>
-                    <div class="pay-method-desc">Transfer via Bank BSI</div>
-                </div>
-                <div class="pay-radio"></div>
-            </div>
-            <div class="pay-method" data-method="bca" onclick="selectPayment('bca')">
-                <div class="pay-method-logo">
-                    <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhDhVzZma3F9eNcWWQjdV0gFI-MRhKgM2J0tySxA9XK1Pp4O3g3frGR4KmB26f3_FVCy7WMTlQeDR_8939eIX-azjwklCFyfntx5BobMfHujVfT6UWm-RbbwdRLgknOixtO8_-jAffipbdZi8YXjILeO8bGGsQcPwmHv986ckbbc-U0edmA3-E61Tbl41c/s500/Desain%20tanpa%20judul%20%284%29.png" onerror="this.src='https://placehold.co/40x40/141420/666?text=QRIS'">
-                </div>
-                <div>
-                    <div class="pay-method-name">QRIS</div>
-                    <div class="pay-method-desc">Scan QRIS dari semua e-wallet</div>
-                </div>
-                <div class="pay-radio"></div>
-            </div>
-        </div>
-
-        <div class="pay-summary">
-            <div class="pay-row"><span>Subtotal</span><span id="paymentSubtotal">Rp0</span></div>
-            <div class="pay-row"><span>Biaya Admin</span><span id="paymentFee">Rp0</span></div>
-            <div class="pay-row total"><span>Total Bayar</span><span id="paymentTotal">Rp0</span></div>
-        </div>
-
-        <button class="btn-pay" id="payBtn" onclick="processPayment()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M22 8.5C22 12.09 19.09 15 15.5 15C15.33 15 15.15 14.99 14.98 14.98C14.73 11.81 12.19 9.26999 9.01999 9.01999C9.00999 8.84999 9 8.67 9 8.5C9 4.91 11.91 2 15.5 2C19.09 2 22 4.91 22 8.5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 15.5C15 19.09 12.09 22 8.5 22C4.91 22 2 19.09 2 15.5C2 11.91 4.91 9 8.5 9C8.67 9 8.84999 9.00999 9.01999 9.01999C12.19 9.26999 14.73 11.81 14.98 14.98C14.99 15.15 15 15.33 15 15.5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.62 14.62L8.5 13L9.38 14.62L11 15.5L9.38 16.38L8.5 18L7.62 16.38L6 15.5L7.62 14.62Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Bayar Sekarang
-        </button>
-        <span class="btn-cancel" onclick="closePaymentDialog()">Batal</span>
-    </div>
-</div>
-
+<script src="/payment/methods.js?v=mp5"></script>
 <nav class="mobile-nav">
     <div class="mobile-nav-menu">
 <a class="mobile-nav-item" href="/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3Z"/></svg><span>Beranda</span></a>
@@ -778,14 +602,6 @@ function showToast(msg, type) {
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 3000);
 }
-
-function selectPayment(method) {
-    selectedPayment = method;
-    document.querySelectorAll('.pay-method').forEach(el => {
-        el.classList.toggle('selected', el.dataset.method === method);
-    });
-}
-
 
 function isGuideProduct(product) {
     return !!(product && (
@@ -824,26 +640,11 @@ function openPaymentDialog() {
     }
     if (!currentProduct) return;
 
-    document.getElementById('paymentProductName').textContent = currentProduct.name;
-document.getElementById('paymentSubtotal').textContent = formatRupiah(currentProduct.price);
-const fee = 0; // Hapus biaya admin
-document.getElementById('paymentFee').textContent = formatRupiah(fee);
-document.getElementById('paymentTotal').textContent = formatRupiah(currentProduct.price); // Total = subtotal
-    document.getElementById('payBtn').disabled = false;
-
-    window.currentPaymentName = localStorage.getItem('muja_user_name') || '';
-    window.currentPaymentWa   = localStorage.getItem('muja_user_whatsapp') || '';
-
-    document.getElementById('paymentOverlay').classList.add('active');
-    document.body.style.overflow = 'hidden';
+    MujaMethods.open(currentProduct,selectedPayment,processPayment);
 }
 
-function closePaymentDialog() {
-    document.getElementById('paymentOverlay').classList.remove('active');
-    document.body.style.overflow = '';
-}
-
-async function processPayment() {
+async function processPayment(method) {
+    selectedPayment=method;
     const name = localStorage.getItem('muja_user_name') || '';
     const wa   = localStorage.getItem('muja_user_whatsapp') || '';
     const email = (localStorage.getItem('muja_user_email') || '').trim().toLowerCase();
@@ -851,9 +652,6 @@ async function processPayment() {
     if (!name) { showToast('⚠️ Data nama tidak ditemukan! Login ulang.', 'error'); setTimeout(() => { window.location.href = '/akun-saya/?produk='+encodeURIComponent(PRODUCT_ID); }, 1500); return; }
     if (!wa || wa.length < 10) { showToast('⚠️ Data WhatsApp tidak ditemukan! Login ulang.', 'error'); setTimeout(() => { window.location.href = '/akun-saya/?produk='+encodeURIComponent(PRODUCT_ID); }, 1500); return; }
 
-    const payButton=document.getElementById('payBtn');
-    if(payButton.disabled)return;
-    payButton.disabled=true;
     try{
         const response=await fetch('/api/db',{method:'POST',headers:{'Content-Type':'application/json','X-Muja-Shop':'1'},
           body:JSON.stringify({action:'shop:check',productId:currentProduct.id,price:currentProduct.price})});
@@ -864,15 +662,10 @@ async function processPayment() {
         }
         if(!response.ok||!result.ok)throw Error(result.error||'Produk belum bisa dipesan.');
     }catch(e){
-        payButton.disabled=false;
-        alert(e.message||'Koneksi terputus. Coba lagi sebelum melakukan transfer.');
-        return;
+        throw new Error(e instanceof TypeError?'Koneksi terputus. Coba lagi sebelum melakukan transfer.':e.message);
     }
     let waFormatted = wa;
     if (waFormatted.startsWith('0')) waFormatted = '62' + waFormatted.substring(1);
-
-    const methodMap = { gopay:'gopay', dana:'dana', bsi:'bsi', bca:'qris' };
-    const method = methodMap[selectedPayment] || selectedPayment;
 
     sessionStorage.setItem('payment_checkout_id',crypto.randomUUID());
     sessionStorage.setItem('payment_product_id',    currentProduct.id);
@@ -1197,8 +990,6 @@ function saveProduct() {
 }
 
 document.addEventListener('DOMContentLoaded', loadProductDetail);
-document.getElementById('paymentOverlay')?.addEventListener('click', function(e) { if (e.target === this) closePaymentDialog(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closePaymentDialog(); });
 </script>
     
     

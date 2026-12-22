@@ -754,12 +754,6 @@ export default async function handler(req,res) {
   let action='unknown',collection='unknown';
   try {
     const payload=jsonBody(req);
-    if(payload.action==='system:monitor'){
-      res.setHeader('Cache-Control','private, no-store')
-      if(process.env.VERCEL_ENV!=='preview'||!readAdminSession(req))return res.status(403).end()
-      const {monitor}=await import('../lab/monitor.mjs')
-      return res.json(await monitor())
-    }
     action=String(payload.action||'');
     if(action.startsWith('shop:'))return await storeAction(req,res,payload);
     if(action.startsWith('member:'))return await handleMemberAuthAction(req,res,payload);
