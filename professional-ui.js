@@ -26,6 +26,50 @@
       } catch(_) {}
     });
 
+    const cartTab = document.querySelector('.mobile-nav [onclick*="toggleCart"]');
+    if (cartTab && !cartTab.querySelector('[data-cart-badge]')) {
+      cartTab.insertAdjacentHTML('beforeend', '<b class="dock-count" data-cart-badge></b>');
+      window.MujaCart?.updateBadge();
+    }
+    const icons = {
+      home:['#ffad68','M3 10l9-7 9 7v11h-6v-7H9v7H3Z'],
+      products:['#79bbff','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+      points:['#f7c15f','M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C2 9 6 0 10 5l2 4 2-4c4-5 8 4-2 4'],
+      profile:['#63b5ff','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0'],
+      security:['#5ed6ac','M12 2l9 4v5q-1 8-9 11-8-3-9-11V6zM8 12l3 3 5-6'],
+      theme:['#c59bff','M12 2a10 10 0 1 0 0 20c5 0-2-7 4-7 9 0 5-13-4-13M7 10h.1M11 6h.1M16 8h.1'],
+      language:['#6bd4ed','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20'],
+      orders:['#ff9c87','M5 3h14v19l-4-2-3 2-3-2-4 2zM9 8h6M9 13h4'],
+      video:['#f693ac','M3 5h18v14H3zM10 9l5 3-5 3z'],
+      help:['#76dfc6','M3 16v-5a9 9 0 0 1 18 0v5M3 12h4v6H3zM17 12h4v6h-4zM18 18q0 4-6 3'],
+      top:['#ffd576','M7 3h10v6a5 5 0 0 1-10 0zM7 5H2q0 7 6 7M17 5h5q0 7-6 7M12 14v7M7 21h10'],
+      info:['#a8b9d8','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.2']
+    };
+    const routes = {'/':'home','/tutorial':'video','/semua-produk':'products','/tukar-point':'points',
+      '/top-pembeli':'top','/kontak':'help','/kebijakan-privasi':'security','/syarat-ketentuan':'orders','/akun-saya':'profile'};
+    document.querySelectorAll('.muja-sidebar .sidebar-menu a[href], #settingsModal .settings-tab').forEach(el => {
+      const route = el.pathname?.replace(/\/+$/, '') || '/';
+      if (el.pathname && route === path) el.setAttribute('aria-current','page');
+      if (el.querySelector('svg')) return;
+      const tab = el.dataset.settingsTab;
+      const icon = tab === 'redeems' ? 'points' : tab || routes[route];
+      const [color, d] = icons[icon] || icons.info;
+      el.insertAdjacentHTML('afterbegin', `<span class="menu-symbol" aria-hidden="true" style="--symbol:${color}"><svg viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`);
+    });
+
+    for (const key of ['lite','large']) {
+      const input = document.getElementById('pref-' + key);
+      const apply = enabled => {
+        document.body.toggleAttribute('data-' + key, enabled);
+        if (input) input.checked = enabled;
+      };
+      try { apply(localStorage.getItem('muja_ui_' + key) === '1'); } catch {}
+      input?.addEventListener('change', () => {
+        apply(input.checked);
+        try { localStorage.setItem('muja_ui_' + key, input.checked ? '1' : '0'); } catch {}
+      });
+    }
+
     // Keep fixed header visually stable when scrolling.
     const header = document.querySelector('.muja-header');
     if (header) {
