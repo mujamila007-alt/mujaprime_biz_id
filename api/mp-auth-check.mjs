@@ -6,7 +6,7 @@ const google=googleVerifier()
 const projectId='mujaprime-cadangan'
 const domain=projectId+'.firebaseapp.com'
 const host='mujaprime-turso-staging.vercel.app'
-const allowedHost=value=>value===host||/^mujaprime-turso-staging-[a-z0-9]+-mujahiid\\.vercel\\.app$/.test(value||'')
+const allowedHost=value=>value===host||/^mujaprime-turso-staging-[a-z0-9]+-mujahiid\.vercel\.app$/.test(value||'')
 const project='prj_rbGJx0LYZCwA3OY164sTrRrpDBYx'
 let auth
 async function clientConfig(env){
