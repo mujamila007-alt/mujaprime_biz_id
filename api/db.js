@@ -1,3 +1,4 @@
+import { observePool } from './_neon-pool.js';
 import {storeAction} from './_store.js';
 import { googleReservationKey, googleIdentity, googleBinding, googleClientId } from './_google-member.js';
 import admin from 'firebase-admin';
@@ -26,7 +27,7 @@ function getNeonPool() {
   // use the Vercel Neon integration variables without exposing production secrets.
   const connectionString = process.env.DATABASE_URL || process.env.DATABASE_POSTGRES_URL || process.env.DATABASE_POSTGRES_PRISMA_URL;
   if (!connectionString) return null;
-  if (!neonPool) neonPool = new Pool({ connectionString, max: 3,connectionTimeoutMillis:1800,query_timeout:2400 });
+  if (!neonPool) neonPool = observePool(new Pool({ connectionString, max: 3,connectionTimeoutMillis:1800,query_timeout:2400 }), 'catalog-images');
   return neonPool;
 }
 

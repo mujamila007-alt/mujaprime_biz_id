@@ -1,3 +1,4 @@
+import { observePool } from './_neon-pool.js';
 import admin from 'firebase-admin';
 import { Pool } from '@neondatabase/serverless';
 import { getFirebaseBackendInfo, getFirestoreForBackend } from './_firebase.js';
@@ -24,7 +25,7 @@ function getPool() {
   if (!connectionString) {
     throw new Error('Mode Firebase auto memerlukan koneksi Neon untuk menyimpan status failover secara persisten.');
   }
-  if (!pool) pool = new Pool({ connectionString, max: 3 });
+  if (!pool) pool = observePool(new Pool({ connectionString, max: 3 }), 'routing');
   return pool;
 }
 
