@@ -1,11 +1,39 @@
 {
   "version": 2,
   "builds": [
-    {"src":"demo/index.html","use":"@vercel/static"},
-    {"src":"api/mp-catalog.mjs","use":"@vercel/node"}
+    {
+      "src": "demo/index.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "api/mp-catalog.mjs",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "demo/auth-check.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "api/mp-auth-check.mjs",
+      "use": "@vercel/node"
+    }
   ],
   "routes": [
-    {"src":"/api/mp-catalog","dest":"/api/mp-catalog.mjs"},
-    {"src":"/","dest":"/demo/index.html"}
+    {
+      "src": "/auth-check",
+      "dest": "/demo/auth-check.html"
+    },
+    {
+      "src": "/api/mp-auth-check",
+      "dest": "/api/mp-auth-check.mjs"
+    },
+    {
+      "src": "/api/mp-catalog",
+      "dest": "/api/mp-catalog.mjs"
+    },
+    {
+      "src": "/",
+      "dest": "/demo/index.html"
+    }
   ]
 }

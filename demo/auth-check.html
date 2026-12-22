@@ -1,0 +1,39 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>MUJA PRIME · Uji login staging</title>
+<style>body{font:16px/1.6 system-ui;background:#10151c;color:#e9edf3;margin:10vh auto;max-width:32rem;padding:1rem}small{color:#f6bd64;font-weight:700;letter-spacing:.12em}h1{line-height:1.2}button{background:white;color:#19232e;font:inherit;font-weight:600;padding:.8rem 1.4rem;border:0;border-radius:12px}button:disabled{opacity:.5}p{color:#cbd4df}output{display:block;margin:1rem 0;color:#9ce6d1}</style>
+<small>MUJA PRIME · STAGING</small><h1>Uji login Google</h1>
+<p>Gunakan akun uji. Login pertama dapat membuat akun di Firebase cadangan. Setelah pemeriksaan, halaman ini akan keluar dari Firebase. Sesi toko dan pesanan tetap terpisah.</p>
+<button disabled>Masuk dengan Google</button><output role="status">Memeriksa konfigurasi…</output>
+<script type="module">
+const button=document.querySelector('button'),status=document.querySelector('output')
+const request=async opts=>fetch('/api/mp-auth-check',{redirect:'error',cache:'no-store',credentials:'same-origin',...opts})
+try{
+ if(location.hostname!=='mujaprime-turso-preview-mujahiid.vercel.app')throw Error()
+ const r=await request({headers:{'x-mp-web':'config'}})
+ if(!r.ok)throw Error()
+ const config=await r.json()
+ if(config.projectId!=='mujaprime-cadangan'||!config.apiKey)throw Error()
+ const base='https://www.gstatic.com/firebasejs/11.10.0/'
+ const {initializeApp}=await import(base+'firebase-app.js')
+ const {initializeAuth,inMemoryPersistence,browserPopupRedirectResolver,GoogleAuthProvider,signInWithPopup,signOut}=await import(base+'firebase-auth.js')
+ const auth=initializeAuth(initializeApp(config),{persistence:inMemoryPersistence,popupRedirectResolver:browserPopupRedirectResolver})
+ const provider=new GoogleAuthProvider()
+ provider.setCustomParameters({prompt:'select_account'})
+ button.disabled=false
+ status.textContent='Siap menguji akun Google.'
+ button.onclick=async()=>{
+  button.disabled=true
+  status.textContent='Menunggu login Google…'
+  try{
+   const result=await signInWithPopup(auth,provider)
+   const gis=GoogleAuthProvider.credentialFromResult(result)?.idToken
+   const firebase=await result.user.getIdToken()
+   const resp=await request({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({gis,firebase})})
+   const data=await resp.json()
+   status.textContent=resp.ok&&data.code==='identity-verified'?'Identitas Google dan Firebase cocok.':'Pemeriksaan gagal. Tahap '+data.code
+  }catch(e){status.textContent='Login belum berhasil. '+(/^auth\/[a-z-]+$/.test(e.code)?e.code:'Periksa koneksi.')}
+  finally{try{await signOut(auth);status.textContent+=' Sesi Firebase lokal ditutup.'}catch{status.textContent+=' Tutup tab untuk mengakhiri sesi.'}button.disabled=false}
+ }
+}catch{status.textContent='Konfigurasi Firebase staging belum tersedia.'}
+</script></html>
