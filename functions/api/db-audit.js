@@ -47,7 +47,7 @@ export async function onRequest({request,env}){
     const records=rows.map(row=>Object.fromEntries(row.map((v,i)=>[names[i],v?.value??null])))
       .filter(record=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(record.name||"")));
     if(records.length){
-      const countSql=records.map(record=>'SELECT '+JSON.stringify(String(record.name))+' AS name, COUNT(*) AS n FROM "'+String(record.name)+'"').join(" UNION ALL ");
+      const countSql=records.map(record=>"SELECT '"+String(record.name).replace(/'/g,"''")+"' AS name, COUNT(*) AS n FROM \""+String(record.name)+"\"").join(" UNION ALL ");
       const counted=await tursoExecute(env,[{sql:countSql}]);
       const countRows=counted[0]?.response?.result?.rows||[];
       const countCols=counted[0]?.response?.result?.cols||[];
