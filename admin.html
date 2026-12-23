@@ -1208,7 +1208,7 @@ body { background-attachment: fixed !important; }
                 <h3 id="tursoMigrationTitle">Status migrasi Turso Production</h3>
                 <p>Database tujuan belum menjadi sumber data utama. Angka di sini bukan saldo atau jumlah pelanggan aktif.</p>
                 <button type="button" class="btn btn-secondary" id="tursoMigrationCheck">Periksa Turso saja</button>
-                <p id="tursoMigrationResult" role="status" aria-live="polite">Belum diperiksa.</p><button type="button" class="btn btn-secondary" onclick="mpReadRecoveryCatalog(document.getElementById('mpAdminRecoveryCatalog'))">Lihat katalog Turso</button><div id="mpAdminRecoveryCatalog" role="status"></div>
+                <p id="tursoMigrationResult" role="status" aria-live="polite">Belum diperiksa.</p><button type="button" class="btn btn-secondary" onclick="mpReadRecoveryCatalog(document.getElementById('mpAdminRecoveryCatalog'))">Lihat katalog Turso</button><div id="mpAdminRecoveryCatalog" role="status"></div><section><h3>Kelola produk Turso</h3><button type="button" onclick="mpManageProducts()">Muat produk untuk diedit</button><div id="mpProductList"></div><form id="mpProductForm" onsubmit="mpSaveProduct(event)" style="display:grid;gap:8px;max-width:600px"><label>Tindakan <select name="action"><option value="create">Tambah</option><option value="edit">Edit</option></select></label><label>ID asli produk <input name="id" required maxlength="220"></label><label>Nama <input name="name" required maxlength="200"></label><label>Kategori <input name="category"></label><label>Jenis produk <input name="kind" required></label><label>Deskripsi <textarea name="description"></textarea></label><label>URL gambar HTTPS <input name="image" type="url"></label><label>Harga Rp <input name="price" type="number" min="0" step="1" required></label><label>Stok <input name="stock" type="number" min="0" step="1" required></label><label><input name="active" type="checkbox"> Aktif di katalog</label><button type="submit">Simpan produk</button></form><p id="mpProductMessage" role="status"></p></section>
             </section>
             <section style="padding:16px;border:1px solid #8491a544;border-radius:16px;margin:16px 0">
                 <h3>Pesanan &amp; notifikasi</h3>
@@ -4432,6 +4432,17 @@ async function mpReadRecoveryCatalog(target){
  }
  target.append(list);
  }catch{target.textContent="Katalog Turso belum tersedia. Transaksi ditahan.";}
+}
+</script><script>
+async function mpManageProducts(){
+ const list=document.getElementById("mpProductList");list.textContent="Memuat...";
+ try{const res=await fetch("/api/recovery-products-admin",{cache:"no-store"});const d=await res.json();if(!res.ok||!Array.isArray(d.products))throw Error();list.textContent="";
+ for(const p of d.products){const btn=document.createElement("button");btn.type="button";btn.textContent=p.name+" — Edit";btn.onclick=()=>{const f=document.getElementById("mpProductForm");for(const k of ["id","name","category","kind","description","image","price","stock"])f.elements.namedItem(k).value=p[k]??"";f.elements.namedItem("active").checked=Number(p.active)===1;f.elements.namedItem("action").value="edit";};list.append(btn);}
+ if(!d.products.length)list.textContent="Belum ada produk.";
+ }catch{list.textContent="Gagal memuat produk.";}
+}
+async function mpSaveProduct(event){event.preventDefault();const f=event.target,m=document.getElementById("mpProductMessage"),b=Object.fromEntries(new FormData(f));b.price=Number(b.price);b.stock=Number(b.stock);b.active=f.elements.namedItem("active").checked;if(!confirm("Simpan produk dengan ID "+b.id+"?"))return;const btn=f.querySelector('button[type=submit]');btn.disabled=true;
+ try{const res=await fetch("/api/recovery-products-admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});const d=await res.json();if(!res.ok||!d.ok)throw Error(d.code||"Gagal");m.textContent="Produk tersimpan.";await mpManageProducts();}catch(e){m.textContent="Produk belum terkonfirmasi tersimpan: "+e.message;}finally{btn.disabled=false;}
 }
 </script></body>
 </html>
