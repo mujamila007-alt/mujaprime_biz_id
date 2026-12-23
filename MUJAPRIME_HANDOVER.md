@@ -253,3 +253,6 @@ User requests direct production only, no staging, no DNS changes or paid upgrade
 
 ## Turso admin status — 23 December 2026
 Commit 1e5bd37 adds authenticated GET /api/turso-admin-status with eleven fixed read-only table counts, production hostname pattern check, no Firestore calls and explicit authoritative:false/checkoutEnabled:false. Commit 12dc360 adds four fixture regression tests; execution and live endpoint verification pending. Existing dashboard and business routes unchanged. No cutover, DNS, staging, billing or database mutations. Next run node --test tests/turso-admin-status.test.mjs and verify deployment; integrate status into admin UI separately.
+
+## Production admin integration
+Commit 9f2ff48 adds a manual Turso-only migration status panel to admin.html, with safe text rendering, timeout and explicit non-authoritative counts. Prior deployment 08ea847 confirmed successful by Cloudflare. New UI deployment and runtime tests pending. Existing automatic dashboard Firestore reads remain unchanged; avoid opening dashboard until quota recovers. No Firestore calls performed in this session, no cutover, database writes, DNS, staging or billing changes. Full business API remains incomplete.
