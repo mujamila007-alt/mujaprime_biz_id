@@ -256,3 +256,6 @@ Commit 1e5bd37 adds authenticated GET /api/turso-admin-status with eleven fixed 
 
 ## Production admin integration
 Commit 9f2ff48 adds a manual Turso-only migration status panel to admin.html, with safe text rendering, timeout and explicit non-authoritative counts. Prior deployment 08ea847 confirmed successful by Cloudflare. New UI deployment and runtime tests pending. Existing automatic dashboard Firestore reads remain unchanged; avoid opening dashboard until quota recovers. No Firestore calls performed in this session, no cutover, database writes, DNS, staging or billing changes. Full business API remains incomplete.
+
+## Admin quota incident hold
+Commit 994a301 temporarily returns before executing admin readPanel callbacks, disables runFirestoreAudit and its button, and marks unavailable stats with a dash. This is a partial UI hold, not a global Firestore API block; other callers may still read. Turso-only manual panel unchanged. Remove hold after verified source recovery. No Firestore requests, data writes, cutover, DNS, staging or billing changes performed. Full Turso business API and runtime tests remain pending.
