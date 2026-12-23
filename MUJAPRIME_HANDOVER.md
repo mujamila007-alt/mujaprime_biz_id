@@ -239,3 +239,7 @@ User screenshots confirm product list (18 products, 14 active) after commit 4ddb
 
 ## Production registration verification
 User screenshot at 17:18 confirms registration list renders 685 total, 1 today, 42 this week, 107 this month, with contact and points columns. Individual point accuracy, member login, writes, payment receipts and Turso migration remain unverified. No customer data changes. Continue direct production recovery; DNS deferred.
+
+
+## Expanded production admin reads
+Commit 7f1beb1 expands authenticated Firestore read-only queries for manual members, CapCut members, leaderboard, sections, point products, point redemptions, point logs, collection items and app installs. Browser and deployment verification pending. AI chat, app summary dependencies, individual receipt retrieval, writes and migration remain incomplete. No staging or DNS changes.
