@@ -259,3 +259,6 @@ Commit 9f2ff48 adds a manual Turso-only migration status panel to admin.html, wi
 
 ## Admin quota incident hold
 Commit 994a301 temporarily returns before executing admin readPanel callbacks, disables runFirestoreAudit and its button, and marks unavailable stats with a dash. This is a partial UI hold, not a global Firestore API block; other callers may still read. Turso-only manual panel unchanged. Remove hold after verified source recovery. No Firestore requests, data writes, cutover, DNS, staging or billing changes performed. Full Turso business API and runtime tests remain pending.
+
+## Temporary operational recovery authorization
+User authorizes temporary Turso production operation, with transactions held until tests pass and old customer data protected. Commit b7a1691 publishes GET /api/operational-mode with explicit unavailable capabilities; informational only, not an enforcement gate or storefront integration. No source reads, destination writes, cutover, DNS or billing changes. Catalog seed and verified schema still missing; do not invent products or reset balances. Runtime tests pending.
