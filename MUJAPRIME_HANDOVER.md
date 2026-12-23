@@ -265,3 +265,6 @@ User authorizes temporary Turso production operation, with transactions held unt
 
 ## Schema discovery checkpoint
 Commit ef6a95a adds authenticated read-only Turso metadata inspection. Repository tree confirms turso-schema.sql and existing additive preparation route; no JSON/CSV catalog backup found by filename scan. Actual live schema and catalog data still require authenticated Turso access. No Firestore reads or database mutations. Do not invent catalog entries.
+
+## Temporary catalog UI
+User supplied actual 12-table production schema. 9af12e7 adds read-only recovery catalog; f0b9cdd routes home catalog refresh to temporary text-only listing, 7218379 adds manual admin catalog view. No purchase controls in new listing; not a global transaction enforcement gate. No Firestore reads performed by this work, no data seeded. Live browser/API tests pending; empty catalog remains unavailable. Restore full product cards after verified data and transaction safety.
