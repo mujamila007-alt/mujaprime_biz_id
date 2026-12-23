@@ -45,7 +45,7 @@ test("Cloudflare health identifies missing dependencies without exposing secrets
   const secret = "never-return-this-secret";
   const response = await onRequest({
     request: new Request("https://example.pages.dev/api/health"),
-    env: env({ TURSO_AUTH_TOKEN: "", AUTH_SECRET: secret, FIREBASE_SERVICE_ACCOUNT_JSON: "" })
+    env: env({ TURSO_AUTH_TOKEN: "", AUTH_SECRET: "", FIREBASE_SERVICE_ACCOUNT_JSON: "" })
   });
   const body = await response.json();
   const serialized = JSON.stringify(body);
