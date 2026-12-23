@@ -21,7 +21,14 @@ const fields = {
  orders:["paymentMethod","verification","customerEmail","customerWa","customerName","productName","price","total","status","createdAt","paymentStatus","quantity","orderId"],
  user_poins:["name","email","whatsapp","poin","points","amount","reason","type","createdAt"],
  access_tokens:["status","createdAt"],
- poin_redeems:["status","cost","poinCost","createdAt","email","whatsapp","productName"]
+ poin_redeems:["status","cost","poinCost","createdAt","email","whatsapp","productName","userName","userWa","userEmail","userId"],
+ manual_members:["name","wa","email","packageName","durationMonths","usedMonths","startDate","activeUntil","status","notes","createdAt","updatedAt"],
+ capcut_members:["name","wa","email","packageName","durationMonths","usedMonths","startDate","activeUntil","status","notes","createdAt","updatedAt"],
+ leaderboard:["userName","userWa","purchaseCount","isVIP"],
+ sections:["title","icon","type","description","status","order"],
+ poin_products:["name","imageUrl","productType","cost","stock","status","description"],
+ collection_items:["groupId","name","price","oldPrice","discount","stock","sold","poinReward","imageUrl","demoUrl","description","order","redirectPage"],
+ app_installs:["firstOpenAt","lastOpenAt","appVersion","versionCode","openCount","brand","manufacturer","model","androidVersion","device","installId"]
 };
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 function decode(v){
@@ -38,9 +45,11 @@ function decode(v){
 async function read(a,token,q){
  const allowed=Object.hasOwn(fields,q.collection)?fields[q.collection]:null;
  if(!allowed)throw Object.assign(Error("Koleksi belum didukung"),{status:501});
- if((q.orderBy||q.limit!=null)&&!(q.collection==="orders"&&q.orderBy?.field==="createdAt"&&q.orderBy?.direction==="desc"&&q.limit===1000)||q.id||q.action==="getDoc")throw Object.assign(Error("Jenis query belum didukung"),{status:501});
+ const sorts={orders:["createdAt","desc",1000],user_poins:["createdAt","desc",100],poin_redeems:["createdAt","desc",300],poin_products:["cost","asc",null],sections:["order","asc",null],leaderboard:["purchaseCount","desc",null],app_installs:["lastOpenAt","desc",200]};
+ const sort=sorts[q.collection];
+ if((q.orderBy||q.limit!=null)&&!(sort&&q.orderBy?.field===sort[0]&&q.orderBy?.direction===sort[1]&&(q.limit??null)===sort[2])||q.id||q.action==="getDoc")throw Object.assign(Error("Jenis query belum didukung"),{status:501});
  const filters=q.filters||[];
- if(!Array.isArray(filters)||filters.some(f=>q.collection!=="access_tokens"||f.field!=="status"||f.op!=="=="||f.value!=="unused"))throw Object.assign(Error("Filter belum didukung"),{status:501});
+ if(!Array.isArray(filters)||filters.some(f=>!((q.collection==="access_tokens"&&f.field==="status"&&f.op==="=="&&f.value==="unused")||(q.collection==="collection_items"&&f.field==="groupId"&&f.op==="=="&&typeof f.value==="string"&&f.value.length<=256))))throw Object.assign(Error("Filter belum didukung"),{status:501});
  const selected=allowed.filter(k=>!(Array.isArray(q.excludeFields)&&q.excludeFields.includes(k)));
  const docs=[];let pageToken="",pages=0;
  do{
@@ -52,12 +61,12 @@ async function read(a,token,q){
  const data=await res.json();
  for(const d of data.documents||[]){
  const row=Object.fromEntries(selected.filter(k=>Object.hasOwn(d.fields||{},k)).map(k=>[k,decode(d.fields[k])]));
- if(filters.length&&row.status!=="unused")continue;
+ if(filters.some(f=>row[f.field]!==f.value))continue;
  docs.push({id:d.name.split("/").pop(),data:row});
  }
  pageToken=data.nextPageToken||"";if(++pages>=10&&pageToken)throw Error("Pagination limit");
  }while(pageToken);
- if(q.orderBy){const time=v=>typeof v==="number"?v:Date.parse(v?.iso||v||"")||0;docs.sort((a,b)=>time(b.data.createdAt)-time(a.data.createdAt));return {docs:docs.slice(0,q.limit)};}
+ if(q.orderBy){const val=v=>typeof v==="number"?v:Date.parse(v?.iso||v||"")||0;const k=q.orderBy.field;const sorted=docs.filter(d=>Object.hasOwn(d.data,k)).sort((a,b)=>(val(a.data[k])-val(b.data[k]))*(q.orderBy.direction==="desc"?-1:1));return {docs:q.limit==null?sorted:sorted.slice(0,q.limit)};}
  return {docs};
 }
 export async function onRequest({request,env}){
@@ -67,7 +76,7 @@ export async function onRequest({request,env}){
  try{
  const raw=await request.text();if(raw.length>16000)return reply({error:"Payload too large"},413);
  const body=JSON.parse(raw);
- if(body.action==="query" && ["products","orders","registrations"].includes(body.collection) && !body.publicCatalog){
+ if(body.action==="query" && ["products","orders","registrations","manual_members","capcut_members","leaderboard","sections","poin_products","poin_redeems","user_poins","collection_items","app_installs"].includes(body.collection) && !body.publicCatalog){
  const a=parseAccount(env);if(a.projectId!=="shoppe-muja-prime")return reply({error:"Unexpected source project"},503);
  const token=await googleToken(a);
  return reply(await read(a,token,body));
