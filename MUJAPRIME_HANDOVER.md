@@ -243,3 +243,7 @@ User screenshot at 17:18 confirms registration list renders 685 total, 1 today, 
 
 ## Expanded production admin reads
 Commit 7f1beb1 expands authenticated Firestore read-only queries for manual members, CapCut members, leaderboard, sections, point products, point redemptions, point logs, collection items and app installs. Browser and deployment verification pending. AI chat, app summary dependencies, individual receipt retrieval, writes and migration remain incomplete. No staging or DNS changes.
+
+
+## Production migration blocker — 23 December 2026
+User confirms direct production migration to Turso, no staging, no paid upgrades, retain Firebase Google Auth and all customer data. Production audit screenshot shows Firestore access_tokens HTTP 429; Firebase Usage shows approximately 52k reads against 50k no-cost limit. Audit destination tables report zero rows. Rollback b5a4f0a deployed but cannot resolve exhausted quota. Do not switch database or delete source until a complete consistent copy, backup/restore and reconciliation are verified. Avoid repeated full collection reads. Next inspect existing backups and migration tooling, then resume bounded export after quota recovery if no usable backup exists. No database or DNS mutation in this checkpoint.
