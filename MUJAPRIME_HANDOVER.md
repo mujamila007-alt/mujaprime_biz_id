@@ -231,3 +231,7 @@ Current direction: direct Cloudflare production only; no new staging or DNS chan
 
 ## Production dashboard API verification
 Commit 01f73e7 implements authenticated read-only Firestore dashboard multiQuery. User screenshot at 17:09 shows 18 products, 857 orders, 685 registrations and displayed order value Rp6,711,000. Recovery warning remains intentional. Individual list endpoints, mutations, payment reconciliation and Turso migration remain unverified. No DNS or customer data changes.
+
+
+## Production list verification — 23 December 2026
+User screenshots confirm product list (18 products, 14 active) after commit 4ddb47e and order list (857 orders, 6 today, 153 this month, displayed order value Rp6,711,000) after commit 12c2ba6. Registration list, receipt retrieval, mutations and payment reconciliation remain unverified. Recovery warning remains visible. Order table has price wrapping and low payment-label contrast. No customer data changes or DNS changes.
