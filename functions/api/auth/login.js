@@ -1,4 +1,4 @@
-import { adminCookie, createAdminToken, verifyAdminCredentials } from "../_admin-auth.js";
+import { adminCookie, createAdminToken, verifyAdminCredentials } from "../../_admin-auth.js";
 const json = (body, status = 200, headers = {}) => Response.json(body, {
   status, headers: { "Cache-Control": "no-store, max-age=0", ...headers }
 });
