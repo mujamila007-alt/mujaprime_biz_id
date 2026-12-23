@@ -1208,7 +1208,7 @@ body { background-attachment: fixed !important; }
                 <h3 id="tursoMigrationTitle">Status migrasi Turso Production</h3>
                 <p>Database tujuan belum menjadi sumber data utama. Angka di sini bukan saldo atau jumlah pelanggan aktif.</p>
                 <button type="button" class="btn btn-secondary" id="tursoMigrationCheck">Periksa Turso saja</button>
-                <p id="tursoMigrationResult" role="status" aria-live="polite">Belum diperiksa.</p>
+                <p id="tursoMigrationResult" role="status" aria-live="polite">Belum diperiksa.</p><button type="button" class="btn btn-secondary" onclick="mpReadRecoveryCatalog(document.getElementById('mpAdminRecoveryCatalog'))">Lihat katalog Turso</button><div id="mpAdminRecoveryCatalog" role="status"></div>
             </section>
             <section style="padding:16px;border:1px solid #8491a544;border-radius:16px;margin:16px 0">
                 <h3>Pesanan &amp; notifikasi</h3>
@@ -4416,6 +4416,23 @@ function toggleAdminSidebar() {
  });
 })();
 </script>
-</body>
+<script>
+async function mpReadRecoveryCatalog(target){
+ target.textContent="Memuat katalog Turso...";
+ try{
+ const res=await fetch("/api/recovery-catalog",{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(15000)});
+ const data=await res.json();
+ if(!res.ok||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error("unavailable");
+ target.textContent="";
+ const list=document.createElement("ul");
+ for(const p of data.products){
+ const item=document.createElement("li");
+ item.textContent=String(p.name)+" — Rp"+Number(p.price).toLocaleString("id-ID")+" · Stok "+Number(p.stock);
+ list.append(item);
+ }
+ target.append(list);
+ }catch{target.textContent="Katalog Turso belum tersedia. Transaksi ditahan.";}
+}
+</script></body>
 </html>
 
