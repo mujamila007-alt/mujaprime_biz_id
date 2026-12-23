@@ -19,15 +19,13 @@ async function googleToken(a){
   return (await response.json()).access_token;
 }
 async function firestoreCount(project,collection,token){
-  let pageToken="",count=0,pages=0;
-  do{
-    const url=new URL("https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(project)+"/databases/(default)/documents/"+collection);
-    url.searchParams.set("pageSize","1000");if(pageToken)url.searchParams.set("pageToken",pageToken);
-    const response=await fetch(url,{headers:{Authorization:"Bearer "+token},signal:AbortSignal.timeout(15000)});
-    if(!response.ok)throw new Error("Firestore "+collection+" HTTP "+response.status);
-    const data=await response.json();count+=(data.documents||[]).length;pageToken=data.nextPageToken||"";
-    if(++pages>10000)throw new Error("Audit pagination safety limit reached.");
-  }while(pageToken);
+  const url="https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(project)+"/databases/(default)/documents:runAggregationQuery";
+  const response=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({structuredAggregationQuery:{structuredQuery:{from:[{collectionId:collection}]},aggregations:[{alias:"total",count:{}}]}}),signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw new Error("Firestore "+collection+" HTTP "+response.status);
+  const data=await response.json();
+  const raw=data.find(item=>item.result?.aggregateFields?.total)?.result?.aggregateFields?.total?.integerValue;
+  const count=Number(raw);
+  if(raw==null||!Number.isSafeInteger(count)||count<0)throw new Error("Invalid aggregation result");
   return count;
 }
 export async function onRequest({request,env}){
