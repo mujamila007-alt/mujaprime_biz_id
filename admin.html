@@ -1201,7 +1201,7 @@ body { background-attachment: fixed !important; }
                 <div class="quick-actions">
                     <button class="btn btn-secondary" onclick="loadDashboard()">🔄 Refresh</button>
                     <button class="btn btn-secondary" onclick="exportDashboardCSV()">📥 Export Ringkasan</button>
-                    <button class="btn btn-secondary" id="firestoreAuditButton" onclick="runFirestoreAudit()">🔎 Audit Firestore (Read-only)</button>
+                    <button class="btn btn-secondary" id="firestoreAuditButton" disabled title="Ditunda selama gangguan kuota" onclick="runFirestoreAudit()">🔎 Audit Firestore (Read-only)</button>
                 </div>
             </div>
             <section style="padding:16px;border:1px solid #8491a544;border-radius:16px;margin:16px 0" aria-labelledby="tursoMigrationTitle">
@@ -2123,6 +2123,16 @@ let currentCollectionImageMethod = 'url';
         return loader(true);
     }
     async function readPanel(tab, reload, run) {
+        // Temporary quota incident hold. Remove only after source recovery is verified.
+        const pausedSection=document.getElementById(tab+'Tab');
+        if(pausedSection){
+            let notice=pausedSection.querySelector('.quota-hold-notice');
+            if(!notice){notice=document.createElement('p');notice.className='quota-hold-notice';notice.setAttribute('role','status');pausedSection.prepend(notice);}
+            notice.textContent='Pemuatan data ditunda selama gangguan kuota Firestore. Data kosong bukan berarti data hilang.';
+            pausedSection.querySelectorAll('.stat-card .value').forEach(el=>el.textContent='—');
+        }
+        return;
+
         const section = document.getElementById(tab+'Tab');
         let bar = section.querySelector('.read-bar');
         if (!bar) {
@@ -2603,6 +2613,8 @@ let currentCollectionImageMethod = 'url';
     }
 
     async function runFirestoreAudit() {
+        return; // Quota incident hold.
+
         const button = document.getElementById('firestoreAuditButton');
         const status = document.getElementById('firestoreAuditStatus');
         const output = document.getElementById('firestoreAuditOutput');
