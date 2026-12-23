@@ -110,3 +110,21 @@ test('R2 only serves public images and never routes API errors to HTML',async()=
  assert.equal((await get('/api/unknown')).status,503)
  assert.equal(await (await get('/')).text(),'store')
 })
+
+
+test('edge health reports readiness booleans without exposing credentials',async()=>{
+ const {env}=setup()
+ env.CATALOG_READY='yes'
+ env.TURSO_URL='https://mujaprime-production-mujamila.aws-ap-southeast-1.turso.io'
+ env.TURSO_READ_TOKEN='test-secret-must-not-leak'
+ env.PUBLIC_MEDIA={get:async()=>null}
+ env.ASSETS={fetch:async()=>new Response('ok')}
+ const response=await route(new Request(site+'/api/edge-health'),env,{})
+ assert.equal(response.status,200)
+ assert.equal(response.headers.get('cache-control'),'private, no-store')
+ const body=await response.json()
+ assert.equal(body.ok,true)
+ assert.equal(body.checks.tursoReadToken,true)
+ assert.equal(JSON.stringify(body).includes('test-secret-must-not-leak'),false)
+ assert.equal((await route(new Request(site+'/api/edge-health',{method:'POST'}),env,{})).status,405)
+})
