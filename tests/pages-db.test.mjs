@@ -86,3 +86,23 @@ test("failed or incomplete upstream never looks like empty success",async t=>{
     stub.mock.restore();
   }
 });
+
+test("lab preview runs fixed checks only and refuses other hosts",async()=>{
+  const {default:lab}=await import("../lab/preview.mjs");
+  const settings={MP_TEST_TURSO_TOKEN:crypto.randomUUID()};
+  const fake=globalThis.fetch;
+  const request=url=>lab.fetch(new Request(url),settings);
+  assert.equal((await request("https://www.mujaprime.biz.id/verify-db")).status,404);
+  const host="https://lab-db-20261223.mujaprime-biz-id.pages.dev";
+  assert.equal((await request(host+"/api/db")).status,404);
+  globalThis.fetch=(url,opts)=>{
+    assert.equal(url,"https://mujaprime-api-lab-20261223-mujamila.aws-ap-southeast-1.turso.io/v2/pipeline");
+    return fake("https://test.invalid/v2/pipeline",opts);
+  };
+  try{
+    const r=await request(host+"/verify-db");
+    const data=await r.json();
+    assert.deepEqual(Object.values(data.checks),Array(7).fill(true));
+    assert.equal(r.status,200);
+  }finally{globalThis.fetch=fake}
+});
