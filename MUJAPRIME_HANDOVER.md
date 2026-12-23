@@ -198,3 +198,11 @@ Setelah setiap tahap, perbarui dokumen dengan tanggal, perubahan, SHA/link bukti
 
 ## Instant SQLite checkpoint
 - PASS local Node 22.16.0 node --test lab/*.test.mjs in /tmp/mpcheck: 3 tests, 0 failures, 211.046253 ms. Added lab/session-sqlite.test.mjs commit 73dbef7; real in-memory SQLite, mock Google verifier, session issuance/read/logout/rejection after logout and inactive membership. Minimal fixture schema, not full repository suite; local modules previously manually transcribed. No live secret or deployment changes; bridge-secret and backup restore unresolved. Production untouched.
+
+
+## 23 Desember 2026 — Worker readiness diagnostics
+
+- Commit 6381649 adds GET /api/edge-health to edge/router.mjs. It reports boolean readiness for MP_SCOPE, CATALOG_READY, the exact production Turso URL, presence (not value) of the read token, D1 member binding, R2 public-media binding and static assets. Response is private/no-store and never returns credential values.
+- Commit 4af52fb adds a focused regression test for the health response, no-secret disclosure, cache policy and method rejection.
+- NOT RUN: tests have not been executed in a checked-out Node 24 environment. NOT DEPLOYED: no Cloudflare Worker deployment, DNS change, Vercel change, database write, secret read/rotation, or customer-data operation was performed.
+- Next: run `node --test tests/direct.test.mjs` with Node 24 in a trusted checkout. Then deploy only the Worker code to the already isolated/authorized target after confirming bindings; call `GET https://www.mujaprime.biz.id/api/edge-health` only after the Worker is intentionally attached. A false check identifies missing configuration without exposing secret material. Keep `CATALOG_READY` disabled until the imported catalog is fully reconciled and approved. This diagnostic endpoint does not migrate the remaining API routes or customer data.
