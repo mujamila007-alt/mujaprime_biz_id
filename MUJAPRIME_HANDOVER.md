@@ -235,3 +235,7 @@ Commit 01f73e7 implements authenticated read-only Firestore dashboard multiQuery
 
 ## Production list verification — 23 December 2026
 User screenshots confirm product list (18 products, 14 active) after commit 4ddb47e and order list (857 orders, 6 today, 153 this month, displayed order value Rp6,711,000) after commit 12c2ba6. Registration list, receipt retrieval, mutations and payment reconciliation remain unverified. Recovery warning remains visible. Order table has price wrapping and low payment-label contrast. No customer data changes or DNS changes.
+
+
+## Production registration verification
+User screenshot at 17:18 confirms registration list renders 685 total, 1 today, 42 this week, 107 this month, with contact and points columns. Individual point accuracy, member login, writes, payment receipts and Turso migration remain unverified. No customer data changes. Continue direct production recovery; DNS deferred.
