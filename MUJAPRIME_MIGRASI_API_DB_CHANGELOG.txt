@@ -1,0 +1,10 @@
+MUJAPRIME | MIGRASI_API_DB | Riwayat tambahan
+23 Desember 2026 WIB | Tahap 1 | Unit pembacaan dokumen admin Preview
+Tidak ditemukan TXT terdahulu pada lokasi yang diperiksa. Entri pertama ini tidak menggantikan dokumen staging MUJAPRIME_HANDOVER.md.
+Basis main eace22cea6c80e7ffb09a758dae1c0d60db690f6
+Branch migration/pages-db-read-20261223
+Commit kode 705a1758ada2bf7dbc02777e780c326310e2a2bd
+Ditambahkan functions/api/db.js dan tests/pages-db.test.mjs. Baca Turso khusus pengujian terisolasi dengan pemeriksaan sesi, origin, parameter dan kegagalan upstream. Aksi tulis tidak aktif.
+Node 24.24.0 syntax check lulus, 7/7 tes lokal lulus pada SQLite sintetis dengan simulasi HTTP. File diverifikasi ulang dari GitHub. Tidak ada error pengujian terakhir. Tidak ada perubahan kode tertunda untuk unit ini.
+Belum deploy Cloudflare atau uji langsung. Preview otomatis nonaktif, binding uji kosong. Tabel impor katalog berbeda dari tabel dokumen. Tidak mengubah data, produksi atau DNS.
+Berikutnya siapkan Turso sintetis terisolasi untuk verifikasi Preview sesuai handover. Tahap 1 belum lulus. Tahap 2 belum dimulai dalam sesi ini.

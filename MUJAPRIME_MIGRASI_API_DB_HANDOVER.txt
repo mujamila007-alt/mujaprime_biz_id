@@ -1,0 +1,23 @@
+MUJAPRIME | 23 Desember 2026 WIB | Tahap 1 dari 14, MIGRASI_API_DB masih terbuka
+Repo mujamila007-alt/mujaprime_biz_id
+Branch migration/pages-db-read-20261223
+Basis main eace22cea6c80e7ffb09a758dae1c0d60db690f6
+Commit kode 705a1758ada2bf7dbc02777e780c326310e2a2bd
+Checkpoint ini dicatat terpisah setelah commit kode. Verifikasi HEAD branch di GitHub sebelum melanjutkan. Tidak ada perubahan kode lokal unit ini yang belum di-commit. Salinan kerja parsial dari konektor GitHub, bukan clone penuh.
+File kode functions/api/db.js dan tests/pages-db.test.mjs. Kedua TXT merupakan checkpoint awal karena pasangan TXT sebelumnya tidak ditemukan di Library maupun root main, branch migrasi lama dan staging yang diperiksa. Jangan menimpa riwayat lain jika ditemukan.
+
+Bukti dan batas
+Cloudflare Pages mujaprime-biz-id menunjuk main. latest_deployment saat diperiksa eace22c. Preview otomatis none, tanpa variabel, D1 atau R2 di konfigurasi Preview. Produksi memiliki nama binding Turso, Firebase, DB dan IMAGES. Tidak ada verifikasi nilai atau koneksi. Jangan menyalin binding produksi.
+main tidak memiliki functions/api/db.js (GitHub 404). Berdasarkan kode, catch-all mengembalikan 501. Respons live belum diuji. Branch migration/cloudflare-20261223 b97e780 adalah percobaan Worker lain. Build, mock.mjs dan admin-test.mjs lulus lokal di sana, bukan bukti Pages.
+Pada branch baru, POST /api/db khusus host Preview dan sesi admin uji. getDoc, query dan multiQuery membaca muja_documents. Filter == skalar, satu bidang urutan, limit dan pengecualian bidang. Tidak menggunakan Vercel atau fallback otomatis pada jalur ini. Tidak boleh merge sekarang. Route tidak aktif di host produksi.
+Node 24.24.0, node --check functions/api/db.js dan node --test tests/pages-db.test.mjs lulus 7/7, 0 gagal. SQLite dalam memori dari turso-schema.sql dan HTTP simulasi. Pemeriksaan meliputi isolasi host, sesi, origin, ukuran, input, aksi ditolak, dokumen ada/hilang, tipe nilai, urutan, batch baca dan respons rusak. Tidak ada error tes terakhir. Kode dan dependensi yang diuji cocok dengan salinan GitHub.
+Belum deploy ke Cloudflare, belum diverifikasi Preview atau produksi. Status build otomatis pihak lain tidak diperiksa. Tidak ada perubahan DNS, konfigurasi produksi, data, migrasi massal atau cutover.
+
+Tindakan berikut
+Sediakan koneksi Turso terisolasi berisi hanya fixture sintetis dengan turso-schema.sql dan akses baca saja di Cloudflare Pages > mujaprime-biz-id > Settings > Variables and Secrets > Preview. Gunakan MP_TEST_TURSO_URL dan MP_TEST_TURSO_TOKEN, serta MP_TEST_AUTH_SECRET acak terpisah minimal 32 karakter. Jangan kirim nilai lewat chat. MP_DB_TEST_HOST harus sama persis dengan hostname Preview branch berakhiran .mujaprime-biz-id.pages.dev, tanpa skema. Jangan aktifkan semua branch. Pastikan hanya aset publik yang ditinjau masuk build. Uji satu deployment terisolasi, buat sesi admin sintetis via createAdminToken di runner tepercaya dengan secret uji yang sama. Login admin rutin belum menerbitkan sesi uji ini. Jangan catat cookie. Cocokkan isi, tipe, urutan, status penolakan dan hasil kosong dengan fixture serta API lama, lalu dokumentasikan.
+Konektor Turso tidak tersedia. Koneksi uji dan autentikasi runner belum ada. Jangan memakai akun pelanggan untuk menguji.
+
+Risiko terbuka
+catalog-migrate.js menulis catalog_source_documents.data_json, sedangkan endpoint ini membaca muja_documents.data. Belum ada bukti pemetaan, hidrasi gambar, kesetaraan versi Firestore vs nomor revisi Turso, urutan tipe campuran, timestamp atau snapshot dashboard. Jangan menyamakan tabel kosong dengan migrasi berhasil.
+Tahap 1 masih perlu kontrak pembacaan publik/member, GET katalog, accountHistory, add/set/update/delete/batch dengan kontrol akses, konkurensi, transaksi atomik, idempotensi, pemulihan dan uji integrasi. Jangan mengaktifkan aksi tulis nyata atau penghapusan. Implementasi member dan shop pada API lama harus diinventarisasi bersama dependensi tahap berikut. Belum menguji seluruh suite, restore, keamanan, performa, login riil, saldo, pembayaran atau transaksi.
+Sesudah tahap 1 lulus dan tercatat, urutan tahap 2–14 adalah autentikasi, katalog, pesanan, pembayaran, poin, akun, R2, migrasi data, endpoint lain, frontend, E2E, keamanan/performa/rollback, persiapan cutover. Ikuti instruksi utama dan aturan pengguna. Pertahankan Firebase dan Vercel. Perlu persetujuan sebelum migrasi massal dan perubahan produksi. Perbarui handover dan tambahkan changelog setiap unit.
