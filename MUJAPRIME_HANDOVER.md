@@ -206,3 +206,9 @@ Setelah setiap tahap, perbarui dokumen dengan tanggal, perubahan, SHA/link bukti
 - Commit 4af52fb adds a focused regression test for the health response, no-secret disclosure, cache policy and method rejection.
 - NOT RUN: tests have not been executed in a checked-out Node 24 environment. NOT DEPLOYED: no Cloudflare Worker deployment, DNS change, Vercel change, database write, secret read/rotation, or customer-data operation was performed.
 - Next: run `node --test tests/direct.test.mjs` with Node 24 in a trusted checkout. Then deploy only the Worker code to the already isolated/authorized target after confirming bindings; call `GET https://www.mujaprime.biz.id/api/edge-health` only after the Worker is intentionally attached. A false check identifies missing configuration without exposing secret material. Keep `CATALOG_READY` disabled until the imported catalog is fully reconciled and approved. This diagnostic endpoint does not migrate the remaining API routes or customer data.
+
+
+## 23 Desember 2026 — Cloudflare Pages Preview checkpoint
+- Cloudflare API confirmed project `mujaprime-biz-id`, production branch `main`. Preview has MP_DB_TEST_HOST, MP_TEST_TURSO_URL, MP_TEST_AUTH_SECRET and MP_TEST_TURSO_TOKEN; values not verified or disclosed. Existing settings preserved. Production has separate configuration and D1/R2 bindings.
+- Preview deployment 6637d8f1-1f24-49d9-a447-1d8f7eda8e9c on migration/pages-db-read-20261223 reported success at 16:18 WIB. This is deployment success only, not database/auth test success.
+- Stage 1 remains NOT PASSED: live Turso connection, database isolation and API/auth tests not verified. No production mutation or customer data operation. Handover file absent on migration branch (404), so this checkpoint is recorded on existing staging handover branch.
