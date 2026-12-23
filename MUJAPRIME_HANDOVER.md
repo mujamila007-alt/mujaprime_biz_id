@@ -218,3 +218,8 @@ Setelah setiap tahap, perbarui dokumen dengan tanggal, perubahan, SHA/link bukti
 - User screenshots: Turso lab database active; 2 collections, 4 documents; count query 196 ms; PRAGMA integrity_check returned ok (556 ms).
 - Lab /verify-db returned ok:true and all seven checks true: noSession, origin, writeDenied, document, missing, sort, typed.
 - /verify-session browser flow returned HTTP 401. Cross-request proof remains unverified; possible SameSite=Strict redirect behavior, not confirmed. Retry from same-origin page before changing code. Stage 1 remains incomplete. No production changes.
+
+
+## Live lab session retest — 23 December 2026
+- User screenshot confirms same-tab /verify-session flow returned ok:true, crossRequest:true and all seven database checks true. Previous HTTP 401 did not recur on same-origin retry; root cause not definitively established.
+- Synthetic read and cross-request session acceptance checks PASS (8/8). This does not establish real customer login, production readiness, backup/restore or token scope isolation. No production mutation. Keep migration gated on remaining safety checks.
