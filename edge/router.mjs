@@ -8,6 +8,19 @@ async function dispatch(req,env,{verify,client,cache,waitUntil}){
   const url=new URL(req.url)
   if(url.origin!=='https://www.mujaprime.biz.id'||env.MP_SCOPE!=='production')return fail(503)
   try{
+    if(url.pathname==='/api/edge-health') {
+      if(req.method!=='GET'&&req.method!=='HEAD')return fail(405)
+      const checks={
+        scope:env.MP_SCOPE==='production',
+        catalogEnabled:env.CATALOG_READY==='yes',
+        tursoUrl:env.TURSO_URL==='https://mujaprime-production-mujamila.aws-ap-southeast-1.turso.io',
+        tursoReadToken:typeof env.TURSO_READ_TOKEN==='string'&&env.TURSO_READ_TOKEN.length>0,
+        memberDatabase:!!env.MEMBER_DB,
+        publicMedia:!!env.PUBLIC_MEDIA,
+        staticAssets:!!env.ASSETS
+      }
+      return Response.json({ok:Object.values(checks).every(Boolean),checks},{headers:{'Cache-Control':'private, no-store'}})
+    }
     if(url.pathname==='/api/mp-session')return session(req,env,verify)
     if(url.pathname==='/api/db'){
       if(req.method!=='POST')return fail(405)
