@@ -17,8 +17,8 @@ async function googleToken(a){
 
 const fields = {
  products:["sold","order","productType","name","title","price","stock","status","redirectPage","poinReward","category","description","image","imageUrl","createdAt","updatedAt"],
- registrations:["name","email","whatsapp","poin","saldo","balance","createdAt","status","membership"],
- orders:["customerEmail","customerWa","customerName","productName","price","total","status","createdAt","paymentStatus","quantity","orderId"],
+ registrations:["registeredAt","name","email","whatsapp","poin","saldo","balance","createdAt","status","membership"],
+ orders:["paymentMethod","verification","customerEmail","customerWa","customerName","productName","price","total","status","createdAt","paymentStatus","quantity","orderId"],
  user_poins:["name","email","whatsapp","poin","points","amount","reason","type","createdAt"],
  access_tokens:["status","createdAt"],
  poin_redeems:["status","cost","poinCost","createdAt","email","whatsapp","productName"]
@@ -38,7 +38,7 @@ function decode(v){
 async function read(a,token,q){
  const allowed=Object.hasOwn(fields,q.collection)?fields[q.collection]:null;
  if(!allowed)throw Object.assign(Error("Koleksi belum didukung"),{status:501});
- if(q.orderBy||q.limit!=null||q.id||q.action==="getDoc")throw Object.assign(Error("Jenis query belum didukung"),{status:501});
+ if((q.orderBy||q.limit!=null)&&!(q.collection==="orders"&&q.orderBy?.field==="createdAt"&&q.orderBy?.direction==="desc"&&q.limit===1000)||q.id||q.action==="getDoc")throw Object.assign(Error("Jenis query belum didukung"),{status:501});
  const filters=q.filters||[];
  if(!Array.isArray(filters)||filters.some(f=>q.collection!=="access_tokens"||f.field!=="status"||f.op!=="=="||f.value!=="unused"))throw Object.assign(Error("Filter belum didukung"),{status:501});
  const selected=allowed.filter(k=>!(Array.isArray(q.excludeFields)&&q.excludeFields.includes(k)));
@@ -57,6 +57,7 @@ async function read(a,token,q){
  }
  pageToken=data.nextPageToken||"";if(++pages>=10&&pageToken)throw Error("Pagination limit");
  }while(pageToken);
+ if(q.orderBy){const time=v=>typeof v==="number"?v:Date.parse(v?.iso||v||"")||0;docs.sort((a,b)=>time(b.data.createdAt)-time(a.data.createdAt));return {docs:docs.slice(0,q.limit)};}
  return {docs};
 }
 export async function onRequest({request,env}){
@@ -66,7 +67,7 @@ export async function onRequest({request,env}){
  try{
  const raw=await request.text();if(raw.length>16000)return reply({error:"Payload too large"},413);
  const body=JSON.parse(raw);
- if(body.action==="query" && body.collection==="products" && !body.publicCatalog){
+ if(body.action==="query" && ["products","orders","registrations"].includes(body.collection) && !body.publicCatalog){
  const a=parseAccount(env);if(a.projectId!=="shoppe-muja-prime")return reply({error:"Unexpected source project"},503);
  const token=await googleToken(a);
  return reply(await read(a,token,body));
