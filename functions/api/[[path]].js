@@ -13,7 +13,7 @@ export async function onRequest({ request }) {
     return json({ error: "Method not allowed" }, 405, request.method);
   }
 
-  // This catch-all deliberately never proxies requests to Vercel.
+  // Production deployment marker: this catch-all deliberately never proxies requests to Vercel.
   // A Pages Function with a more specific route (for example /api/health
   // or /api/db-audit) handles migrated endpoints before this fallback.
   const pathname = new URL(request.url).pathname;
