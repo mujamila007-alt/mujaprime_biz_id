@@ -212,3 +212,9 @@ Setelah setiap tahap, perbarui dokumen dengan tanggal, perubahan, SHA/link bukti
 - Cloudflare API confirmed project `mujaprime-biz-id`, production branch `main`. Preview has MP_DB_TEST_HOST, MP_TEST_TURSO_URL, MP_TEST_AUTH_SECRET and MP_TEST_TURSO_TOKEN; values not verified or disclosed. Existing settings preserved. Production has separate configuration and D1/R2 bindings.
 - Preview deployment 6637d8f1-1f24-49d9-a447-1d8f7eda8e9c on migration/pages-db-read-20261223 reported success at 16:18 WIB. This is deployment success only, not database/auth test success.
 - Stage 1 remains NOT PASSED: live Turso connection, database isolation and API/auth tests not verified. No production mutation or customer data operation. Handover file absent on migration branch (404), so this checkpoint is recorded on existing staging handover branch.
+
+
+## Live lab verification — 23 December 2026
+- User screenshots: Turso lab database active; 2 collections, 4 documents; count query 196 ms; PRAGMA integrity_check returned ok (556 ms).
+- Lab /verify-db returned ok:true and all seven checks true: noSession, origin, writeDenied, document, missing, sort, typed.
+- /verify-session browser flow returned HTTP 401. Cross-request proof remains unverified; possible SameSite=Strict redirect behavior, not confirmed. Retry from same-origin page before changing code. Stage 1 remains incomplete. No production changes.
