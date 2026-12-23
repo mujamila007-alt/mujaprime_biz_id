@@ -8,3 +8,10 @@ Ditambahkan functions/api/db.js dan tests/pages-db.test.mjs. Baca Turso khusus p
 Node 24.24.0 syntax check lulus, 7/7 tes lokal lulus pada SQLite sintetis dengan simulasi HTTP. File diverifikasi ulang dari GitHub. Tidak ada error pengujian terakhir. Tidak ada perubahan kode tertunda untuk unit ini.
 Belum deploy Cloudflare atau uji langsung. Preview otomatis nonaktif, binding uji kosong. Tabel impor katalog berbeda dari tabel dokumen. Tidak mengubah data, produksi atau DNS.
 Berikutnya siapkan Turso sintetis terisolasi untuk verifikasi Preview sesuai handover. Tahap 1 belum lulus. Tahap 2 belum dimulai dalam sesi ini.
+
+23 Desember 2026 WIB | Tahap 1 | Turso dan Preview
+Branch migration/pages-db-read-20261223 dari 080b414. Commit 92bf8240208f595b33f6432b3d6e1061fba80ca2 menambahkan lab/build.sh, lab/preview.mjs dan memperbarui tests/pages-db.test.mjs. Turso lab baru terverifikasi 4 tabel, 2 indeks, 4 produk sintetis, 0 pelanggaran relasi. Secret baca Preview 7 hari. Peninjauan otomatis menolak PATCH beberapa variabel karena risiko menimpa konfigurasi. Tidak diterapkan.
+15.51 WIB | Deployment manual lab-db-20261223 sukses, hanya bundel pemeriksaan internal dengan sesi per request. Browser GET /verify-db lulus 7/7 langsung ke Turso. Belum menguji POST dari frontend. Produksi tetap eace22c.
+
+23 Desember 2026 WIB | Tahap 1 | Uji batch lokal
+Commit 07e9bd6bd462b3e9fd13fca31d4e7afa75c46719 menambahkan lab/write-plan.mjs dan tests/lab-write.test.mjs. Node lulus total 13/13 termasuk 5 tes isolasi tulis, konflik dan rollback SQLite lokal. Tidak menerbitkan kode tulis. Tidak ada kode unit tertunda selain hasil build sementara yang tidak dilacak. Langkah berikutnya konfigurasi sesi Preview lintas request tanpa menimpa secret. Tahap 1 masih terbuka.
