@@ -1204,6 +1204,12 @@ body { background-attachment: fixed !important; }
                     <button class="btn btn-secondary" id="firestoreAuditButton" onclick="runFirestoreAudit()">🔎 Audit Firestore (Read-only)</button>
                 </div>
             </div>
+            <section style="padding:16px;border:1px solid #8491a544;border-radius:16px;margin:16px 0" aria-labelledby="tursoMigrationTitle">
+                <h3 id="tursoMigrationTitle">Status migrasi Turso Production</h3>
+                <p>Database tujuan belum menjadi sumber data utama. Angka di sini bukan saldo atau jumlah pelanggan aktif.</p>
+                <button type="button" class="btn btn-secondary" id="tursoMigrationCheck">Periksa Turso saja</button>
+                <p id="tursoMigrationResult" role="status" aria-live="polite">Belum diperiksa.</p>
+            </section>
             <section style="padding:16px;border:1px solid #8491a544;border-radius:16px;margin:16px 0">
                 <h3>Pesanan &amp; notifikasi</h3>
                 <p id="shopHealth" style="margin:10px 0;font-size:13px"></p>
@@ -4378,6 +4384,26 @@ function toggleAdminSidebar() {
 
 
 
+<script>
+(() => {
+ const button=document.getElementById('tursoMigrationCheck'), result=document.getElementById('tursoMigrationResult');
+ if(!button||!result)return;
+ button.addEventListener('click',async()=>{
+  button.disabled=true;result.textContent='Memeriksa Turso...';
+  try{
+   const response=await fetch('/api/turso-admin-status',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(20000)});
+   if(response.status===401){result.textContent='Sesi admin diperlukan.';return;}
+   if(!response.ok)throw Error('unavailable');
+   const data=await response.json();
+   if(data.ok!==true||data.authoritative!==false||data.checkoutEnabled!==false)throw Error('invalid');
+   const labels={users:'Pelanggan',products:'Produk',orders:'Pesanan',identities:'Identitas',ledger:'Saldo/poin (baris)',payment_events:'Pembayaran'};
+   const parts=Object.entries(labels).map(([key,label])=>{const n=data.counts?.[key];if(!Number.isSafeInteger(n)||n<0)throw Error('invalid count');return label+': '+n.toLocaleString('id-ID');});
+   result.textContent='Tujuan migrasi (bukan data aktif): '+parts.join(' · ');
+  }catch{result.textContent='Status Turso belum tersedia. Data aktif tidak dialihkan.';}
+  finally{button.disabled=false;}
+ });
+})();
+</script>
 </body>
 </html>
 
