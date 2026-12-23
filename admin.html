@@ -2791,7 +2791,9 @@ let currentCollectionImageMethod = 'url';
 
             // Satu request Vercel untuk seluruh ringkasan. Ini menghindari 6 cold-start/request terpisah.
             // Field besar (foto profil dan bukti pembayaran base64) tidak ikut dikirim ke dashboard.
-            const multi = await window.mujaDbApi({
+            let multi;
+            try {
+            multi = await window.mujaDbApi({
                 action: 'multiQuery',
                 dashboardSnapshot: true,
                 queries: [
@@ -2803,6 +2805,24 @@ let currentCollectionImageMethod = 'url';
                     { collection: 'poin_redeems' }
                 ]
             });
+            } catch (error) {
+                if (error.status === 401 || error.status === 403) throw error;
+                const response = await fetch('/api/db-audit', {credentials:'same-origin',cache:'no-store'});
+                if (!response.ok) throw Object.assign(new Error('Audit database gagal'),{status:response.status});
+                const audit = await response.json();
+                const counts = audit.source?.collections;
+                if (!audit.ok || !counts || !['products','orders','registrations'].every(k=>Number.isSafeInteger(counts[k]) && counts[k]>=0)) throw Error('Audit tidak lengkap');
+                if (!current() || revision!==adminRevision) return;
+                dashboardRows=null;
+                dashboardCache=null;
+                document.querySelectorAll('#dashboardTab .stat-card .value').forEach(el=>el.textContent='—');
+                setDashText('dashProducts',counts.products);
+                setDashText('dashOrders',counts.orders);
+                setDashText('dashUsers',counts.registrations);
+                setDashText('dashRevenue','—');
+                renderHealth([{level:'warn',title:'Ringkasan Firestore — hanya baca',desc:'Jumlah dokumen asli dari audit produksi. Nilai pesanan, saldo, poin dan tindakan transaksi belum tersedia. Jangan gunakan ringkasan ini untuk memproses transaksi.'}]);
+                return;
+            }
             if(!current() || revision!==adminRevision) return;
             const result = multi.results;
             if(!Array.isArray(result)||result.length!==6||result.some(x=>!Array.isArray(x?.docs))) throw Error('Ringkasan tidak lengkap');
