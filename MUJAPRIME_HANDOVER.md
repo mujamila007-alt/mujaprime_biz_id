@@ -262,3 +262,6 @@ Commit 994a301 temporarily returns before executing admin readPanel callbacks, d
 
 ## Temporary operational recovery authorization
 User authorizes temporary Turso production operation, with transactions held until tests pass and old customer data protected. Commit b7a1691 publishes GET /api/operational-mode with explicit unavailable capabilities; informational only, not an enforcement gate or storefront integration. No source reads, destination writes, cutover, DNS or billing changes. Catalog seed and verified schema still missing; do not invent products or reset balances. Runtime tests pending.
+
+## Schema discovery checkpoint
+Commit ef6a95a adds authenticated read-only Turso metadata inspection. Repository tree confirms turso-schema.sql and existing additive preparation route; no JSON/CSV catalog backup found by filename scan. Actual live schema and catalog data still require authenticated Turso access. No Firestore reads or database mutations. Do not invent catalog entries.
