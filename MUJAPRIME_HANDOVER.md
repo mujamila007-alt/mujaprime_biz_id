@@ -227,3 +227,7 @@ Setelah setiap tahap, perbarui dokumen dengan tanggal, perubahan, SHA/link bukti
 
 ## Production recovery — 23 December 2026
 Current direction: direct Cloudflare production only; no new staging or DNS changes. Production health reports all eight checks true. Authenticated audit reports Firestore 4397 documents and Turso 0 rows. Commit fa4d2fba9a4ececc89ff61b9f29e23e8de43ced4 restores read-only dashboard counts; user screenshot confirms 18 products, 857 orders, 685 registrations. Main business API still returns not migrated; revenue unavailable. No data migration or verified backup/restore yet. Keep Firestore authoritative until mapping and reconciliation are verified.
+
+
+## Production dashboard API verification
+Commit 01f73e7 implements authenticated read-only Firestore dashboard multiQuery. User screenshot at 17:09 shows 18 products, 857 orders, 685 registrations and displayed order value Rp6,711,000. Recovery warning remains intentional. Individual list endpoints, mutations, payment reconciliation and Turso migration remain unverified. No DNS or customer data changes.
