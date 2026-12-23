@@ -268,3 +268,6 @@ Commit ef6a95a adds authenticated read-only Turso metadata inspection. Repositor
 
 ## Temporary catalog UI
 User supplied actual 12-table production schema. 9af12e7 adds read-only recovery catalog; f0b9cdd routes home catalog refresh to temporary text-only listing, 7218379 adds manual admin catalog view. No purchase controls in new listing; not a global transaction enforcement gate. No Firestore reads performed by this work, no data seeded. Live browser/API tests pending; empty catalog remains unavailable. Restore full product cards after verified data and transaction safety.
+
+## Recovery write hold
+91d3cd0 adds Pages API middleware blocking non-read methods except POST auth login/logout and AI. This also blocks legacy admin POST reads and preparation/migration endpoints during hold; no global Firebase or external-domain enforcement claimed. Previous catalog UI and handover deployments verified successful 18:29 WIB. New middleware runtime tests pending. Original catalog source still unavailable; no seed or Firestore read performed.
