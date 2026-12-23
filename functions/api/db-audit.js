@@ -40,16 +40,25 @@ export async function onRequest({request,env}){
     for(const collection of COLLECTIONS){const count=await firestoreCount(a.projectId,collection,token);result.source.collections[collection]=count;result.source.totalDocuments+=count;}
   }catch(error){result.ok=false;result.errors.push({area:"firestore",message:error.message});}
   try{
+    // Use one metadata query and one batched count query. Do not issue one
+    // Turso HTTP request per table: Cloudflare Workers has a subrequest cap.
     const tables=await tursoExecute(env,[{sql:"SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"}]);
     const rows=tables[0]?.response?.result?.rows||[],cols=tables[0]?.response?.result?.cols||[],names=cols.map(c=>c.name);
-    for(const row of rows){
-      const record=Object.fromEntries(row.map((v,i)=>[names[i],v?.value??null])),name=String(record.name);
-      if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))continue;
-      const countResult=await tursoExecute(env,[{sql:'SELECT COUNT(*) AS n FROM "'+name+'"'}]);
-      const countRows=countResult[0]?.response?.result?.rows||[];
-      const count=Number(countRows[0]?.[0]?.value||0);
-      result.destination.tables.push({name,rows:count,schema:record.sql});
-      result.destination.totalRows+=count;
+    const records=rows.map(row=>Object.fromEntries(row.map((v,i)=>[names[i],v?.value??null])))
+      .filter(record=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(record.name||"")));
+    if(records.length){
+      const countSql=records.map(record=>'SELECT '+JSON.stringify(String(record.name))+' AS name, COUNT(*) AS n FROM "'+String(record.name)+'"').join(" UNION ALL ");
+      const counted=await tursoExecute(env,[{sql:countSql}]);
+      const countRows=counted[0]?.response?.result?.rows||[];
+      const countCols=counted[0]?.response?.result?.cols||[];
+      const countNames=countCols.map(c=>c.name);
+      for(const row of countRows){
+        const item=Object.fromEntries(row.map((v,i)=>[countNames[i],v?.value??null]));
+        const schema=records.find(record=>record.name===item.name)?.sql||null;
+        const count=Number(item.n||0);
+        result.destination.tables.push({name:String(item.name),rows:count,schema});
+        result.destination.totalRows+=count;
+      }
     }
   }catch(error){result.ok=false;result.errors.push({area:"turso",message:error.message});}
   return reply(result,result.ok?200:503);
