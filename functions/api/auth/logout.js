@@ -1,4 +1,4 @@
-import { clearAdminCookie } from "../_admin-auth.js";
+import { clearAdminCookie } from "../../_admin-auth.js";
 export async function onRequest({ request }) {
   if (request.method !== "POST") {
     return Response.json({ error: "Method not allowed" }, { status: 405, headers: { Allow: "POST", "Cache-Control": "no-store" } });
