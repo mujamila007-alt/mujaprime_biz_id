@@ -16,7 +16,7 @@ async function googleToken(a){
 }
 
 const fields = {
- products:["name","title","price","stock","status","redirectPage","poinReward","category","description","image","imageUrl","createdAt","updatedAt"],
+ products:["sold","order","productType","name","title","price","stock","status","redirectPage","poinReward","category","description","image","imageUrl","createdAt","updatedAt"],
  registrations:["name","email","whatsapp","poin","saldo","balance","createdAt","status","membership"],
  orders:["customerEmail","customerWa","customerName","productName","price","total","status","createdAt","paymentStatus","quantity","orderId"],
  user_poins:["name","email","whatsapp","poin","points","amount","reason","type","createdAt"],
@@ -66,6 +66,11 @@ export async function onRequest({request,env}){
  try{
  const raw=await request.text();if(raw.length>16000)return reply({error:"Payload too large"},413);
  const body=JSON.parse(raw);
+ if(body.action==="query" && body.collection==="products" && !body.publicCatalog){
+ const a=parseAccount(env);if(a.projectId!=="shoppe-muja-prime")return reply({error:"Unexpected source project"},503);
+ const token=await googleToken(a);
+ return reply(await read(a,token,body));
+ }
  if(body.action!=="multiQuery"||body.dashboardSnapshot!==true)return reply({error:"API bisnis belum dimigrasikan",code:"CLOUDFLARE_API_NOT_MIGRATED"},501);
  if(!Array.isArray(body.queries)||body.queries.length!==6||body.queries.some((q,i)=>q.collection!==Object.keys(fields)[i]))return reply({error:"Invalid dashboard query"},400);
  const a=parseAccount(env);if(a.projectId!=="shoppe-muja-prime")return reply({error:"Unexpected source project"},503);
