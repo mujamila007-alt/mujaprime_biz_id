@@ -996,6 +996,23 @@
     
     
     <script>
+async function mpReadRecoveryCatalog(target){
+ target.textContent="Memuat katalog Turso...";
+ try{
+ const res=await fetch("/api/recovery-catalog",{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(15000)});
+ const data=await res.json();
+ if(!res.ok||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error("unavailable");
+ target.textContent="";
+ const list=document.createElement("ul");
+ for(const p of data.products){
+ const item=document.createElement("li");
+ item.textContent=String(p.name)+" — Rp"+Number(p.price).toLocaleString("id-ID")+" · Stok "+Number(p.stock);
+ list.append(item);
+ }
+ target.append(list);
+ }catch{target.textContent="Katalog Turso belum tersedia. Transaksi ditahan.";}
+}
+</script><script>
         // Cache statis dan session data dipertahankan agar navigasi dan katalog lebih cepat.
 
 (function(){"use strict";
@@ -1345,6 +1362,16 @@ function showInitialCatalog() {
 }
 
 async function loadAllProducts() {
+    const container=document.querySelector('.main-content .container');
+    if(!container)return;
+    container.querySelectorAll('.product-section,.empty-products').forEach(el=>el.remove());
+    let panel=document.getElementById('mpRecoveryCatalog');
+    if(!panel){panel=document.createElement('section');panel.id='mpRecoveryCatalog';panel.style.cssText='padding:16px;line-height:1.8';container.append(panel);}
+    const notice=document.getElementById('catalogNotice');
+    if(notice){notice.hidden=false;notice.textContent='Mode pemulihan: katalog sementara, pembelian belum tersedia.';}
+    await mpReadRecoveryCatalog(panel);
+    return;
+
     if (refreshingCatalog) return;
     refreshingCatalog = true;
     const notice = document.getElementById('catalogNotice');
