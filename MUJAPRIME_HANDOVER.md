@@ -271,3 +271,6 @@ User supplied actual 12-table production schema. 9af12e7 adds read-only recovery
 
 ## Recovery write hold
 91d3cd0 adds Pages API middleware blocking non-read methods except POST auth login/logout and AI. This also blocks legacy admin POST reads and preparation/migration endpoints during hold; no global Firebase or external-domain enforcement claimed. Previous catalog UI and handover deployments verified successful 18:29 WIB. New middleware runtime tests pending. Original catalog source still unavailable; no seed or Firestore read performed.
+
+## Recovery product editor
+Staging screenshot shows only test-mp-001; do not import. a3a380c admin GET/POST product editor, ffa8343 dashboard form, 1077580 narrow middleware exception. Original IDs required; INSERT rejects existing IDs, no upsert/delete. Reconcile original IDs and field conflicts before Firestore migration; no automatic semantic deduplication. HTTPS image URL only, no upload. No actual product write performed; live tests pending. Customer transaction hold retained.
