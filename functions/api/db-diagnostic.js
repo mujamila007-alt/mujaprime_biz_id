@@ -39,10 +39,9 @@ async function executeReadOnly(env, sql) {
   if (result?.type !== "ok") throw new Error("Turso query gagal.");
   const data = result.response?.result;
   const columns = (data?.cols || []).map(column => column.name);
-  const rows = (data?.rows || []).map(row =>
+  return (data?.rows || []).map(row =>
     Object.fromEntries(row.map((cell, index) => [columns[index], cell?.value ?? null]))
   );
-  return rows;
 }
 
 export async function onRequest({ request, env }) {
@@ -53,15 +52,22 @@ export async function onRequest({ request, env }) {
       env,
       "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
     );
+    const details = await Promise.all(tables.map(async table => {
+      const name = String(table.name);
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return { name, schema: null, rowCount: null };
+      const countRows = await executeReadOnly(env, 'SELECT COUNT(*) AS row_count FROM "' + name + '"');
+      return {
+        name,
+        schema: String(table.sql || ""),
+        rowCount: Number(countRows[0]?.row_count || 0)
+      };
+    }));
     return json({
       ok: true,
       provider: "turso",
       databaseConfigured: true,
-      tableCount: tables.length,
-      tables: tables.map(table => ({
-        name: String(table.name),
-        schemaAvailable: typeof table.sql === "string" && table.sql.length > 0
-      }))
+      tableCount: details.length,
+      tables: details
     });
   } catch (error) {
     console.error("[db-diagnostic]", error?.message || "connection failed");
