@@ -89,7 +89,7 @@ test("failed or incomplete upstream never looks like empty success",async t=>{
 
 test("lab preview runs fixed checks only and refuses other hosts",async()=>{
   const {default:lab}=await import("../lab/preview.mjs");
-  const settings={MP_TEST_TURSO_TOKEN:crypto.randomUUID()};
+  const settings={MP_DB_TEST_HOST:"lab-db-20261223.mujaprime-biz-id.pages.dev",MP_TEST_TURSO_URL:"libsql://mujaprime-api-lab-20261223-mujamila.aws-ap-southeast-1.turso.io",MP_TEST_TURSO_TOKEN:crypto.randomUUID(),MP_TEST_AUTH_SECRET:crypto.randomUUID()};
   const fake=globalThis.fetch;
   const request=url=>lab.fetch(new Request(url),settings);
   assert.equal((await request("https://www.mujaprime.biz.id/verify-db")).status,404);
@@ -103,6 +103,17 @@ test("lab preview runs fixed checks only and refuses other hosts",async()=>{
     const r=await request(host+"/verify-db");
     const data=await r.json();
     assert.deepEqual(Object.values(data.checks),Array(7).fill(true));
+    const start=await request(host+"/verify-session");
+    assert.equal(start.status,303);
+    const c=start.headers.get("Set-Cookie").split(";")[0];
+    const end=(cookie,env=settings)=>lab.fetch(new Request(start.headers.get("location"),{headers:{cookie}}),env);
+    assert.equal((await end("")).status,401);
+    assert.equal((await end(c+"x")).status,401);
+    assert.equal((await end(c,{...settings,MP_TEST_AUTH_SECRET:crypto.randomUUID()})).status,401);
+    const valid=await end(c);
+    assert.equal((await valid.json()).checks.crossRequest,true);
+    assert.match(valid.headers.get("Set-Cookie"),/Max-Age=0/);
+    assert.equal((await lab.fetch(new Request(host+"/verify-db"),{})).status,503);
     assert.equal(r.status,200);
   }finally{globalThis.fetch=fake}
 });
