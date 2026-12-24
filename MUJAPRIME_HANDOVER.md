@@ -472,3 +472,6 @@ User screenshot confirms UJI PRODUK MUJAPRIME exists in admin list, category Pro
 
 ## Private image production verification
 Run 80 SUCCESS. User screenshot shows stored Canva Pro Private image through authenticated preview; user explicitly confirmed image matches intended upload. Visual image readback passed (not byte-for-byte comparison). Test product remains intended inactive. Next priority customer authentication and identity reconciliation; transaction hold remains required.
+
+## Customer identity recovery audit
+ a658cad adds admin-only aggregate read-only identity audit, no personal records returned. 1f6ba42 adds authorization/aggregate test, 904fa33 CI wiring. Live counts and CI pending. UID ownership not yet established; dashboard access and checkout remain held. No customer writes.
