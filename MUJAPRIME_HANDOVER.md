@@ -334,3 +334,6 @@ Canonical e4e2d59 verified successful at 10:30:07 UTC. Commit 10c3280 adds Fireb
 
 ## Recovery regression checks — 2026-12-24
 Cloudflare deployment history confirms 10c3280 and e6b6cd8 succeeded at 10:31:14 and 10:31:26 UTC. Added tests/recovery-auth-hold.test.js in a965b79 for missing/malformed tokens and blocked POST business/registration routes. Tests not executed. Dashboard still returns reconciliation required after verified token; registration and stale deployment prevention remain unresolved. No database writes or middleware changes.
+
+## Authentication response separation — 2026-12-24
+Commit 2c4cf95 pins production Firebase project, uses bounded AbortController for Google JWK fetch, and returns HTTP 200 authenticated:true/customerAccessEnabled:false only after signature and revocation checks. No private records returned; reconciliation and transaction hold remain. No database writes. Deployment and runtime tests pending; audit existing consumers of customer-dashboard before release.
