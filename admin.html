@@ -1151,7 +1151,7 @@ body { background-attachment: fixed !important; }
 }
 </style>
 
-<style>.mp-product-dialog{width:min(640px,94vw);max-height:85vh;overflow:auto;background:#142238;color:#e5edf7;border:1px solid #52647c;border-radius:16px;padding:20px}.mp-product-dialog::backdrop{background:#0009}.mp-product-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mp-product-form label{display:grid;gap:5px}.mp-product-form input:not([type=checkbox]),.mp-product-form select,.mp-product-form textarea{width:100%;min-width:0;box-sizing:border-box}#mpProductList{overflow-x:auto;margin-top:16px}#mpProductSearch{width:min(100%,420px);margin:12px 0}@media(max-width:600px){.mp-product-form{grid-template-columns:1fr}}</style></head>
+<style>.mp-product-dialog{width:min(640px,94vw);max-height:85vh;overflow:auto;background:#142238;color:#e5edf7;border:1px solid #52647c;border-radius:16px;padding:20px}.mp-product-dialog::backdrop{background:#0009}.mp-product-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mp-product-form label{display:grid;gap:5px}.mp-product-form input:not([type=checkbox]),.mp-product-form select,.mp-product-form textarea{width:100%;min-width:0;box-sizing:border-box}#mpProductList{overflow-x:auto;margin-top:16px}#mpProductSearch{width:min(100%,420px);margin:12px 0}@media(max-width:600px){.mp-product-form{grid-template-columns:1fr}}</style><style>#dashboardTab>:not(#mp-summary),#registrationsTab>:not(#mp-customers),#ordersTab>:not(#mp-orders){display:none!important}</style></head>
 
 <body>
     <div class="login-screen" id="loginScreen">
@@ -1196,7 +1196,7 @@ body { background-attachment: fixed !important; }
         
 
         <!-- DASHBOARD TAB -->
-        <div id="dashboardTab" class="section-container">
+        <div id="dashboardTab" class="section-container"><div id="mp-summary"><div class="section-header"><h2>Ringkasan Turso</h2><button class="btn btn-secondary" onclick="mpOverview('summary',0)">Muat ulang</button></div><p>Data migrasi; transaksi dan perubahan ditahan.</p><div id="mp-summary-data" role="status"></div></div>
             <div class="section-header">
                 <h2>📊 Ringkasan Admin & Audit Situs</h2>
                 <div class="quick-actions">
@@ -1419,7 +1419,7 @@ body { background-attachment: fixed !important; }
         </div>
         
         <!-- REGISTRATIONS TAB - DENGAN POIN -->
-        <div id="registrationsTab" class="section-container" style="display:none;">
+        <div id="registrationsTab" class="section-container" style="display:none;"><div id="mp-customers"><div class="section-header"><h2>Pelanggan Turso</h2><button class="btn btn-secondary" onclick="mpOverview('customers',0)">Muat ulang</button></div><p>Data migrasi; transaksi dan perubahan ditahan.</p><div id="mp-customers-data" role="status"></div></div>
             <div class="section-header">
                 <h2>Data Pendaftar</h2>
                 <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -1549,7 +1549,7 @@ body { background-attachment: fixed !important; }
         </div>
         
         <!-- ORDERS TAB - DENGAN HAPUS SEMUA -->
-        <div id="ordersTab" class="section-container" style="display:none;">
+        <div id="ordersTab" class="section-container" style="display:none;"><div id="mp-orders"><div class="section-header"><h2>Pesanan Turso</h2><button class="btn btn-secondary" onclick="mpOverview('orders',0)">Muat ulang</button></div><p>Data migrasi; transaksi dan perubahan ditahan.</p><div id="mp-orders-data" role="status"></div></div>
             <div class="section-header">
                 <h2>📋 Data Pesanan</h2>
                 <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -2806,7 +2806,8 @@ let currentCollectionImageMethod = 'url';
     window.repairFirebaseBackup=repairFirebaseBackup;
     window.changeFirebaseBackend=changeFirebaseBackend;
 
-    function loadDashboard() {
+    function loadDashboard() { return mpOverview("summary",0); }
+    function legacyLoadDashboard() {
         return readPanel('dashboard',loadDashboard,async current=>{
         const revision=adminRevision;
         dashboardRows=null;
@@ -3403,7 +3404,8 @@ function dragEnd(e) {
     function clearImagePreview(){uploadedImageBase64=null;document.getElementById('productImageFile').value='';document.getElementById('imagePreviewContainer').style.display='none';}
     
     // ========== REGISTRATIONS - DENGAN POIN ==========
-    function loadRegistrations(reuse=false) {
+    function loadRegistrations(reuse=false) { return mpOverview("customers",0); }
+    function legacyLoadRegistrations(reuse=false) {
         return readPanel('registrations', loadRegistrations, async current=>{
             const snap=(reuse===true && fromDashboard('registrations',1,'registeredAt')) || await db.collection('registrations').exclude('photo').get();
             if(!current())return;
@@ -3549,7 +3551,8 @@ function dragEnd(e) {
     }
     
     // ========== ORDERS - DENGAN HAPUS SEMUA ==========
-    function loadOrders(reuse=false) {
+    function loadOrders(reuse=false) { return mpOverview("orders",0); }
+    function legacyLoadOrders(reuse=false) {
         return readPanel('orders', loadOrders, async current=>{
         const snap=(reuse===true && fromDashboard('orders',2,'createdAt',1000)) || await db.collection('orders').exclude('paymentProof').orderBy('createdAt','desc').limit(1000).get();
         if(!current())return;
@@ -4446,6 +4449,15 @@ function mpOpenProduct(p){const f=document.getElementById("mpProductForm");f.res
 function mpRenderProducts(){const list=document.getElementById("mpProductList"),q=document.getElementById("mpProductSearch").value.toLowerCase();list.replaceChildren();const table=document.createElement("table"),head=table.createTHead().insertRow();for(const label of ["Nama","Kategori","Harga","Stok","Status","Aksi"]){const th=document.createElement("th");th.textContent=label;head.append(th);}const body=table.createTBody();for(const p of mpProducts.filter(p=>String(p.name+" "+p.id).toLowerCase().includes(q))){const tr=body.insertRow();for(const v of [p.name,p.category,"Rp "+Number(p.price).toLocaleString("id-ID"),p.stock,Number(p.active)===1?"Aktif":"Nonaktif"]){tr.insertCell().textContent=v??"—";}const btn=document.createElement("button");btn.type="button";btn.className="btn btn-secondary";btn.textContent="Detail / Edit";btn.onclick=()=>mpOpenProduct(p);tr.insertCell().append(btn);}list.append(table);if(!body.rows.length)list.append("Tidak ada produk yang cocok.");}
 async function mpManageProducts(){const list=document.getElementById("mpProductList");list.textContent="Memuat Turso...";try{const res=await fetch("/api/recovery-products-admin",{cache:"no-store"});const d=await res.json();if(!res.ok||!Array.isArray(d.products))throw Error();mpProducts=d.products;mpRenderProducts();}catch{mpProducts=[];list.textContent="Gagal memuat produk Turso. Coba muat ulang.";}}
 function mpSaveProduct(event){event.preventDefault();}
+</script><script>
+async function mpOverview(view,page){
+ const target=document.getElementById("mp-"+view+"-data");target.textContent="Memuat Turso...";
+ try{const res=await fetch("/api/turso-admin-overview?view="+encodeURIComponent(view)+"&page="+page,{cache:"no-store",credentials:"same-origin"}),d=await res.json();if(!res.ok||!d.ok||!Array.isArray(d.rows))throw Error();target.replaceChildren();
+ if(view==="summary"){const grid=document.createElement("div");grid.className="stats-grid";["Total produk","Produk aktif","Pelanggan terpetakan","Akun aktif","Poin tercatat","Pesanan terpetakan","Nilai pesanan historis (bukan pendapatan)"].forEach((label,i)=>{const card=document.createElement("div");card.className="stat-card";const h=document.createElement("h3");h.textContent=label;const v=document.createElement("div");v.className="value";v.textContent=(i===6?"Rp ":"")+Number(d.rows[0][i]).toLocaleString("id-ID");card.append(h,v);grid.append(card);});target.append(grid);return;}
+ const wrap=document.createElement("div");wrap.className="table-wrapper";const table=document.createElement("table"),head=table.createTHead().insertRow();for(const label of view==="customers"?["ID","Nama","Email","WhatsApp","Aktif","Poin"]:["ID","Produk","Jumlah","Nilai","Status"]){const th=document.createElement("th");th.textContent=label;head.append(th);}const body=table.createTBody();for(const row of d.rows){const tr=body.insertRow();row.forEach(v=>tr.insertCell().textContent=v??"—");}wrap.append(table);target.append(wrap);for(const [label,p,enabled] of [["Sebelumnya",page-1,page>0],["Berikutnya",page+1,d.hasMore]]){const b=document.createElement("button");b.className="btn btn-secondary";b.textContent=label;b.disabled=!enabled;b.onclick=()=>mpOverview(view,p);target.append(b);}
+ }catch{target.textContent="Data Turso belum dapat dimuat. Silakan muat ulang.";}
+}
+document.addEventListener("DOMContentLoaded",()=>{const system=document.getElementById("systemTab");for(const id of ["firestoreAuditPanel","firebaseFailoverPanel"]){const el=document.getElementById(id);if(el){el.querySelectorAll("button").forEach(b=>{b.disabled=true;b.removeAttribute("onclick");});system.append(el);}}});
 </script></body>
 </html>
 
