@@ -547,3 +547,6 @@ CI #184 passed; production d25ed30 active (4f6e735f-1331-4a78-83c4-35a4c993910d)
 
 ## Legacy recovery stage 18
 CI #191 passed; production b68b693 active (e48fe9ce-2031-4dfa-a28d-bcda65ec450f), nodejs_compat present, recovery/OAuth keys absent. ca494cf rejects OAuth assertion redirects; 6551569 honors JWKS no-cache/no-store. docs/recovery-release-audit.md records code review and theoretical capacity (5 global requests/min, 137 min password or 274 min Google for 685 customers). Actual runtime and Firebase console access unavailable; no claim of full security certification. No migration, public login or transaction release.
+
+## Production runtime evidence
+Operator screenshot shows admin System synthetic scrypt diagnostic BELUM LULUS — HTTP 503. This is operator evidence, not an independently authenticated request. Root cause unconfirmed; Node CI success does not establish Pages compatibility. Keep recovery disabled and transaction hold; do not weaken scrypt parameters. Investigate runtime error classification and CPU limits before selecting an alternative.
