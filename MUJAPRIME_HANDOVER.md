@@ -451,3 +451,6 @@ Commits efa3b69, ca1280a, f591b12, 945fb33 hide crossed-out prices unless greate
 
 ## Product creation preparation
 f0f8ac0 atomic creation compiler; bbc660d authenticated endpoint with separate flag; 879b012 SQLite duplicate ID/customer preservation test; c95839d CI wiring. New products forced inactive. UI and middleware integration pending; flag unset, no production writes. Existing transaction hold unchanged.
+
+## Creation UI integration
+Run 59 passed. 75b64bf form, 6c2156d list capability, 01ac918 middleware gate; 85eed24 adds endpoint authorization and checkout hold tests. Creation flag remains unset until new CI passes. New products inactive; no live writes.
