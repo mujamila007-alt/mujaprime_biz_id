@@ -493,3 +493,6 @@ CI #92 success; e41fd4f production deployment 1f97f9bd-e037-4c19-9c0c-59e89a15d1
 
 ## Operator-confirmed production reconciliation
 User supplied screenshot of successful EXACT_ID_COMPARISON response: D1 active 60, Turso 685, Firestore 685, exact triple matches 60, D1 without Turso 0, D1 without Firestore 0, Turso without D1 625, Turso without Firestore 0, exact D1/Turso matches 60, firestoreReadComplete true. identityMappingVerified false, ownershipVerified false, readOnly true, customerAccessEnabled false, checkoutEnabled false. Evidence is operator screenshot, not independent authenticated request. Next: verify legacy password/session and Google binding, then design safe recovery for remaining 625. No account activation or transaction release.
+
+## Legacy password port stage 1
+50cbeef adds isolated strict scrypt verifier (Node crypto, N=16384,r=8,p=1,16-byte salt,64-byte hash, constant-time comparison). acadf59 adds synthetic password tests; f42f223 wires CI. No login endpoint or session issuance, no customer writes. Cloudflare node compatibility, scrypt runtime resource limits, CI and deployment must be verified before connecting verifier to authentication. Transaction hold retained.
