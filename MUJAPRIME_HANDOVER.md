@@ -487,3 +487,6 @@ Cloudflare management API confirms production Pages DB binding points to mujapri
 
 ## Exact ID reconciliation stage 1
 cf79276 adds admin-only GET recovery-customer-reconciliation with fixed production Turso host and active D1 registration IDs versus Turso users.id; returns counts only, rejects duplicate/invalid IDs, no email matching or writes. Exact equality is candidate evidence, not ownership. Firestore not queried, firestoreVerified=false. d8ebfc1 adds comparison and method/host tests; 58930b6 wires CI. CI, deployment, authenticated runtime, Firestore integration and legacy login still pending. Customer access and transaction hold unchanged.
+
+## Three-source reconciliation stage
+CI #92 success; e41fd4f production deployment 1f97f9bd-e037-4c19-9c0c-59e89a15d130 success. 147cc59 adds fixed production Firestore OAuth and bounded ID-only registration pagination, exact comparison across D1/Turso/Firestore, aggregate-only response; CI #94 success (existing tests), production deployment bd23b131-9e63-4fe6-aad0-a71a201763da success. 3719932 adds mocked Firestore pagination and wrong-project tests; new CI and deployment completion not yet verified. Authenticated runtime reconciliation still pending; no actual match counts or ownership verified. No customer writes or access release; transaction hold retained.
