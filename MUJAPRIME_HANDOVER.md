@@ -409,3 +409,6 @@ User reported HTTP 503 TURSO_NETWORK_UNCONFIRMED. b39ecc3 replaces separate writ
 
 ## Hrana integer encoding verification
 User reported TURSO_SHARED_TRANSPORT_UNCONFIRMED. 4865199 encodes integer arguments as decimal strings. Canonical deployment success 2026-12-24 22:11:02 WIB, flag true; CI run 51611879133 success. c24edad adds authenticated read-only SELECT typeof(?) integer binding probe; live result pending. Write permission not verified; no production write attempted, no credential changes or migration, customer hold retained. Do not infer write permission from SELECT or mock CI.
+
+## Live admin save confirmation
+User screenshot confirms live diagnostic integerBinding=true, 66 products, zero product triggers, 203 ms, adminWriteFlag=true, checkoutEnabled=false. Subsequent authenticated admin UI screenshot shows 'Produk tersimpan.' after requested same-value save. Live API success confirmed by UI; independent readback and changed-value persistence not yet verified. No assistant database writes or migration. Customer transaction hold retained; other metadata editing and creation remain gated.
