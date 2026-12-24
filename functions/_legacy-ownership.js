@@ -1,0 +1,33 @@
+const b64url=bytes=>{let s="";for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");};
+function parseAccount(env){
+  if(env.FIREBASE_SERVICE_ACCOUNT_JSON){const a=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);return {projectId:a.project_id,clientEmail:a.client_email,privateKey:a.private_key,tokenUri:a.token_uri||"https://oauth2.googleapis.com/token"};}
+  if(env.FIREBASE_PROJECT_ID&&env.FIREBASE_CLIENT_EMAIL&&env.FIREBASE_PRIVATE_KEY)return {projectId:env.FIREBASE_PROJECT_ID,clientEmail:env.FIREBASE_CLIENT_EMAIL,privateKey:String(env.FIREBASE_PRIVATE_KEY).replace(/\\n/g,"\n"),tokenUri:"https://oauth2.googleapis.com/token"};
+  throw new Error("Kredensial Firebase produksi belum tersedia sebagai secret Cloudflare.");
+}
+function pemBytes(pem){const raw=atob(String(pem).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,""));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+async function googleToken(a){
+ if(a.projectId!=="shoppe-muja-prime"||a.tokenUri!=="https://oauth2.googleapis.com/token")throw Error("Invalid source");
+  const now=Math.floor(Date.now()/1000),head=b64url(new TextEncoder().encode(JSON.stringify({alg:"RS256",typ:"JWT"}))),claim=b64url(new TextEncoder().encode(JSON.stringify({iss:a.clientEmail,scope:"https://www.googleapis.com/auth/datastore",aud:a.tokenUri,iat:now,exp:now+900}))),input=head+"."+claim;
+  const key=await crypto.subtle.importKey("pkcs8",pemBytes(a.privateKey),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+  const signature=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(input));
+  const response=await fetch(a.tokenUri,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:input+"."+b64url(new Uint8Array(signature))}),signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error("Google OAuth HTTP "+response.status);
+  return (await response.json()).access_token;
+}
+
+
+// Internal only: caller must independently verify D1 password or legacy Google binding.
+export async function verifyRegistrationOwnership(env,row){
+ try{
+ if(!row||row.status!=="active"||typeof row.registration_id!=="string"||!row.registration_id||row.registration_id.length>220||/[\/]/.test(row.registration_id)||[".",".."].includes(row.registration_id)||typeof row.email!=="string"||!row.email||row.email!==row.email.trim().toLowerCase())return false;
+ const token=await googleToken(parseAccount(env));
+ if(typeof token!=="string"||!token)return false;
+ const name="projects/shoppe-muja-prime/databases/(default)/documents/registrations/"+row.registration_id;
+ const url=new URL("https://firestore.googleapis.com/v1/projects/shoppe-muja-prime/databases/(default)/documents/registrations/"+encodeURIComponent(row.registration_id));
+ url.searchParams.set("mask.fieldPaths","email");
+ const res=await fetch(url,{headers:{Authorization:"Bearer "+token},redirect:"error",signal:AbortSignal.timeout(12000)});
+ if(!res.ok)return false;
+ const doc=await res.json(),email=doc.fields?.email?.stringValue;
+ return doc.name===name&&typeof email==="string"&&email.trim().toLowerCase()===row.email;
+ }catch{return false;}
+}
