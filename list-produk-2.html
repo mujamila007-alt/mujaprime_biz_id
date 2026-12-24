@@ -927,6 +927,7 @@
                 document.getElementById('collectionTitle').textContent=group.name;
                 document.getElementById('collectionDesc').textContent=group.description||'';
                 document.title=group.name+' · Muja Prime';
+                if(group.guideUrl){GROUP_GUIDE_URL=group.guideUrl;const link=document.getElementById('topGuideLink');if(link)link.href=GROUP_GUIDE_URL;syncGuideDialogLinks();}
                 allItems=data.products.filter(p=>p.parent===GROUP_ID&&/^[A-Za-z0-9_-]{1,220}$/.test(p.id)).map(p=>({...p,name:String(p.name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id)}));
                 // Urutkan manual
                 allItems.sort((a, b) => (a.order || 0) - (b.order || 0));
