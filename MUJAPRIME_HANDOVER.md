@@ -424,3 +424,6 @@ f211412 adds conditional Hrana batch compiler, category reconciliation, image si
 
 ## Atomic metadata endpoint
 Run 51614167157 success. aaf38dd adds authenticated POST endpoint with bounded body, origin/header CSRF checks, fixed Turso destination and conditional batch confirmation. Middleware still blocks route and separate flag remains unset. Endpoint security tests, actual batch rollback verification and UI integration pending. No production writes or customer hold changes.
+
+## Metadata endpoint security gate
+3393ce7 adds origin/auth/disabled flag/forbidden field rejection tests; 14109c0 adds them to CI. UI remains unchanged, middleware blocks metadata POST, flag unset. Live Hrana rollback and successful endpoint batch tests still required before activation. No database writes or customer hold changes.
