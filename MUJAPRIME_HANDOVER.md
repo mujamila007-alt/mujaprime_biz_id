@@ -298,3 +298,6 @@ Cloudflare canonical 5e2a40b deployment success at 2026-12-24 09:34:59 UTC. Five
 
 ## Firebase project confirmation
 User screenshots confirm project shoppe-muja-prime, Email/Password enabled, Google provider not enabled. Cloudflare Production PATCH succeeded adding MP_FIREBASE_AUTH_PROJECT_ID=shoppe-muja-prime; all five prior production binding names and four preview binding names retained. Runtime deployment, service account IAM and UID ownership reconciliation remain unverified. No customer access or transactions enabled. Next enable Google provider in Firebase console, authorize Cloudflare hostname, verify existing Auth users and UID binding evidence.
+
+## Google provider confirmation and UID diagnostic
+User confirms Google Sign-In saved and pages.dev authorized domain added. 99c9484 adds admin-only UID lookup returning existence, enabled status and revocation metadata availability, no personal fields. Legacy Google binding uses HMAC over registration ID, password hash and Google subject, not Firebase UID. Do not equate subjects or link by email. No identity writes or customer access enabled. Next test admin UID diagnostic, verify IAM and establish legacy ownership proof. Transaction hold retained; no migration repeated.
