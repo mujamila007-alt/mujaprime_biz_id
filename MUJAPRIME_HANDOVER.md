@@ -361,3 +361,6 @@ User screenshot confirms schema endpoint ok:true, 14 tables, users/identities co
 
 ## Admin dashboard runtime evidence and extensions
 User screenshot confirms live summary: 66 products, 51 active, 685 mapped users, 0 active, 64902 points, 846 orders, Rp6687000 historical order value. 844d23e adds read-only monthly UTC order counts, active stock and Firebase identity counts; 00e6f49 renders chart, latest orders and metrics. No customer reconciliation or enrollment activation performed; no database writes. Sidebar redesign, live Firebase tests and new deployment verification pending.
+
+## Admin product load failure
+User screenshot showed product list unavailable. Found outdated hostname regex in recovery-products-admin.js rejecting actual regional production host. Replaced with exact production hostname and enforced GET-only at endpoint. No DB writes; deployment/runtime verification pending.
