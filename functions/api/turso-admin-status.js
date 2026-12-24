@@ -8,7 +8,7 @@ export async function status(request,env,authenticate=readAdminToken,execute=tur
   if(!await authenticate(request,env)) return reply({ok:false,code:"ADMIN_REQUIRED"},401);
   try {
     const url=new URL(env.TURSO_DATABASE_URL);
-    if(url.protocol!=="libsql:" || !/^mujaprime-production-[a-z0-9-]+\.turso\.io$/.test(url.hostname) || url.username || url.password || url.port || !["","/"].includes(url.pathname) || url.search || url.hash) return reply({ok:false,code:"DESTINATION_MISMATCH"},503);
+    if(url.protocol!=="libsql:" || !((hostname)=>hostname === "mujaprime-production-mujamila.aws-ap-southeast-1.turso.io")(url.hostname) || url.username || url.password || url.port || !["","/"].includes(url.pathname) || url.search || url.hash) return reply({ok:false,code:"DESTINATION_MISMATCH"},503);
     const results=await execute(env,tables.map(name=>({sql:"SELECT COUNT(*) AS n FROM "+name})));
     const counts={};
     for(const [i,name] of tables.entries()){
