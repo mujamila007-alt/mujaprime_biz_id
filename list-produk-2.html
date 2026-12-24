@@ -750,11 +750,7 @@
         let GROUP_GUIDE_URL = '/panduan-backup-restore/';
         let GUIDE_DIALOG_ENABLED = true;
         
-        if (window.initMujaFirebase) window.initMujaFirebase();
-        if (!firebase.apps.length) {
-            firebase.initializeApp(firebaseConfig);
-        }
-        const db = window.db || firebase.firestore();
+        // Turso catalog loader.
 
 
 
@@ -894,7 +890,7 @@
                             </a>
                             <a href="/detail-produk.html?id=${item.id}" class="btn-beli" onclick="event.stopPropagation()">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="1" y="3" width="22" height="16" rx="2"/><line x1="1" y1="8" x2="23" y2="8"/></svg>
-                                Beli
+                                Detail
                             </a>
                         </div>
                     </div>
@@ -923,29 +919,15 @@
             }
 
             try {
-                // Setting, informasi koleksi, dan item dimuat paralel.
-                const [, groupSnap, snap] = await Promise.all([
-                    loadGuideDialogSetting(),
-                    db.collection('products').doc(GROUP_ID).get(),
-                    db.collection('collection_items').where('groupId', '==', GROUP_ID).get()
-                ]);
-                
-                if (groupSnap.exists) {
-                    const data = groupSnap.data();
-                    document.getElementById('collectionTitle').textContent = data.name || 'Koleksi Produk';
-                    document.getElementById('collectionDesc').textContent = data.description || 'Lihat panduan dan alur kerja sebelum membeli produk dari koleksi ini';
-                    GROUP_GUIDE_URL = data.guideUrl || data.panduanUrl || '/panduan-backup-restore/';
-                    const topGuide = document.getElementById('topGuideLink');
-                    if (topGuide) topGuide.href = GROUP_GUIDE_URL;
-                    syncGuideDialogLinks();
-                    document.title = (data.name || 'Koleksi') + ' · Muja Prime';
-                }
-
-                allItems = [];
-                snap.forEach(doc => {
-                    allItems.push({ id: doc.id, ...doc.data() });
-                });
-
+                const response=await fetch('/api/recovery-catalog',{cache:'no-store',credentials:'omit'});
+                const data=await response.json();
+                if(!response.ok||!data.ok||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error('Catalog unavailable');
+                const group=data.products.find(p=>p.id===GROUP_ID);
+                if(!group)throw Error('Collection unavailable');
+                document.getElementById('collectionTitle').textContent=group.name;
+                document.getElementById('collectionDesc').textContent=group.description||'';
+                document.title=group.name+' · Muja Prime';
+                allItems=data.products.filter(p=>p.parent===GROUP_ID&&/^[A-Za-z0-9_-]{1,220}$/.test(p.id)).map(p=>({...p,name:String(p.name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id)}));
                 // Urutkan manual
                 allItems.sort((a, b) => (a.order || 0) - (b.order || 0));
 
