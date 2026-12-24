@@ -702,7 +702,7 @@ async function loadProductDetail() {
             priceRightHtml = `<span class="badge-discount">-${currentProduct.discount}%</span>`;
         }
         let oldPriceHtml = '';
-        if (currentProduct.oldPrice) {
+        if (Number(currentProduct.oldPrice)>Number(currentProduct.price)) {
             oldPriceHtml = `<div class="price-old">${formatRupiah(currentProduct.oldPrice)}</div>`;
         }
 
