@@ -337,3 +337,6 @@ Cloudflare deployment history confirms 10c3280 and e6b6cd8 succeeded at 10:31:14
 
 ## Authentication response separation — 2026-12-24
 Commit 2c4cf95 pins production Firebase project, uses bounded AbortController for Google JWK fetch, and returns HTTP 200 authenticated:true/customerAccessEnabled:false only after signature and revocation checks. No private records returned; reconciliation and transaction hold remain. No database writes. Deployment and runtime tests pending; audit existing consumers of customer-dashboard before release.
+
+## Registration preflight — 2026-12-24
+Canonical 77c2913 verified successful 12:00:13 UTC. Added reusable GET Firebase identity verifier 6ef4d54 and authenticated read-only registration preflight 80d2212, exact production Turso hostname, parameterized email/UID existence checks, no private records or writes. Email match never grants ownership. Registration remains disabled; atomic enrollment, legacy ownership review, dashboard integration, abuse controls and runtime tests pending. No middleware changes or migration. New deployments not verified.
