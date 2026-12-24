@@ -439,3 +439,6 @@ Run 42 failed due to malformed JSON assertion syntax; fixed in 1d69033. 6162120 
 
 ## Metadata CI confirmation
 Run 45 passed. ccc5d0e adds endpoint transport mock success/failure confirmation tests; CI pending. Production metadata flag remains unset until new tests pass. No live business writes; transaction hold unchanged.
+
+## Production metadata activation
+Run 47 (51617620769) SUCCESS. Production MP_ADMIN_METADATA_WRITE_ENABLED=true configured and read back; all other production settings and preview unchanged. This commit triggers deployment. Live admin metadata save/readback still pending; test a single reversible metadata change on an existing detail row. Customer transaction hold unchanged; no business rows modified by this activation.
