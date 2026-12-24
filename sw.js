@@ -1,6 +1,6 @@
 // MujaPrime service worker - performance safe mode
-// Build: 20261224-original-catalog-v1
-const MUJA_BUILD_VERSION = '20261224-original-catalog-v1';
+// Build: 20261224-restored-metadata-v2
+const MUJA_BUILD_VERSION = '20261224-restored-metadata-v2';
 const STATIC_CACHE = 'muja-static-' + MUJA_BUILD_VERSION;
 const PAGE_CACHE = 'muja-pages-' + MUJA_BUILD_VERSION;
 const CACHE_PREFIX = 'muja-';
