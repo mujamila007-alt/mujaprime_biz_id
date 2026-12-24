@@ -2,7 +2,7 @@ import {reconcileUnboundIdentity} from "./_ownership-reconcile.js";
 import {consumeLoginAttempt,consumeGlobalLoginAttempt} from "./_legacy-rate-limit.js";
 import {Buffer} from "node:buffer";
 import {verifyOwnershipReviewer} from "./_ownership-reviewer.js";
-import {issueGoogleNonce,consumeGoogleNonce,readGoogleBrowserCookie} from "./_legacy-google-nonce.js";
+import {issueReviewerNonce,consumeReviewerNonce,readReviewerBrowserCookie} from "./_reviewer-nonce.js";
 const random=()=>Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
 const hash=async s=>Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))).toString("hex");
 const valid=s=>typeof s==="string"&&/^[A-Za-z0-9_-]{43}$/.test(s);
@@ -21,7 +21,7 @@ export async function approveOwnershipRequest(env,request,id,now=Date.now(),cred
  try{
  if(!enabled(env)||!valid(id)||request.method!=="POST"||request.headers.get("Origin")!==new URL(request.url).origin||request.headers.get("X-Muja-Recovery")!=="1")return false;
  const subject=await verifyOwnershipReviewer(env,credential,nonce);
- if(!subject||!await consumeGoogleNonce(env.DB,nonce,readGoogleBrowserCookie(request),now))return false;
+ if(!subject||!await consumeReviewerNonce(env.DB,nonce,readReviewerBrowserCookie(request),now))return false;
  const row=await env.DB.prepare("UPDATE muja_ownership_requests SET reviewer_one=COALESCE(reviewer_one,?), reviewer_two=CASE WHEN reviewer_one IS NOT NULL THEN ? ELSE NULL END WHERE id=? AND expires_at>? AND consumed_at IS NULL AND reviewer_two IS NULL AND (reviewer_one IS NULL OR reviewer_one<>?) AND NOT EXISTS (SELECT 1 FROM muja_member_auth WHERE registration_id=muja_ownership_requests.registration_id) RETURNING id").bind(subject,subject,id,now,subject).first();
  return !!row;
  }catch{return false;}
@@ -45,7 +45,7 @@ export async function prepareOwnershipReviewerChallenge(env,request){
  try{
  if(!enabled(env)||!env.OWNERSHIP_REVIEWER_CLIENT_ID||request.method!=="POST"||request.headers.get("Origin")!==new URL(request.url).origin||request.headers.get("X-Muja-Recovery")!=="1")return null;
  if(!await consumeLoginAttempt(env.DB,env,request)||!await consumeGlobalLoginAttempt(env.DB))return null;
- const browser=random(),nonce=await issueGoogleNonce(env.DB,browser);
- return {nonce,cookie:"__Host-muja_google_nonce="+browser+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=300"};
+ const browser=random(),nonce=await issueReviewerNonce(env.DB,browser);
+ return {nonce,cookie:"__Host-muja_reviewer_nonce="+browser+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=300"};
  }catch{return null;}
 }
