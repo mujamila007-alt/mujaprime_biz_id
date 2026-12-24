@@ -1011,7 +1011,7 @@
                             <div class="product-info">
                                 <h3 class="product-title">${escapeHtml(item.name || 'Tanpa Nama')}</h3>
                                 <div class="current-price ${(!item.price || Number(item.price) === 0) ? 'free' : ''}">${formatRupiah(item.price)}</div>
-                                ${item.oldPrice ? `<span class="old-price">${formatRupiah(item.oldPrice)}</span>` : ''}
+                                ${Number(item.oldPrice)>Number(item.price) ? `<span class="old-price">${formatRupiah(item.oldPrice)}</span>` : ''}
                                 <div class="product-stats">
                                     <span class="sold-count">${soldSvg} Terjual ${formatNumber(item.sold)}</span>
                                     <span class="product-location">${stockSvg} Stok: ${Number(item.stock ?? 1).toLocaleString('id-ID')}</span>
