@@ -460,3 +460,6 @@ Run 64 (51619408571) SUCCESS. Production MP_ADMIN_PRODUCT_CREATE_ENABLED=true co
 
 ## Production creation readback evidence
 User screenshot confirms UJI PRODUK MUJAPRIME exists in admin list, category Produk, price 10000, stock 10, inactive, after initial unconfirmed response. Do not retry creation. Image and other metadata not yet verified. False failure response root cause unresolved; admin table name column too narrow. No customer mutations or hold changes by this documentation update.
+
+## Creation confirmation and responsive table
+ e67591c responsive table CSS; ecdb50a stable request key and basic row readback after uncertain commit; 9ada6e1 form reuses key while open; 77506f1 security test updated. Full metadata/image equality and retry across reload not verified; live image readback pending. No customer writes or hold changes.
