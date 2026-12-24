@@ -448,3 +448,6 @@ User screenshots 2026-12-24 show AI WHATSAPP AKTIF 1 BULAN description MENCOBA M
 
 ## Storefront old price correction
 Commits efa3b69, ca1280a, f591b12, 945fb33 hide crossed-out prices unless greater than selling price. No database changes. Product creation and image/remaining metadata live tests pending. Transaction hold unchanged.
+
+## Product creation preparation
+f0f8ac0 atomic creation compiler; bbc660d authenticated endpoint with separate flag; 879b012 SQLite duplicate ID/customer preservation test; c95839d CI wiring. New products forced inactive. UI and middleware integration pending; flag unset, no production writes. Existing transaction hold unchanged.
