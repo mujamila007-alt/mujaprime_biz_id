@@ -4508,7 +4508,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  button.type="button";button.className="btn btn-secondary";button.textContent="Uji runtime scrypt (sintetis)";
  out.setAttribute("role","status");panel.append(button,out);
  button.onclick=async()=>{button.disabled=true;out.textContent="Menguji...";
- try{const res=await fetch("/api/recovery-scrypt-runtime",{method:"POST",credentials:"same-origin",headers:{"X-Muja-Diagnostic":"1"},cache:"no-store"});const d=await res.json();out.textContent=res.ok&&d.ok?"LULUS — "+Number(d.elapsedMs)+" ms":"BELUM LULUS — HTTP "+res.status;}catch{out.textContent="Pengujian gagal atau runtime tidak tersedia.";}finally{setTimeout(()=>{button.disabled=false;},5000);}};
+ try{const res=await fetch("/api/recovery-scrypt-runtime",{method:"POST",credentials:"same-origin",headers:{"X-Muja-Diagnostic":"1"},cache:"no-store"});const d=await res.json();out.textContent=res.ok&&d.ok?"LULUS — "+Number(d.elapsedMs)+" ms":"BELUM LULUS — HTTP "+res.status+" — "+(d.diagnosticVersion===2&&typeof d.reason==="string"?d.reason:"DIAGNOSTIK BELUM TERSEDIA");}catch{out.textContent="Pengujian gagal atau runtime tidak tersedia.";}finally{setTimeout(()=>{button.disabled=false;},5000);}};
 });
 </script></body>
 </html>
