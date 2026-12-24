@@ -406,3 +406,6 @@ User authenticated read-only diagnostic: ok=true, 66 products, zero product trig
 
 ## Shared Turso transport verification
 User reported HTTP 503 TURSO_NETWORK_UNCONFIRMED. b39ecc3 replaces separate write fetch with shared tursoExecute helper used by successful read diagnostic (66 products, 310 ms). Cloudflare canonical b39ecc3 success 2026-12-24 22:07:08 WIB, admin write flag true. GitHub Actions run 51611213418 completed success. Reviewed middleware: customer mutation hold remains; only flagged admin product save added to existing exceptions. CI is isolated SQLite/mock transport, not live Turso write. Root cause and live save/readback remain unconfirmed. No production database mutations performed by assistant, no migration or credential changes.
+
+## Hrana integer encoding verification
+User reported TURSO_SHARED_TRANSPORT_UNCONFIRMED. 4865199 encodes integer arguments as decimal strings. Canonical deployment success 2026-12-24 22:11:02 WIB, flag true; CI run 51611879133 success. c24edad adds authenticated read-only SELECT typeof(?) integer binding probe; live result pending. Write permission not verified; no production write attempted, no credential changes or migration, customer hold retained. Do not infer write permission from SELECT or mock CI.
