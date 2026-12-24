@@ -331,3 +331,6 @@ Commit 9d092793 adds Firebase email/password sign-in on manualLogin submit, sepa
 
 ## Firebase password recovery — 2026-12-24
 Canonical e4e2d59 verified successful at 10:30:07 UTC. Commit 10c3280 adds Firebase password reset for existing Firebase accounts, generic response to avoid account enumeration, no legacy account linking. Registration and dashboard remain gated. New deployment and runtime tests pending. No database writes or transaction hold changes.
+
+## Recovery regression checks — 2026-12-24
+Cloudflare deployment history confirms 10c3280 and e6b6cd8 succeeded at 10:31:14 and 10:31:26 UTC. Added tests/recovery-auth-hold.test.js in a965b79 for missing/malformed tokens and blocked POST business/registration routes. Tests not executed. Dashboard still returns reconciliation required after verified token; registration and stale deployment prevention remain unresolved. No database writes or middleware changes.
