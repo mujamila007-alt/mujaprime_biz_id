@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/recovery-product-save.test.js tests/admin-metadata-patch.test.js tests/admin-metadata-endpoint.test.js tests/admin-product-create.test.js
+      - run: node --test tests/recovery-product-save.test.js tests/admin-metadata-patch.test.js tests/admin-metadata-endpoint.test.js tests/admin-product-create.test.js tests/admin-image-preview.test.js
