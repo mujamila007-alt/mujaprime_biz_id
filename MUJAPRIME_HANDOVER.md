@@ -412,3 +412,6 @@ User reported TURSO_SHARED_TRANSPORT_UNCONFIRMED. 4865199 encodes integer argume
 
 ## Live admin save confirmation
 User screenshot confirms live diagnostic integerBinding=true, 66 products, zero product triggers, 203 ms, adminWriteFlag=true, checkoutEnabled=false. Subsequent authenticated admin UI screenshot shows 'Produk tersimpan.' after requested same-value save. Live API success confirmed by UI; independent readback and changed-value persistence not yet verified. No assistant database writes or migration. Customer transaction hold retained; other metadata editing and creation remain gated.
+
+## Admin readback enforcement
+9e73d1c adds independent SELECT verification of name/price/stock after UPDATE before success response. 4a42c24 updates SQLite CI mock to execute readback. Live changed-value persistence and new CI/deployment pending verification. Full metadata editing, image upload, category management and creation not yet implemented. No database mutations or migration; customer hold unchanged.
