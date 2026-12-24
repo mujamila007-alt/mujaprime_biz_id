@@ -12,7 +12,7 @@ test('admin-only diagnostic',async()=>{
  assert.equal((await onRequest({request:new Request(url,{method:'POST',headers}),env})).status,401);
  headers.Cookie='muja_admin_session='+await createAdminToken(env,'test');
  const res=await onRequest({request:new Request(url,{method:'POST',headers}),env});
- assert.equal(res.status,200);assert.equal((await res.json()).ok,true);
+ assert.equal(res.status,200);const result=await res.json();assert.equal(result.ok,true);assert.equal(result.reason,'MATCH');assert.equal(result.diagnosticVersion,2);
 });
 test('session expiry, tampering and revocation',async()=>{
  const db={prepare:()=>({bind:()=>({first:async()=>({registration_id:'id',session_version:1})})})};
