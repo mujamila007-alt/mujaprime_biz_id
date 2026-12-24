@@ -14,5 +14,5 @@ export async function onRequest({request,env}){
  return reply({ok:true,accountExists:!!account,accountEnabled:!!account&&!account.disabled,revocationMetadataAvailable:!!account,customerAccessEnabled:false,checkoutEnabled:false});
  }
  return reply({ok:true,serviceAccountProject:project,authProjectConfigured:!!env.MP_FIREBASE_AUTH_PROJECT_ID,projectsMatch:!!project&&project===env.MP_FIREBASE_AUTH_PROJECT_ID,authProjectVerified:false,customerAccessEnabled:false,checkoutEnabled:false});
- }catch(error){const allowed=new Set(["AUTH_JSON_INVALID","AUTH_KEY_INVALID","AUTH_SERVICE_ACCOUNT_MISMATCH","AUTH_OAUTH_UNAVAILABLE","AUTH_LOOKUP_UNAVAILABLE","AUTH_REVOCATION_UNKNOWN"]);return reply({ok:false,code:allowed.has(error?.message)?error.message:"CONFIG_UNAVAILABLE",customerAccessEnabled:false,checkoutEnabled:false},503);}
+ }catch(error){const allowed=new Set(["AUTH_JSON_INVALID","AUTH_KEY_INVALID","AUTH_SERVICE_ACCOUNT_MISMATCH","AUTH_OAUTH_UNAVAILABLE","AUTH_OAUTH_INVALID_GRANT","AUTH_OAUTH_INVALID_CLIENT","AUTH_OAUTH_INVALID_SCOPE","AUTH_OAUTH_UNAUTHORIZED_CLIENT","AUTH_OAUTH_INVALID_REQUEST","AUTH_OAUTH_HTTP_ERROR","AUTH_OAUTH_NETWORK_ERROR","AUTH_LOOKUP_UNAVAILABLE","AUTH_REVOCATION_UNKNOWN"]);return reply({ok:false,code:allowed.has(error?.message)?error.message:"CONFIG_UNAVAILABLE",customerAccessEnabled:false,checkoutEnabled:false},503);}
 }
