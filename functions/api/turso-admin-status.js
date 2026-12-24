@@ -18,7 +18,7 @@ export async function status(request,env,authenticate=readAdminToken,execute=tur
       if(result?.type!=="ok" || cell?.type!=="integer" || !Number.isSafeInteger(n) || n<0) throw Error("Invalid count");
       counts[name]=n;
     }
-    return reply({ok:true,mode:"migration_pending",authoritative:false,checkoutEnabled:false,counts});
+    return reply({ok:true,mode:"migration_pending",authoritative:false,checkoutEnabled:false,counts,identityReconciliationRequired:true,customerAccessEnabled:false});
   } catch {
     return reply({ok:false,code:"DESTINATION_UNAVAILABLE",authoritative:false},503);
   }
