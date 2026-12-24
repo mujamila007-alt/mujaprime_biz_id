@@ -457,3 +457,6 @@ Run 59 passed. 75b64bf form, 6c2156d list capability, 01ac918 middleware gate; 8
 
 ## Production product creation activation
 Run 64 (51619408571) SUCCESS. Production MP_ADMIN_PRODUCT_CREATE_ENABLED=true configured and read back; other production settings and preview unchanged. New products forced inactive. Deployment triggered by this commit; live creation/readback pending. No customer writes; checkout hold preserved.
+
+## Production creation readback evidence
+User screenshot confirms UJI PRODUK MUJAPRIME exists in admin list, category Produk, price 10000, stock 10, inactive, after initial unconfirmed response. Do not retry creation. Image and other metadata not yet verified. False failure response root cause unresolved; admin table name column too narrow. No customer mutations or hold changes by this documentation update.
