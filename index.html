@@ -996,22 +996,35 @@
     
     
     <script>
-async function mpReadRecoveryCatalog(target){
- target.textContent="Memuat katalog Turso...";
+// Independent read-only catalog: no Firebase or legacy cart dependency.
+async function mpReadRecoveryCatalog(){
+ const target=document.getElementById("mainCategoryList");
+ const notice=document.getElementById("catalogNotice");
+ if(!target||!notice)return;
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),15000);
  try{
- const res=await fetch("/api/recovery-catalog",{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(15000)});
+ const res=await fetch("/api/recovery-catalog",{cache:"no-store",credentials:"omit",signal:controller.signal});
  const data=await res.json();
- if(!res.ok||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error("unavailable");
- target.textContent="";
- const list=document.createElement("ul");
+ if(!res.ok||data.ok!==true||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error("unavailable");
+ const grid=document.createElement("div");grid.className="product-grid";grid.style.width="100%";
  for(const p of data.products){
- const item=document.createElement("li");
- item.textContent=String(p.name)+" — Rp"+Number(p.price).toLocaleString("id-ID")+" · Stok "+Number(p.stock);
- list.append(item);
+ const card=document.createElement("article");card.className="product-card";
+ const info=document.createElement("div");info.className="product-info";
+ const title=document.createElement("h3");title.className="product-title";title.textContent=p.name;
+ const price=document.createElement("div");price.className="current-price";price.textContent="Rp"+Number(p.price).toLocaleString("id-ID");
+ const stock=document.createElement("p");stock.textContent="Stok: "+Number(p.stock);
+ info.append(title,price,stock);card.append(info);grid.append(card);
  }
- target.append(list);
- }catch{target.textContent="Katalog Turso belum tersedia. Transaksi ditahan.";}
+ target.replaceChildren(grid);
+ notice.textContent=data.products.length+" produk tersedia untuk dilihat. Pembelian sementara ditahan.";
+ }catch{
+ notice.textContent="Katalog belum dapat diperbarui. Transaksi ditahan.";
+ const retry=document.createElement("button");retry.type="button";retry.textContent="Coba lagi";retry.onclick=mpReadRecoveryCatalog;notice.append(" ",retry);
+ }finally{clearTimeout(timer);}
 }
+mpReadRecoveryCatalog();
+window.addEventListener("online",mpReadRecoveryCatalog);
 </script><script>
         // Cache statis dan session data dipertahankan agar navigasi dan katalog lebih cepat.
 
@@ -1369,7 +1382,7 @@ async function loadAllProducts() {
     if(!panel){panel=document.createElement('section');panel.id='mpRecoveryCatalog';panel.style.cssText='padding:16px;line-height:1.8';container.append(panel);}
     const notice=document.getElementById('catalogNotice');
     if(notice){notice.hidden=false;notice.textContent='Mode pemulihan: katalog sementara, pembelian belum tersedia.';}
-    await mpReadRecoveryCatalog(panel);
+    await mpReadRecoveryCatalog();
     return;
 
     if (refreshingCatalog) return;
@@ -1772,9 +1785,7 @@ function loadTheme() {
         updateThemeIcons(false); // false = dark mode
     }
 }
-showInitialCatalog();
-loadAllProducts();
-window.addEventListener('online', loadAllProducts);
+// Recovery catalog initialized independently above.
 
 // Inisialisasi
 document.addEventListener('DOMContentLoaded', async function() {
