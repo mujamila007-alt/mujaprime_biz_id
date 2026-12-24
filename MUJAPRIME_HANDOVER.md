@@ -340,3 +340,6 @@ Commit 2c4cf95 pins production Firebase project, uses bounded AbortController fo
 
 ## Registration preflight — 2026-12-24
 Canonical 77c2913 verified successful 12:00:13 UTC. Added reusable GET Firebase identity verifier 6ef4d54 and authenticated read-only registration preflight 80d2212, exact production Turso hostname, parameterized email/UID existence checks, no private records or writes. Email match never grants ownership. Registration remains disabled; atomic enrollment, legacy ownership review, dashboard integration, abuse controls and runtime tests pending. No middleware changes or migration. New deployments not verified.
+
+## Atomic enrollment preparation
+01c1384 canonical deployment succeeded at 12:01:58 UTC. 550420a adds proposed SQLite enrollment table and atomic trigger with duplicate email/UID guards, inactive zero-point new accounts only. b363b7e adds server-derived identity enrollment endpoint, disabled by both feature flag and existing middleware. SQL not applied; no production writes. Tests, current schema verification, abuse controls, UI, legacy reconciliation and dashboard pending. Do not enable before validation.
