@@ -379,3 +379,6 @@ b60ffbd reads migrated public_image or original image, with exact active product
 
 ## Original collection routes
 0726cc5 and 2e2afa1 reconnect original collection pages to Turso parent relationships, retain markup and withhold cart purchase controls. Admin GET now exposes catalog metadata. Original guide URLs, homepage method routing, form mapping and saves remain pending. No database writes; runtime and deployment verification pending.
+
+## Original admin modal and collection method
+3641238 reconnects original product modal, disables save; b56a591 and cd38dca read explicit public_fields keys; 75c7edb and 5846121 reconnect method routing and safe relative group guide URL. Actual key coverage and browser behavior not verified; missing metadata remains unresolved, no database writes or transaction release.
