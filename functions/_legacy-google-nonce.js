@@ -12,3 +12,21 @@ export async function consumeGoogleNonce(db,nonce,browserSecret,now=Date.now()){
  const row=await db.prepare("DELETE FROM muja_google_nonce WHERE nonce_hash=? AND browser_hash=? AND expires_at>? RETURNING nonce_hash").bind(await digest(nonce),await digest(browserSecret),now).first();
  return !!row;
 }
+
+export async function prepareGoogleChallenge(env,request){
+ if(env.LEGACY_RECOVERY_ENABLED!=="true"||!env.DB||request.method!=="POST"||request.headers.get("Origin")!==new URL(request.url).origin||request.headers.get("X-Muja-Google")!=="1")return null;
+ const {consumeLoginAttempt,consumeGlobalLoginAttempt}=await import("./_legacy-rate-limit.js");
+ if(!await consumeLoginAttempt(env.DB,env,request)||!await consumeGlobalLoginAttempt(env.DB))return null;
+ const browser=Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
+ const nonce=await issueGoogleNonce(env.DB,browser);
+ return {nonce,cookie:"__Host-muja_google_nonce="+browser+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=300"};
+}
+export function readGoogleBrowserCookie(request){
+ const matches=(request.headers.get("Cookie")||"").split(";").map(s=>s.trim()).filter(s=>s.startsWith("__Host-muja_google_nonce="));
+ const value=matches.length===1?matches[0].slice("__Host-muja_google_nonce=".length):null;
+ return valid(value)?value:null;
+}
+export async function cleanupExpiredGoogleNonces(db,now=Date.now()){
+ if(!Number.isSafeInteger(now)||now<0)throw Error("Invalid time");
+ return db.prepare("DELETE FROM muja_google_nonce WHERE nonce_hash IN (SELECT nonce_hash FROM muja_google_nonce WHERE expires_at<=? ORDER BY expires_at LIMIT 500)").bind(now).run();
+}
