@@ -4451,7 +4451,10 @@ function mpOpenProduct(p){
  for(const [id,key] of Object.entries(fields)){const el=document.getElementById(id);if(el)el.value=p?.[key]??"";}
  if(p?.image&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(p.image)){toggleImageMethod("upload");uploadedImageBase64=p.image;document.getElementById("imagePreview").src=p.image;document.getElementById("imagePreviewContainer").style.display="block";} if(p&&!p.productType)document.getElementById("productType").value=p.kind||"direct";
  document.getElementById("productStatus").value=p?(Number(p.active)===1?"active":"inactive"):"active";
- f.onsubmit=e=>e.preventDefault();f.querySelectorAll('[type=submit]').forEach(b=>{b.disabled=true;b.textContent="Simpan (ditahan)";});
+ const editable=new Set(["productName","productPrice","productStock"]);
+ for(const el of f.querySelectorAll("input,select,textarea"))el.disabled=!p||!editable.has(el.id);
+ const buttons=[...f.querySelectorAll('[type=submit]')];for(const b of buttons){b.disabled=!p;b.textContent=p?"Simpan nama, harga, stok":"Tambah produk ditahan";}
+ f.onsubmit=async e=>{e.preventDefault();if(!p)return;const name=document.getElementById("productName").value.trim(),priceText=document.getElementById("productPrice").value,stockText=document.getElementById("productStock").value;const price=Number(priceText),stock=Number(stockText);if(!name||!priceText.trim()||!stockText.trim()||!Number.isSafeInteger(price)||!Number.isSafeInteger(stock)||price<0||stock<0){alert("Nama, harga dan stok tidak valid.");return;}for(const b of buttons)b.disabled=true;try{const res=await fetch("/api/recovery-product-save",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-MP-Admin-Edit":"1"},body:JSON.stringify({id:p.id,name,price,stock})});const d=await res.json();if(!res.ok||!d.ok)throw Error();document.getElementById("productModal").classList.remove("active");await mpManageProducts();alert("Produk tersimpan.");}catch{alert("Penyimpanan belum terkonfirmasi atau masih ditahan. Muat ulang daftar sebelum mencoba lagi.");await mpManageProducts();}finally{for(const b of buttons)b.disabled=false;}};
  const title=document.querySelector("#productModal .modal-header h2");if(title)title.textContent=p?"Edit Produk":"Tambah Produk";
  document.getElementById("productModal").classList.add("active");
 }
