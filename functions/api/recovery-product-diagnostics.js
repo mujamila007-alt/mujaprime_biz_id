@@ -12,6 +12,7 @@ export async function onRequest({request,env}){
  phase="SELECT";const result=await tursoExecute(env,[{sql:"SELECT COUNT(*) FROM products"},{sql:"SELECT COUNT(*) FROM sqlite_schema WHERE type='trigger' AND tbl_name='products'"}]);
  const count=Number(result[0]?.response?.result?.rows?.[0]?.[0]?.value),triggers=Number(result[1]?.response?.result?.rows?.[0]?.[0]?.value);
  if(!Number.isSafeInteger(count)||!Number.isSafeInteger(triggers))throw Error("result");
- return reply({ok:true,readOnly:true,products:count,productTriggers:triggers,elapsedMs:Date.now()-start,adminWriteFlag:env.MP_ADMIN_PRODUCT_WRITE_ENABLED==="true",checkoutEnabled:false});
+ phase="INTEGER_BIND";const probe=await tursoExecute(env,[{sql:"SELECT typeof(?), ?",args:[2342,2342]}]);const row=probe[0]?.response?.result?.rows?.[0];const integerBinding=row?.[0]?.value==="integer"&&String(row?.[1]?.value)==="2342";if(!integerBinding)return reply({ok:false,phase},503);
+ return reply({ok:true,integerBinding,writePermissionVerified:false,readOnly:true,products:count,productTriggers:triggers,elapsedMs:Date.now()-start,adminWriteFlag:env.MP_ADMIN_PRODUCT_WRITE_ENABLED==="true",checkoutEnabled:false});
  }catch{return reply({ok:false,phase,elapsedMs:Date.now()-start},503);}
 }
