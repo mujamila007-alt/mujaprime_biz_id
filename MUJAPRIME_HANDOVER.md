@@ -367,3 +367,6 @@ User screenshot showed product list unavailable. Found outdated hostname regex i
 
 ## Original storefront restoration
 History identifies 9d44e8d (2026-12-22) as original detail navigation/layout revision, still present in main. 3dfd3ac adapts original detail renderer to Turso catalog, escapes interpolated text, adds variant links and disables buy/cart controls. Homepage links return to original detail route. No database or auth changes. Browser tests and deployment verification pending; other original frontend routes and full home renderer not restored yet. Transaction hold unchanged.
+
+## Original homepage renderer restoration
+Cloudflare production deployment history confirms 3dfd3ac, 4ce36ea, 7a76f50 success. ee88664 removes temporary homepage renderer and reconnects original category shortcuts and product card renderer to read-only Turso catalog. Parent price uses minimum child price; unknown sold/reward data not fabricated. Removes card cart control and disables legacy homepage account/recent-order startup calls. Existing banner/nav CSS retained. No DB writes or transaction hold changes. Browser validation, remaining routes, identity reconciliation and enrollment pending.
