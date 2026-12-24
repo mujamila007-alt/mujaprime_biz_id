@@ -376,3 +376,6 @@ Audit found truncated original card markup in ee88664. 699268c restores card mar
 
 ## Product image and cache correction
 b60ffbd reads migrated public_image or original image, with exact active product ID fallback to existing repository WebP previews; no external image proxy or database writes. 04868ec bumps service worker cache version. Image coverage and runtime verification pending; transaction hold unchanged.
+
+## Original collection routes
+0726cc5 and 2e2afa1 reconnect original collection pages to Turso parent relationships, retain markup and withhold cart purchase controls. Admin GET now exposes catalog metadata. Original guide URLs, homepage method routing, form mapping and saves remain pending. No database writes; runtime and deployment verification pending.
