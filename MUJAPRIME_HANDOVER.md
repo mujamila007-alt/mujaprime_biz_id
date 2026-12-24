@@ -469,3 +469,6 @@ User screenshot confirms UJI PRODUK MUJAPRIME exists in admin list, category Pro
 
 ## Private image preview
 2f987e1 adds authenticated exact-origin private image endpoint, no thumbnail fallback, no-store. e67e0c6 returns private URL in admin list; 87c90d7 renders stored preview without modifying bytes. Public active-only endpoint unchanged. 6e436cb test and dfe7ebd CI wiring. Live authenticated image readback pending; no database writes or hold changes.
+
+## Private image production verification
+Run 80 SUCCESS. User screenshot shows stored Canva Pro Private image through authenticated preview; user explicitly confirmed image matches intended upload. Visual image readback passed (not byte-for-byte comparison). Test product remains intended inactive. Next priority customer authentication and identity reconciliation; transaction hold remains required.
