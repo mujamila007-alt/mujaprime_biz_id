@@ -427,3 +427,6 @@ Run 51614167157 success. aaf38dd adds authenticated POST endpoint with bounded b
 
 ## Metadata endpoint security gate
 3393ce7 adds origin/auth/disabled flag/forbidden field rejection tests; 14109c0 adds them to CI. UI remains unchanged, middleware blocks metadata POST, flag unset. Live Hrana rollback and successful endpoint batch tests still required before activation. No database writes or customer hold changes.
+
+## Live Hrana rollback probe
+43865e9 adds authenticated diagnostic conditional BEGIN IMMEDIATE / deliberate SELECT overflow / ROLLBACK batch without business row mutations. Live result pending; metadata flag remains disabled and UI integration pending. Existing customer hold unchanged. CI run 51615991303 previously succeeded.
