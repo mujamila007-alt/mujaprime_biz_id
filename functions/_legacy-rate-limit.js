@@ -11,3 +11,9 @@ export async function consumeLoginAttempt(db,env,request,now=Date.now()){
  return !!row&&row.attempts<=5;
  }catch{return false;}
 }
+
+// Invoke from authenticated maintenance only; never on public request path.
+export async function cleanupExpiredLoginLimits(db,now=Date.now()){
+ if(!Number.isSafeInteger(now)||now<86400000)throw Error("Invalid time");
+ return db.prepare("DELETE FROM muja_login_rate WHERE ip_key IN (SELECT ip_key FROM muja_login_rate WHERE window_id<? ORDER BY window_id LIMIT 500)").bind(Math.floor(now/60000)-1440).run();
+}
