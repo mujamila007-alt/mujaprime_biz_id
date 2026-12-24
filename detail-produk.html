@@ -682,7 +682,7 @@ async function loadProductDetail() {
         if(!p)throw Error('Produk tidak ditemukan');
         const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const children=data.products.filter(x=>x.parent===p.id);
-        currentProduct={id:esc(p.id),name:esc(p.name),category:esc(p.category),description:esc(p.description),price:children.length?Math.min(...children.map(x=>Number(x.price))):Number(p.price),stock:Number(p.stock),imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id)};
+        currentProduct={id:esc(p.id),name:esc(p.name),category:esc(p.category),description:esc(p.description),price:children.length?Math.min(...children.map(x=>Number(x.price))):Number(p.price),stock:Number(p.stock),sold:p.sold,poinReward:p.poinReward,oldPrice:p.oldPrice,discount:p.discount,rating:p.rating,guideUrl:p.guideUrl,imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id)};
         document.title = currentProduct.name + ' · Muja Prime';
 
         const poinReward = currentProduct.poinReward || 0;
