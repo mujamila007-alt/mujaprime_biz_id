@@ -544,3 +544,6 @@ CI #177 passed; production 6dadf92 success (4567f49b-8dbb-4d36-99a5-42d774ad5c30
 
 ## Legacy recovery stage 17
 CI #184 passed; production d25ed30 active (4f6e735f-1331-4a78-83c4-35a4c993910d), nodejs_compat present, recovery gates and OAuth client keys absent. d47d260/116b9a0 separate reviewer rate budgets for challenge and approval; 98b5901 unapplied schema; ca24740/a53ae3a tests; 7fd180f CI wiring. Fixed-window global cap remains five per minute per purpose; tune availability before activation. Actual authenticated scrypt runtime and Firebase OAuth comparison remain unavailable; no production migration, configuration change, public login or transaction release.
+
+## Legacy recovery stage 18
+CI #191 passed; production b68b693 active (e48fe9ce-2031-4dfa-a28d-bcda65ec450f), nodejs_compat present, recovery/OAuth keys absent. ca494cf rejects OAuth assertion redirects; 6551569 honors JWKS no-cache/no-store. docs/recovery-release-audit.md records code review and theoretical capacity (5 global requests/min, 137 min password or 274 min Google for 685 customers). Actual runtime and Firebase console access unavailable; no claim of full security certification. No migration, public login or transaction release.
