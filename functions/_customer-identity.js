@@ -24,6 +24,6 @@ export async function verifyCustomerIdentity({request,env}){
  const account=await lookupFirebaseAccount(env,project,p.sub);
  if(!account||account.disabled||p.auth_time<account.validSince)return reply({ok:false,code:"AUTH_REVOKED"},401);
  // Verified binding audit remains mandatory before serving private records.
- return {uid:p.sub,email:typeof p.email==="string"&&p.email_verified===true?p.email:null};
+ return {uid:p.sub,email:typeof p.email==="string"&&p.email_verified===true&&account.email===p.email?p.email:null};
  }catch{return reply({ok:false,code:"AUTH_VERIFICATION_UNAVAILABLE"},503);}
 }
