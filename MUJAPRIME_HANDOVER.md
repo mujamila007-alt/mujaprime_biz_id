@@ -388,3 +388,6 @@ User Colab V4 atomic batch committed 59 catalog_details and 1 category; independ
 
 ## Admin product edit safety gate
 3c892cb restores validated HTTPS demo links. d6a85f7 adds POST recovery-product-save, exact production origin, custom header, signed admin cookie, bounded JSON, strict id/name/price/stock allowlist, parameterized single atomic UPDATE existing product only. No metadata or customer changes. Flag MP_ADMIN_PRODUCT_WRITE_ENABLED defaults disabled; API middleware still blocks route and UI save remains disabled. b545a0f adds validation/auth/CSRF/disabled tests, not executed yet. No production write attempted. Previous deployment 13abaa7 confirmed success 2026-12-24 21:20:06 WIB. Do not enable until tests and authenticated UI integration pass; full metadata editing remains pending.
+
+## Admin security CI
+95b0e4f adds mocked Turso transport test (not real SQLite/Turso). 415419c adds Node 22 GitHub Actions security workflow. Local clone failed DNS; CI result pending. Admin form and middleware remain disabled; no production write, no transaction hold change. Do not enable until CI and actual isolated SQL tests pass.
