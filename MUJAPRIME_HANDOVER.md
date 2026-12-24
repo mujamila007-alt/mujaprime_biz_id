@@ -316,3 +316,6 @@ User screenshot confirms authenticated diagnostic returned ok:true, accountExist
 
 ## Google sign-in recovery frontend — 2026-12-24
 Added customer-auth-config GET endpoint fc62205, memory-only Firebase popup frontend 18d57fb, account page panel 8a18a69. Production binding names inspected before changes: MP_FIREBASE_WEB_API_KEY absent. Set actual Firebase Web API key from shoppe-muja-prime Web app config (not service account key). No automatic account creation/linking, no customer data returned, no transaction hold changes, no migration. Existing customer-dashboard verifies JWT and revocation then returns IDENTITY_RECONCILIATION_REQUIRED. Ownership reconciliation, dashboard release, browser tests and deployment verification pending. No claims of end-to-end success.
+
+## Firebase Web configuration — 2026-12-24
+Added MP_FIREBASE_WEB_API_KEY to Cloudflare Pages Production using supplied shoppe-muja-prime Web app configuration. API confirmed success and all six prior binding names retained. Key value not recorded here. This commit triggers deployment; runtime config and popup sign-in remain to be tested. No identity linking, database writes or transaction hold changes.
