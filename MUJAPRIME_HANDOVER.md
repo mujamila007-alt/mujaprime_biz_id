@@ -319,3 +319,6 @@ Added customer-auth-config GET endpoint fc62205, memory-only Firebase popup fron
 
 ## Firebase Web configuration — 2026-12-24
 Added MP_FIREBASE_WEB_API_KEY to Cloudflare Pages Production using supplied shoppe-muja-prime Web app configuration. API confirmed success and all six prior binding names retained. Key value not recorded here. This commit triggers deployment; runtime config and popup sign-in remain to be tested. No identity linking, database writes or transaction hold changes.
+
+## Repeated stale production deployment — 2026-12-24
+User observed customer-auth-config catch-all CLOUDFLARE_API_NOT_MIGRATED. Cloudflare canonical 6892025 deployed 10:21:21 UTC, GitHub main efae379. Source production branch main, automatic deployments enabled. Old deployment predates customer-auth-config. Google popup initialization and account card placement fixes are on main but runtime not verified. Email registration remains blocked by transaction hold; do not bypass until safe Turso account creation exists. No database or credential changes. Fresh handover commit triggers current main build; verify canonical and public config before asking for login tests.
