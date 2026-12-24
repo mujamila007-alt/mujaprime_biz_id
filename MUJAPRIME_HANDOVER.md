@@ -565,3 +565,6 @@ Production f8c6b16 success (4169f242-55fc-489a-91f5-d438c51a2a71); D1 binding co
 
 ## Stage 20 OAuth evidence
 Operator screenshot confirms Google enabled in shoppe-muja-prime and masked client secret; client ID field clipped. Comparison of visually transcribed candidate with legacy Vercel GOOGLE_CLIENT_ID did not match; exact comparison remains pending full copied public client ID. Do not install OAuth configuration or change provider. CI #207 completed successfully. Recovery and transaction hold remain unchanged.
+
+## Confirmed OAuth mismatch
+Operator supplied full Firebase Web Client ID. Exact comparison against legacy Vercel production GOOGLE_CLIENT_ID returned false; numeric project prefixes also differ. Do not substitute either audience blindly, change provider, or assume legacy Google subject bindings remain compatible. Verify legacy OAuth client ownership, authorized origins and consent configuration before selecting an audience. No configuration or customer data changes; transaction hold retained.
