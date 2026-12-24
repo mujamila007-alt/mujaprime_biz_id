@@ -4,7 +4,7 @@ export async function onRequest({request,env}){
  if(request.method!=="GET")return reply({ok:false},405);
  try{
  const u=new URL(env.TURSO_DATABASE_URL);
- if(u.protocol!=="libsql:"||!/^mujaprime-production-[a-z0-9-]+\.turso\.io$/.test(u.hostname)||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))throw Error("destination");
+ if(u.protocol!=="libsql:"||!((hostname)=>hostname === "mujaprime-production-mujamila.aws-ap-southeast-1.turso.io")(u.hostname)||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))throw Error("destination");
  const result=await tursoExecute(env,[{sql:"SELECT id,name,category,description,kind,price,stock,parent,duration,terms FROM products WHERE active=1 ORDER BY name,id LIMIT 500"}]);
  const rows=result[0]?.response?.result?.rows;
  if(!Array.isArray(rows))throw Error("invalid");
