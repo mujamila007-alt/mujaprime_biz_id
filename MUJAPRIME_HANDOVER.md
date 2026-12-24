@@ -325,3 +325,6 @@ User observed customer-auth-config catch-all CLOUDFLARE_API_NOT_MIGRATED. Cloudf
 
 ## Production web authentication configuration PASS — 2026-12-24
 Cloudflare canonical deployment 1b6a2a6 verified successful. User screenshot confirms customer-auth-config returns ok:true, correct production project and checkoutEnabled:false. Browser popup and email registration remain unverified. Stale deployment prevention remains unresolved. No identity linking or database changes. Keep transaction hold.
+
+## Email and Google authentication recovery
+Commit 9d092793 adds Firebase email/password sign-in on manualLogin submit, separates Firebase sign-in from dashboard verification, and displays allowlisted user-friendly authentication errors. No registration writes, UID linking, dashboard release or middleware changes. Existing legacy passwords may not exist in Firebase. Browser tests and canonical deployment verification pending. Keep transaction hold.
