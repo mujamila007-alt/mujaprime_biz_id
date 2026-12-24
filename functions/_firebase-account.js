@@ -12,8 +12,8 @@ export async function lookupFirebaseAccount(env,project,uid){
  sig=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,enc.encode(input));
  }catch{throw Error("AUTH_KEY_INVALID");}
  let res;try{res=await fetch(aud,{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:input+"."+b64(sig)}),redirect:"error",signal:AbortSignal.timeout(8000)});
- }catch{throw Error("AUTH_OAUTH_UNAVAILABLE");}
- if(!res.ok)throw Error("AUTH_OAUTH_UNAVAILABLE");
+ }catch{throw Error("AUTH_OAUTH_NETWORK_ERROR");}
+ if(!res.ok){let code;try{code=(await res.json()).error;}catch{}const allowed=new Set(["invalid_grant","invalid_client","invalid_scope","unauthorized_client","invalid_request"]);throw Error(allowed.has(code)?"AUTH_OAUTH_"+code.toUpperCase():"AUTH_OAUTH_HTTP_ERROR");}
  const access=(await res.json()).access_token;if(!access)throw Error("AUTH_OAUTH_UNAVAILABLE");
  let lookup;try{lookup=await fetch("https://identitytoolkit.googleapis.com/v1/projects/"+encodeURIComponent(project)+"/accounts:lookup",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:JSON.stringify({localId:[uid]}),redirect:"error",signal:AbortSignal.timeout(8000)});
  }catch{throw Error("AUTH_LOOKUP_UNAVAILABLE");}
