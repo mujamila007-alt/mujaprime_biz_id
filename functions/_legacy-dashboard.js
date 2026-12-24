@@ -10,9 +10,11 @@ export async function readRecoveryDashboard(env,token){
  if(!await verifyRegistrationOwnership(env,row))return null;
  const u=new URL(env.TURSO_DATABASE_URL);
  if(u.protocol!=="libsql:"||u.hostname!=="mujaprime-production-mujamila.aws-ap-southeast-1.turso.io"||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))return null;
- const result=await tursoExecute(env,[{sql:"SELECT id,name,points FROM users WHERE id=? LIMIT 2",args:[session.id]}]);
+ const result=await tursoExecute(env,[{sql:"SELECT id,name,points,email FROM users WHERE id=? LIMIT 2",args:[session.id]}]);
  const rows=result[0]?.response?.result?.rows;
  if(!Array.isArray(rows)||rows.length!==1||rows[0][0]?.value!==session.id)return null;
+ if(typeof rows[0][3]?.value!=="string"||rows[0][3].value.trim().toLowerCase()!==row.email)return null;
+ if(!await verifyRecoverySession(env,env.DB,token))return null;
  return {name:rows[0][1]?.value??null,historicalPoints:rows[0][2]?.value??null,readOnly:true,checkoutEnabled:false,redemptionEnabled:false};
  }catch{return null;}
 }
