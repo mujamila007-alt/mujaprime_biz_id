@@ -502,3 +502,6 @@ CI #100 success. Production Pages nodejs_compat enabled, compatibility date 2026
 
 ## Legacy recovery stage 3
 CI #104 passed. 4064e9c admin-only POST synthetic scrypt diagnostic (fixed locally generated vector); Cloudflare runtime execution not yet verified. a4bfcf7 isolated 15-minute domain-separated read-only session, D1 active/version/lock check; no issuance route. d999433 IP HMAC fixed-window 5/min helper; 66de8b8 schema prepared but not applied; needs retention cleanup and distributed abuse controls before public use. 9a0715f tests, f0e1ba0 CI wiring. No customer data writes or transaction hold release. Firestore ownership check remains mandatory before session issuance and private dashboard access.
+
+## Legacy recovery stage 4
+CI #112 passed; Cloudflare production deployment 83f8c9b1-42e6-4d27-bf70-63ca41fed040 active for 4483854. 86e30f1 adds internal exact registration ID and normalized email check against production Firestore, active D1 only; independent password/Google proof still mandatory. 126447d mocked tests, cc37ca0 CI wiring. Admin-authenticated scrypt runtime POST not executed (no admin session available). Rate table migration additive but not applied: retention cleanup, quota and distributed abuse protections outstanding. No customer data writes, session issuance, dashboard enablement or transaction hold release.
