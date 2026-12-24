@@ -11,3 +11,22 @@ test('create product atomically and reject duplicate ID',()=>{
  apply();assert.equal(db.prepare('SELECT active FROM products').get().active,0);assert.equal(db.prepare('SELECT count(*) n FROM catalog_details').get().n,1);assert.throws(apply);assert.equal(db.prepare('SELECT count(*) n FROM products').get().n,1);assert.equal(db.prepare('SELECT points FROM users').get().points,99);assert.throws(()=>createStatements(id,{...v,patch:{points:99}}));
  }finally{db.close();}
 });
+
+import {onRequest} from '../functions/api/recovery-product-create.js';
+import {onRequest as middleware} from '../functions/api/_middleware.js';
+import {createAdminToken,adminCookie} from '../functions/_admin-auth.js';
+test('creation authorization and hold',async()=>{
+ const origin='https://mujaprime-biz-id.pages.dev',env={AUTH_SECRET:'test-only-secret-at-least-24-characters'};
+ const cookie=adminCookie(await createAdminToken(env,'admin')).split(';')[0];
+ const headers={Origin:origin,'X-MP-Admin-Edit':'1',Cookie:cookie,'Content-Type':'application/json'};
+ const request=(h,path='/api/recovery-product-create')=>new Request(origin+path,{method:'POST',headers:h,body:JSON.stringify({name:'Test',price:100,stock:1,patch:{points:99}})});
+ assert.equal((await onRequest({request:request({...headers,Origin:'https://evil.example'}),env})).status,403);
+ assert.equal((await onRequest({request:request({...headers,Cookie:''}),env})).status,401);
+ assert.equal((await onRequest({request:request(headers),env})).status,503);
+ const enabled={...env,MP_ADMIN_PRODUCT_CREATE_ENABLED:'true'};
+ assert.equal((await onRequest({request:request(headers),env:enabled})).status,400);
+ const next=()=>new Response('ok');
+ assert.equal((await middleware({request:request(headers),env,next})).status,503);
+ assert.equal((await middleware({request:request(headers),env:enabled,next})).status,200);
+ assert.equal((await middleware({request:request(headers,'/api/checkout'),env:enabled,next})).status,503);
+});
