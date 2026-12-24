@@ -24,3 +24,14 @@ export async function verifyRecoverySession(env,db,token,now=Math.floor(Date.now
  }catch{return null;}
 }
 export function recoveryCookie(token){return "__Host-muja_recovery="+token+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age="+AGE;}
+
+export async function revokeRecoverySession(env,request,token){
+ try{
+ if(env.LEGACY_RECOVERY_ENABLED!=="true"||!env.DB||request.method!=="POST"||request.headers.get("Origin")!==new URL(request.url).origin||request.headers.get("X-Muja-Logout")!=="1")return false;
+ const session=await verifyRecoverySession(env,env.DB,token);if(!session)return false;
+ const payload=JSON.parse(Buffer.from(token.split(".")[0],"base64url").toString());
+ const row=await env.DB.prepare("UPDATE muja_member_auth SET session_version=session_version+1 WHERE registration_id=? AND session_version=? AND status='active' RETURNING session_version").bind(session.id,payload.version).first();
+ return !!row;
+ }catch{return false;}
+}
+export function clearRecoveryCookie(){return "__Host-muja_recovery=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0";}
