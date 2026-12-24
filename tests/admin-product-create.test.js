@@ -18,7 +18,7 @@ import {createAdminToken,adminCookie} from '../functions/_admin-auth.js';
 test('creation authorization and hold',async()=>{
  const origin='https://mujaprime-biz-id.pages.dev',env={AUTH_SECRET:'test-only-secret-at-least-24-characters'};
  const cookie=adminCookie(await createAdminToken(env,'admin')).split(';')[0];
- const headers={Origin:origin,'X-MP-Admin-Edit':'1',Cookie:cookie,'Content-Type':'application/json'};
+ const headers={Origin:origin,'X-MP-Admin-Edit':'1','X-MP-Create-Key':'a'.repeat(32),Cookie:cookie,'Content-Type':'application/json'};
  const request=(h,path='/api/recovery-product-create')=>new Request(origin+path,{method:'POST',headers:h,body:JSON.stringify({name:'Test',price:100,stock:1,patch:{points:99}})});
  assert.equal((await onRequest({request:request({...headers,Origin:'https://evil.example'}),env})).status,403);
  assert.equal((await onRequest({request:request({...headers,Cookie:''}),env})).status,401);
