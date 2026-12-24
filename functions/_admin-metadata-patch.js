@@ -37,27 +37,7 @@ export function metadataStatements(id,input){
  for(const [key,value] of p.json)out.push({sql:"UPDATE catalog_details SET public_fields=json_set(public_fields,?,json(?)) WHERE product=?",args:["$."+key,JSON.stringify(value),id]});
  for(const [column,value] of p.product)assert('EXISTS(SELECT 1 FROM products WHERE id=? AND '+column+' IS ?)',[id,value]);
  for(const [column,value] of p.detail)assert('EXISTS(SELECT 1 FROM catalog_details WHERE product=? AND '+column+' IS ?)',[id,value]);
- for(const [key,value] of p.json)assert('EXISTS(SELECT 1 FROM catalog_details WHERE product=? AND json_extract(public_fields,?) IS json_extract(?,\' $\'))'.replace("' 
-export function metadataBatch(id,input){
- const statements=metadataStatements(id,input);
- const arg=v=>v===null?{type:"null"}:typeof v==="number"?{type:Number.isInteger(v)?"integer":"float",value:Number.isInteger(v)?String(v):v}:{type:"text",value:v};
- const steps=[{stmt:{sql:"BEGIN IMMEDIATE"}}];
- for(const s of statements)steps.push({condition:{type:"ok",step:steps.length-1},stmt:{sql:s.sql,args:s.args.map(arg)}});
- const commit=steps.length;steps.push({condition:{type:"ok",step:commit-1},stmt:{sql:"COMMIT"}});
- steps.push({condition:{type:"and",conds:[{type:"ok",step:0},{type:"not",cond:{type:"ok",step:commit}}]},stmt:{sql:"ROLLBACK"}});
- return {steps,commit};
-}
-","'
-export function metadataBatch(id,input){
- const statements=metadataStatements(id,input);
- const arg=v=>v===null?{type:"null"}:typeof v==="number"?{type:Number.isInteger(v)?"integer":"float",value:Number.isInteger(v)?String(v):v}:{type:"text",value:v};
- const steps=[{stmt:{sql:"BEGIN IMMEDIATE"}}];
- for(const s of statements)steps.push({condition:{type:"ok",step:steps.length-1},stmt:{sql:s.sql,args:s.args.map(arg)}});
- const commit=steps.length;steps.push({condition:{type:"ok",step:commit-1},stmt:{sql:"COMMIT"}});
- steps.push({condition:{type:"and",conds:[{type:"ok",step:0},{type:"not",cond:{type:"ok",step:commit}}]},stmt:{sql:"ROLLBACK"}});
- return {steps,commit};
-}
-"),[id,'$.'+key,JSON.stringify(value)]);
+ for(const [key,value] of p.json)assert("EXISTS(SELECT 1 FROM catalog_details WHERE product=? AND json_extract(public_fields,?) IS json_extract(?,'$'))",[id,"$."+key,JSON.stringify(value)]);
  if(input.category!==undefined)assert('EXISTS(SELECT 1 FROM catalog_details d JOIN categories c ON c.id=d.category_id WHERE d.product=? AND c.name=?)',[id,p.product.find(x=>x[0]==='category')[1]]);
  return out;
 }
