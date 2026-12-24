@@ -1007,17 +1007,40 @@ async function mpReadRecoveryCatalog(){
  const res=await fetch("/api/recovery-catalog",{cache:"no-store",credentials:"omit",signal:controller.signal});
  const data=await res.json();
  if(!res.ok||data.ok!==true||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error("unavailable");
+ const root=document.createElement("div");root.style.width="100%";
+ const search=document.createElement("input");search.type="search";search.placeholder="Cari nama produk atau paket";search.setAttribute("aria-label","Cari katalog");search.style.cssText="width:100%;padding:12px;margin-bottom:16px;border:1px solid #64748b;border-radius:12px;background:transparent;color:inherit";
  const grid=document.createElement("div");grid.className="product-grid";grid.style.width="100%";
- for(const p of data.products){
+ const makeCard=p=>{
  const card=document.createElement("article");card.className="product-card";
+ const wrapper=document.createElement("div");wrapper.className="product-image-wrapper";
+ const img=document.createElement("img");img.className="product-image";img.loading="lazy";img.alt=p.name;img.onerror=()=>{img.onerror=null;img.src="/muja-mark.webp";};img.src="/api/recovery-image?id="+encodeURIComponent(p.id);wrapper.append(img);
  const info=document.createElement("div");info.className="product-info";
- const title=document.createElement("h3");title.className="product-title";title.textContent=p.name;
+ const title=document.createElement("h3");title.className="product-title";title.style.cssText="display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere";title.textContent=p.name;
  const price=document.createElement("div");price.className="current-price";price.textContent="Rp"+Number(p.price).toLocaleString("id-ID");
  const stock=document.createElement("p");stock.textContent="Stok: "+Number(p.stock);
- info.append(title,price,stock);card.append(info);grid.append(card);
+ info.append(title,price,stock);card.append(wrapper,info);return card;
+ };
+ const ids=new Set(data.products.map(p=>p.id));
+ const parents=data.products.filter(p=>!p.parent||!ids.has(p.parent));
+ function render(){
+ const q=search.value.trim().toLocaleLowerCase("id");
+ grid.replaceChildren();
+ for(const p of parents){
+ const children=data.products.filter(c=>c.parent===p.id);
+ if(q&&!p.name.toLowerCase().includes(q)&&!children.some(c=>c.name.toLowerCase().includes(q)))continue;
+ const card=makeCard(p);
+ if(children.length){
+ const details=document.createElement("details");details.style.padding="12px";
+ const summary=document.createElement("summary");summary.textContent=children.length+" pilihan paket";details.append(summary);
+ for(const child of children){const line=document.createElement("p");line.textContent=child.name+" — Rp"+Number(child.price).toLocaleString("id-ID")+" · Stok "+child.stock;details.append(line);}
+ card.append(details);
  }
- target.replaceChildren(grid);
- notice.textContent=data.products.length+" produk tersedia untuk dilihat. Pembelian sementara ditahan.";
+ grid.append(card);
+ }
+ if(!grid.children.length)grid.textContent="Produk tidak ditemukan.";
+ }
+ search.addEventListener("input",render);root.append(search,grid);target.replaceChildren(root);render();
+ notice.textContent=data.products.length+" produk dan varian tersedia untuk dilihat. Pembelian sementara ditahan.";
  }catch{
  notice.textContent="Katalog belum dapat diperbarui. Transaksi ditahan.";
  const retry=document.createElement("button");retry.type="button";retry.textContent="Coba lagi";retry.onclick=mpReadRecoveryCatalog;notice.append(" ",retry);
