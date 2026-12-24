@@ -12,7 +12,7 @@ export async function tursoExecute(env, statements) {
   if(!Array.isArray(statements)||!statements.length||statements.length>100)throw new Error("Jumlah statement tidak valid.");
   const requests=statements.map(item=>({
     type:"execute",
-    stmt:{sql:String(item.sql),args:(item.args||[]).map(value=>value===null?{type:"null"}:typeof value==="number"?{type:Number.isInteger(value)?"integer":"float",value}:typeof value==="boolean"?{type:"integer",value:value?1:0}:{type:"text",value:String(value)})}
+    stmt:{sql:String(item.sql),args:(item.args||[]).map(value=>value===null?{type:"null"}:typeof value==="number"?{type:Number.isInteger(value)?"integer":"float",value:Number.isInteger(value)?String(value):value}:typeof value==="boolean"?{type:"integer",value:value?"1":"0"}:{type:"text",value:String(value)})}
   }));
   requests.push({type:"close"});
   const response=await fetch(tursoUrl(env.TURSO_DATABASE_URL),{
