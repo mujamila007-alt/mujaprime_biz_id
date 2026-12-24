@@ -571,3 +571,6 @@ Operator supplied full Firebase Web Client ID. Exact comparison against legacy V
 
 ## Stage 21
 Legacy OAuth project number 425426360584 identified from Vercel client ID; Firebase 830168173910. Source audit confirms HMAC binding excludes audience but requires same AUTH_SECRET, registration ID, password hash and Google sub. Ownership/origins of legacy project and actual binding continuity remain unverified. See docs/recovery-oauth-audience.md. No configuration change, migration, public login or transaction release.
+
+## OAuth branding legal pages
+Existing main files kebijakan-privasi/index.html and syarat-ketentuan/index.html contain Indonesian legal content, canonical www URLs, contact links and homepage footer links. No duplicate pages created. Privacy text covers identity, transactions, storage, sharing, cookies and rights; explicit Google sign-in data handling and retention should be reviewed by operator before publication. Public URL fetch unavailable in current environment; HTTP status not verified. No authentication, database or transaction changes.
