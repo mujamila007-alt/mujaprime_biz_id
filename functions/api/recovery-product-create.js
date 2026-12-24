@@ -14,15 +14,15 @@ export async function onRequest({request,env}){
  const bytes=new Uint8Array(n);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
  const v=JSON.parse(new TextDecoder().decode(bytes));id="mp_"+crypto.randomUUID().replaceAll("-","");
  batch=createBatch(id,v);
- }catch{return reply({ok:false,code:"METADATA_INPUT_INVALID"},400);}
+ }catch{return reply({ok:false,code:"CREATE_INPUT_INVALID"},400);}
  try{
  const u=new URL(env.TURSO_DATABASE_URL);
  if(u.protocol!=="libsql:"||u.hostname!=="mujaprime-production-mujamila.aws-ap-southeast-1.turso.io"||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname)||!env.TURSO_AUTH_TOKEN)throw Error("config");
  const res=await fetch("https://"+u.hostname+"/v2/pipeline",{method:"POST",redirect:"manual",headers:{Authorization:"Bearer "+env.TURSO_AUTH_TOKEN,"Content-Type":"application/json"},body:JSON.stringify({baton:null,requests:[{type:"batch",batch:{steps:batch.steps}},{type:"close"}]}),signal:AbortSignal.timeout(20000)});
- if(!res.ok)throw Error("http");
+ if(!res.ok)return reply({ok:false,code:"CREATE_TURSO_HTTP_"+res.status,id},503);
  const data=await res.json(),r=data.results?.[0];
  const result=r?.response?.result;
- if(r?.type!=="ok"||!result?.step_results?.[batch.commit]||result.step_errors?.some(Boolean)||data.results?.[1]?.type!=="ok")throw Error("unconfirmed");
+ if(r?.type!=="ok"||!result?.step_results?.[batch.commit]||result.step_errors?.some(Boolean)||data.results?.[1]?.type!=="ok"){const step=result?.step_errors?.findIndex(Boolean);return reply({ok:false,code:"CREATE_BATCH_UNCONFIRMED",id,step:Number.isInteger(step)?step:-1},503);}
  return reply({ok:true,id,checkoutEnabled:false},200);
- }catch{return reply({ok:false,code:"METADATA_WRITE_UNCONFIRMED"},503);}
+ }catch{return reply({ok:false,code:"CREATE_WRITE_UNCONFIRMED",id},503);}
 }
