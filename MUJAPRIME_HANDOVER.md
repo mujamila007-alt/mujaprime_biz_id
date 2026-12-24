@@ -400,3 +400,6 @@ CI run 51605461903 success (SQLite in-memory and security tests). Middleware 5ed
 
 ## Admin catalog loading fix
 User reported loading nearly 10 minutes. 4ace1bc replaces embedded image payload with image presence and separate URL; db5983e adds 20-second client timeout and revised notice. Cloudflare canonical db5983e deployed successfully 2026-12-24 21:39:16 WIB; production admin write flag true. Local HTTP probe failed DNS (curl exit 6), no authenticated runtime timing or save verified. No database mutations attempted. Customer transaction hold unchanged in code. Next: authenticated browser reload, inspect list request timing and same-value save, verify readback.
+
+## Turso admin save verification
+User authenticated read-only diagnostic: ok=true, 66 products, zero product triggers, 310 ms, adminWriteFlag=true, checkoutEnabled=false. Prior live save returned HTTP 503 ADMIN_WRITE_UNCONFIRMED. 6643a0f explicitly requests want_rows:true and baton:null. Cloudflare canonical deployment confirmed success 2026-12-24 21:50:22 WIB, flag true. GitHub Actions run 51608383856 completed success. This verifies CI and deployment, not live Turso UPDATE; authenticated save/readback remains pending. No database mutations performed by assistant. Customer transaction hold retained. Root cause not conclusively established.
