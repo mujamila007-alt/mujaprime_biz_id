@@ -562,3 +562,6 @@ Operator screenshot after middleware correction shows LULUS — 0 ms in admin Sy
 
 ## Stage 20
 Production f8c6b16 success (4169f242-55fc-489a-91f5-d438c51a2a71); D1 binding confirmed, read-only schema preflight zero rows written, security tables absent, recovery/OAuth keys absent. Firebase console verification blocked by unavailable authenticated browser and no Firebase connector. 8f3d085 documents controlled pilot gates; 67526cf extends synthetic dashboard duplicate and outage rejection tests. No pilot endpoint, migration, customer writes or transaction release. Fresh backup/restore and full schema rehearsal still required.
+
+## Stage 20 OAuth evidence
+Operator screenshot confirms Google enabled in shoppe-muja-prime and masked client secret; client ID field clipped. Comparison of visually transcribed candidate with legacy Vercel GOOGLE_CLIENT_ID did not match; exact comparison remains pending full copied public client ID. Do not install OAuth configuration or change provider. CI #207 completed successfully. Recovery and transaction hold remain unchanged.
