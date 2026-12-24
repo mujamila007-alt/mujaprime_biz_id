@@ -355,3 +355,6 @@ Canonical a6ad3de deployment succeeded 12:07:40 UTC. Python 3.13 SQLite in-memor
 
 ## Admin navigation cleanup
 5a09f43 moves Turso migration status into System & Database tab and products into Products tab, with searchable text-safe table and responsive native dialog. Product save disabled and submit handler prevents writes; legacy product markup hidden, not removed. Existing dashboard statistics and other tabs remain unchanged. No database or middleware changes. Browser/runtime and deployment verification pending. Previous claimed local test counts in 6ff3d6a lack captured execution evidence; do not treat as verified.
+
+## Turso admin read-only integration
+User screenshot confirms schema endpoint ok:true, 14 tables, users/identities columns present, customer_enrollments absent; constraints/triggers not verified. 9893be9 adds authenticated fixed SELECT overview and paginated customers/orders; 9f448b0 replaces three admin loaders and hides legacy panels, attempts relocation of legacy audit/failover by ID. Other legacy tabs/background requests not fully audited. No database writes, no enrollment activation, transaction hold unchanged. Browser and deployment verification pending; no tests executed this turn.
