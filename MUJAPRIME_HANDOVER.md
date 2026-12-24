@@ -421,3 +421,6 @@ User screenshot confirms live diagnostic integerBinding=true, 66 products, zero 
 
 ## Metadata atomic batch preparation
 f211412 adds conditional Hrana batch compiler, category reconciliation, image signature validation and JSON patch preservation. Existing catalog_details row required; no route or UI enabled. e1ed491 adds SQLite transaction and rollback tests; 46dd2bc includes them in CI. Actual Hrana batch integration and live verification pending. No production data writes or hold changes.
+
+## Atomic metadata endpoint
+Run 51614167157 success. aaf38dd adds authenticated POST endpoint with bounded body, origin/header CSRF checks, fixed Turso destination and conditional batch confirmation. Middleware still blocks route and separate flag remains unset. Endpoint security tests, actual batch rollback verification and UI integration pending. No production writes or customer hold changes.
