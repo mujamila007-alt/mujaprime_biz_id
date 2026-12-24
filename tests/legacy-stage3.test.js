@@ -33,3 +33,14 @@ test('IP rate limit atomic fixed window',async()=>{
  assert.equal(await consumeLoginAttempt(db,env,req,60000),true);
  }finally{sql.close();}
 });
+
+import {onRequest as middleware} from '../functions/api/_middleware.js';
+test('synthetic diagnostic traverses hold but requires admin; checkout remains blocked',async()=>{
+ const origin='https://mujaprime-biz-id.pages.dev',headers={Origin:origin,'X-Muja-Diagnostic':'1'};
+ const invoke=async(path,h)=>{const request=new Request(origin+path,{method:'POST',headers:h});return middleware({request,env,next:()=>onRequest({request,env})});};
+ assert.equal((await invoke('/api/recovery-scrypt-runtime',headers)).status,401);
+ headers.Cookie='muja_admin_session='+await createAdminToken(env,'test');
+ assert.equal((await invoke('/api/recovery-scrypt-runtime',headers)).status,200);
+ assert.equal((await invoke('/api/checkout',headers)).status,503);
+ assert.equal((await invoke('/api/recovery-scrypt-runtime',{})).status,503);
+});
