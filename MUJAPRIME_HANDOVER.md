@@ -343,3 +343,6 @@ Canonical 77c2913 verified successful 12:00:13 UTC. Added reusable GET Firebase 
 
 ## Atomic enrollment preparation
 01c1384 canonical deployment succeeded at 12:01:58 UTC. 550420a adds proposed SQLite enrollment table and atomic trigger with duplicate email/UID guards, inactive zero-point new accounts only. b363b7e adds server-derived identity enrollment endpoint, disabled by both feature flag and existing middleware. SQL not applied; no production writes. Tests, current schema verification, abuse controls, UI, legacy reconciliation and dashboard pending. Do not enable before validation.
+
+## Local enrollment SQL validation
+Executed in-memory SQLite reproduction of enrollment SQL with representative users and identities tables. Passed atomic user/identity insertion, normalized legacy email rejection, duplicate email and UID rejection, rollback on invalid name, unchanged legacy points and zero initial points/balance. Not a live Turso test; token security and actual production schema remain unverified. Enrollment flag and middleware unchanged; no production writes. UI and dashboard pending.
