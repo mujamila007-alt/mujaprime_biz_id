@@ -1446,7 +1446,7 @@ function renderProductCardsHTML(products) {
                     <div class="product-info">
                         <h3 class="product-title">${escapeHtml(p.name)}</h3>
                       ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : `<div class="current-price">${p.hasVariants?"Mulai ":""}${formatRupiah(p.price)}</div>`}
-${(p.productType === 'collection' || p.productType === 'collection2') ? '' : (p.oldPrice ? '<span class="old-price">' + formatRupiah(p.oldPrice) + '</span>' : '')}
+${(p.productType === 'collection' || p.productType === 'collection2') ? '' : (Number(p.oldPrice)>Number(p.price) ? '<span class="old-price">' + formatRupiah(p.oldPrice) + '</span>' : '')}
                        ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : `
 <div class="product-stats">
     <div class="product-info12">
