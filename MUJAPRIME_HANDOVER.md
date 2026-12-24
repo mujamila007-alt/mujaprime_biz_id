@@ -550,3 +550,6 @@ CI #191 passed; production b68b693 active (e48fe9ce-2031-4dfa-a28d-bcda65ec450f)
 
 ## Production runtime evidence
 Operator screenshot shows admin System synthetic scrypt diagnostic BELUM LULUS — HTTP 503. This is operator evidence, not an independently authenticated request. Root cause unconfirmed; Node CI success does not establish Pages compatibility. Keep recovery disabled and transaction hold; do not weaken scrypt parameters. Investigate runtime error classification and CPU limits before selecting an alternative.
+
+## Stage 19
+Operator HTTP 503 root cause still unknown. Cloudflare official crypto docs list scrypt as supported; Free CPU limit 10 ms per request (https://developers.cloudflare.com/workers/platform/limits/). e56ed7f adds admin-only synthetic diagnostic v2 with allowlisted reason codes, no raw errors or credentials; fbbf8cd displays reason; 4e59f6e tests successful vector. CPU termination may prevent any JSON response; elapsed wall time is not CPU time. Keep legacy parameters unchanged. Alternatives: existing Google binding with verified OAuth, or Firebase managed authentication after independent ownership recovery; standard scrypt hashes must not be assumed compatible with Firebase modified scrypt. No paid service or migration. Actual runtime retest required; no public login or transaction release.
