@@ -358,3 +358,6 @@ Canonical a6ad3de deployment succeeded 12:07:40 UTC. Python 3.13 SQLite in-memor
 
 ## Turso admin read-only integration
 User screenshot confirms schema endpoint ok:true, 14 tables, users/identities columns present, customer_enrollments absent; constraints/triggers not verified. 9893be9 adds authenticated fixed SELECT overview and paginated customers/orders; 9f448b0 replaces three admin loaders and hides legacy panels, attempts relocation of legacy audit/failover by ID. Other legacy tabs/background requests not fully audited. No database writes, no enrollment activation, transaction hold unchanged. Browser and deployment verification pending; no tests executed this turn.
+
+## Admin dashboard runtime evidence and extensions
+User screenshot confirms live summary: 66 products, 51 active, 685 mapped users, 0 active, 64902 points, 846 orders, Rp6687000 historical order value. 844d23e adds read-only monthly UTC order counts, active stock and Firebase identity counts; 00e6f49 renders chart, latest orders and metrics. No customer reconciliation or enrollment activation performed; no database writes. Sidebar redesign, live Firebase tests and new deployment verification pending.
