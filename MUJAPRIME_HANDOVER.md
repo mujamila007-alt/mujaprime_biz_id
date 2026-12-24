@@ -310,3 +310,6 @@ Cloudflare canonical deployment 9aa07dca41c9462df360379e7fef5f29ab9eaab0 succeed
 
 ## Firebase lookup progress — 2026-12-24
 User runtime screenshot now reports AUTH_LOOKUP_UNAVAILABLE, customerAccessEnabled:false, checkoutEnabled:false. Current helper reaches account lookup only after receiving OAuth access token. Lookup transport or non-2xx response remains unresolved; verify identitytoolkit API and firebaseauth.users.get permission on actual configured service account. No credential rotation, identity linking or database changes.
+
+## Firebase account lookup PASS — 2026-12-24
+User screenshot confirms authenticated diagnostic returned ok:true, accountExists:true, accountEnabled:true, revocationMetadataAvailable:true, customerAccessEnabled:false, checkoutEnabled:false. OAuth exchange and account lookup succeeded for the tested UID. Actual token revocation enforcement, frontend sign-in, authoritative legacy ownership and UID reconciliation remain untested. Do not link by email alone. No database changes or account activation. Keep transaction hold.
