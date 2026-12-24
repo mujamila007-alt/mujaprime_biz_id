@@ -1018,7 +1018,7 @@ async function mpReadRecoveryCatalog(){
  const title=document.createElement("h3");title.className="product-title";title.style.cssText="display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere";title.textContent=p.name;
  const price=document.createElement("div");price.className="current-price";price.textContent="Rp"+Number(p.price).toLocaleString("id-ID");
  const stock=document.createElement("p");stock.textContent="Stok: "+Number(p.stock);
- info.append(title,price,stock);card.append(wrapper,info);return card;
+ const link=document.createElement("a");link.href="/recovery-detail.html?id="+encodeURIComponent(p.id);link.textContent="Lihat detail";link.style.cssText="display:block;margin-top:8px;color:inherit;text-decoration:underline";info.append(title,price,stock,link);card.append(wrapper,info);return card;
  };
  const ids=new Set(data.products.map(p=>p.id));
  const parents=data.products.filter(p=>!p.parent||!ids.has(p.parent));
