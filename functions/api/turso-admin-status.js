@@ -1,7 +1,7 @@
 import { readAdminToken } from "../_admin-auth.js";
 import { tursoExecute } from "../_turso.js";
 
-const tables = ["users","products","orders","identities","ledger","payment_events","cart_items","vouchers","categories","catalog_details","business_settings"];
+const tables = ["users","products","orders","identities","ledger","payment_events","cart_items","vouchers","categories","catalog_details","business_settings","legacy_archives","legacy_point_history","point_products"];
 const reply = (body,status=200) => Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
 export async function status(request,env,authenticate=readAdminToken,execute=tursoExecute){
   if(request.method!=="GET") return reply({ok:false,code:"METHOD_NOT_ALLOWED"},405);
