@@ -4445,7 +4445,15 @@ async function mpReadRecoveryCatalog(target){
 }
 </script><script>
 let mpProducts=[];
-function mpOpenProduct(p){const f=document.getElementById("mpProductForm");f.reset();f.elements.namedItem("action").value=p?"edit":"create";for(const k of ["id","name","category","kind","description","image","price","stock"])f.elements.namedItem(k).value=p?.[k]??"";f.elements.namedItem("active").checked=Number(p?.active)===1;document.getElementById("mpProductDialog").showModal();}
+function mpOpenProduct(p){
+ const f=document.getElementById("productForm");f.reset();
+ const fields={productId:"id",productName:"name",productPrice:"price",productOldPrice:"oldPrice",productDiscount:"discount",productRating:"rating",productCategory:"category",productGroup:"groupName",productType:"productType",productGuideUrl:"guideUrl",productRedirectPage:"redirectPage",productStock:"stock",productImageUrl:"image",productDescription:"description",productPoin:"poinReward"};
+ for(const [id,key] of Object.entries(fields)){const el=document.getElementById(id);if(el)el.value=p?.[key]??"";}
+ document.getElementById("productStatus").value=p?(Number(p.active)===1?"active":"inactive"):"active";
+ f.onsubmit=e=>e.preventDefault();f.querySelectorAll('[type=submit]').forEach(b=>{b.disabled=true;b.textContent="Simpan (ditahan)";});
+ const title=document.querySelector("#productModal .modal-header h2");if(title)title.textContent=p?"Edit Produk":"Tambah Produk";
+ document.getElementById("productModal").classList.add("active");
+}
 function mpRenderProducts(){const list=document.getElementById("mpProductList"),q=document.getElementById("mpProductSearch").value.toLowerCase();list.replaceChildren();const table=document.createElement("table"),head=table.createTHead().insertRow();for(const label of ["Nama","Kategori","Harga","Stok","Status","Aksi"]){const th=document.createElement("th");th.textContent=label;head.append(th);}const body=table.createTBody();for(const p of mpProducts.filter(p=>String(p.name+" "+p.id).toLowerCase().includes(q))){const tr=body.insertRow();for(const v of [p.name,p.category,"Rp "+Number(p.price).toLocaleString("id-ID"),p.stock,Number(p.active)===1?"Aktif":"Nonaktif"]){tr.insertCell().textContent=v??"—";}const btn=document.createElement("button");btn.type="button";btn.className="btn btn-secondary";btn.textContent="Detail / Edit";btn.onclick=()=>mpOpenProduct(p);tr.insertCell().append(btn);}list.append(table);if(!body.rows.length)list.append("Tidak ada produk yang cocok.");}
 async function mpManageProducts(){const list=document.getElementById("mpProductList");list.textContent="Memuat Turso...";try{const res=await fetch("/api/recovery-products-admin",{cache:"no-store"});const d=await res.json();if(!res.ok||!Array.isArray(d.products))throw Error();mpProducts=d.products;mpRenderProducts();}catch{mpProducts=[];list.textContent="Gagal memuat produk Turso. Coba muat ulang.";}}
 function mpSaveProduct(event){event.preventDefault();}
