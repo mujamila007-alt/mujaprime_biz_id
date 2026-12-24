@@ -418,3 +418,6 @@ User screenshot confirms live diagnostic integerBinding=true, 66 products, zero 
 
 ## Metadata editing preparation
 1a03eba adds a standalone strict metadata patch compiler, not wired to any route. Category reconciliation, image validation/upload, atomic conditional batch, UI integration and security/SQLite tests remain pending. Existing save and customer hold unchanged. No database writes or migration.
+
+## Metadata atomic batch preparation
+f211412 adds conditional Hrana batch compiler, category reconciliation, image signature validation and JSON patch preservation. Existing catalog_details row required; no route or UI enabled. e1ed491 adds SQLite transaction and rollback tests; 46dd2bc includes them in CI. Actual Hrana batch integration and live verification pending. No production data writes or hold changes.
