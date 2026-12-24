@@ -5,7 +5,7 @@ export async function onRequest({request,env}){
  if(request.method!=="GET")return reply({ok:false},405);
  if(!await readAdminToken(request,env))return reply({ok:false,code:"ADMIN_REQUIRED"},401);
  try{
- const a=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON||"{}");
+ let a;try{a=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON||"{}");}catch{throw Error("AUTH_JSON_INVALID");}
  const project=typeof a.project_id==="string"&&/^[a-z][a-z0-9-]{4,29}$/.test(a.project_id)?a.project_id:null;
  const uid=new URL(request.url).searchParams.get("uid");
  if(uid!==null){
@@ -14,5 +14,5 @@ export async function onRequest({request,env}){
  return reply({ok:true,accountExists:!!account,accountEnabled:!!account&&!account.disabled,revocationMetadataAvailable:!!account,customerAccessEnabled:false,checkoutEnabled:false});
  }
  return reply({ok:true,serviceAccountProject:project,authProjectConfigured:!!env.MP_FIREBASE_AUTH_PROJECT_ID,projectsMatch:!!project&&project===env.MP_FIREBASE_AUTH_PROJECT_ID,authProjectVerified:false,customerAccessEnabled:false,checkoutEnabled:false});
- }catch(error){const allowed=new Set(["AUTH_SERVICE_ACCOUNT_MISMATCH","AUTH_OAUTH_UNAVAILABLE","AUTH_LOOKUP_UNAVAILABLE","AUTH_REVOCATION_UNKNOWN"]);return reply({ok:false,code:allowed.has(error?.message)?error.message:"CONFIG_UNAVAILABLE",customerAccessEnabled:false,checkoutEnabled:false},503);}
+ }catch(error){const allowed=new Set(["AUTH_JSON_INVALID","AUTH_KEY_INVALID","AUTH_SERVICE_ACCOUNT_MISMATCH","AUTH_OAUTH_UNAVAILABLE","AUTH_LOOKUP_UNAVAILABLE","AUTH_REVOCATION_UNKNOWN"]);return reply({ok:false,code:allowed.has(error?.message)?error.message:"CONFIG_UNAVAILABLE",customerAccessEnabled:false,checkoutEnabled:false},503);}
 }
