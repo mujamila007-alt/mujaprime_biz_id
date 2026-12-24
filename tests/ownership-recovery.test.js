@@ -12,6 +12,7 @@ test('recovery remains disabled and grants require distinct reviewers and exact 
  try{
  sql.exec('CREATE TABLE muja_member_auth(registration_id TEXT PRIMARY KEY); CREATE TABLE muja_reviewer_nonce(nonce_hash TEXT PRIMARY KEY,browser_hash TEXT,expires_at INTEGER)');
  sql.exec(readFileSync(new URL('../scripts/legacy-ownership-recovery.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('../scripts/legacy-reviewer-rate.sql',import.meta.url),'utf8'));
  const DB={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a)||null,run:async()=>sql.prepare(q).run(...a)})})};
  const env={DB,AUTH_SECRET:'synthetic-test-secret-not-production',OWNERSHIP_RECOVERY_ENABLED:'true',OWNERSHIP_REVIEWER_CLIENT_ID:'123-review.apps.googleusercontent.com',OWNERSHIP_REVIEWER_SUBJECTS:'["a","b"]'};
  const id='A'.repeat(43),grant='B'.repeat(43),browser='C'.repeat(43),identity='D'.repeat(43),hash=s=>createHash('sha256').update(s).digest('hex');
@@ -24,7 +25,7 @@ test('recovery remains disabled and grants require distinct reviewers and exact 
  const nonce=await issueReviewerNonce(DB,browser,100),now=Math.floor(Date.now()/1000),b=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
  const input=b({alg:'RS256',kid:'review'})+'.'+b({iss:'https://accounts.google.com',aud:env.OWNERSHIP_REVIEWER_CLIENT_ID,sub:subject,email:subject+'@example.com',email_verified:true,iat:now,exp:now+3600,nonce});
  const credential=input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url');
- const req=new Request('https://example.com/recovery',{method:'POST',headers:{Origin:'https://example.com','X-Muja-Recovery':'1',Cookie:'__Host-muja_reviewer_nonce='+browser}});
+ const req=new Request('https://example.com/recovery',{method:'POST',headers:{Origin:'https://example.com','X-Muja-Recovery':'1','CF-Connecting-IP':'192.0.2.1',Cookie:'__Host-muja_reviewer_nonce='+browser}});
  return approveOwnershipRequest(e,req,id,100,credential,nonce);
  };
  assert.equal(await approve('a',{}),false);
