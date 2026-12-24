@@ -301,3 +301,6 @@ User screenshots confirm project shoppe-muja-prime, Email/Password enabled, Goog
 
 ## Google provider confirmation and UID diagnostic
 User confirms Google Sign-In saved and pages.dev authorized domain added. 99c9484 adds admin-only UID lookup returning existence, enabled status and revocation metadata availability, no personal fields. Legacy Google binding uses HMAC over registration ID, password hash and Google subject, not Firebase UID. Do not equate subjects or link by email. No identity writes or customer access enabled. Next test admin UID diagnostic, verify IAM and establish legacy ownership proof. Transaction hold retained; no migration repeated.
+
+## Production deployment regression — 2026-12-24
+User observed CLOUDFLARE_API_NOT_MIGRATED for firebase-auth-status after diagnostic changes 5431c59, 75cc1ff, 1344a92. Cloudflare deployment list shows successful older commit 295185a at 09:53:50 UTC after successful 1344a92 at 09:50:47 UTC. GitHub main confirmed 1344a92, compare shows 31 commits ahead of 295185a. Suspected stale deployment regression; canonical and runtime verification required. This handover commit triggers fresh main deployment. No credential or database changes; customer access and transaction hold must remain disabled. Verify canonical commit before further Firebase tests.
