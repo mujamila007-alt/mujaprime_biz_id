@@ -1355,7 +1355,7 @@ async function loadAllProducts() {
  const ids=new Set(data.products.map(p=>p.id));
  const products=data.products.filter(p=>!p.parent||!ids.has(p.parent)).map(p=>{
  const children=data.products.filter(c=>c.parent===p.id);
- return {id:String(p.id),name:String(p.name),groupName:String(p.groupName||p.category||'Umum'),productType:p.productType||'direct',imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),price:children.length?Math.min(...children.map(c=>Number(c.price))):Number(p.price),stock:children.length?null:Number(p.stock),hasVariants:children.length>0,sold:p.sold,poinReward:p.poinReward,oldPrice:p.oldPrice,discount:p.discount,order:p.order};
+ return {id:String(p.id),name:String(p.name),groupName:String(p.groupName||p.category||'Umum'),productType:p.productType||p.kind||'direct',imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),price:children.length?Math.min(...children.map(c=>Number(c.price))):Number(p.price),stock:children.length?null:Number(p.stock),hasVariants:children.length>0,rating:p.rating,sold:p.sold,poinReward:p.poinReward,oldPrice:p.oldPrice,discount:p.discount,order:p.order};
  });
  renderCatalog(products);
  if(notice){notice.hidden=false;notice.textContent='Pembelian sementara ditahan.';}
