@@ -1,5 +1,6 @@
 import {Buffer} from "node:buffer";
-import {readAdminToken} from "./_admin-auth.js";
+import {verifyOwnershipReviewer} from "./_ownership-reviewer.js";
+import {consumeGoogleNonce,readGoogleBrowserCookie} from "./_legacy-google-nonce.js";
 const random=()=>Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
 const hash=async s=>Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))).toString("hex");
 const valid=s=>typeof s==="string"&&/^[A-Za-z0-9_-]{43}$/.test(s);
@@ -9,13 +10,12 @@ const enabled=e=>e.OWNERSHIP_RECOVERY_ENABLED==="true"&&!!e.DB;
 // Until those adapters exist, submission and grant issuance always fail closed.
 export async function submitOwnershipRequest(env,request){return null;}
 export async function issueOwnershipGrant(env,request,id){return null;}
-export async function approveOwnershipRequest(env,request,id,now=Date.now()){
+export async function approveOwnershipRequest(env,request,id,now=Date.now(),credential,nonce){
  try{
  if(!enabled(env)||!valid(id)||request.method!=="POST"||request.headers.get("Origin")!==new URL(request.url).origin||request.headers.get("X-Muja-Recovery")!=="1")return false;
- const admin=await readAdminToken(request,env);
- const allowed=String(env.OWNERSHIP_REVIEWERS||"").split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
- if(new Set(allowed).size<2||!admin||!allowed.includes(admin.email))return false;
- const row=await env.DB.prepare("UPDATE muja_ownership_requests SET reviewer_one=COALESCE(reviewer_one,?), reviewer_two=CASE WHEN reviewer_one IS NOT NULL THEN ? ELSE NULL END WHERE id=? AND expires_at>? AND consumed_at IS NULL AND reviewer_two IS NULL AND (reviewer_one IS NULL OR reviewer_one<>?) AND NOT EXISTS (SELECT 1 FROM muja_member_auth WHERE registration_id=muja_ownership_requests.registration_id) RETURNING id").bind(admin.email,admin.email,id,now,admin.email).first();
+ const subject=await verifyOwnershipReviewer(env,credential,nonce);
+ if(!subject||!await consumeGoogleNonce(env.DB,nonce,readGoogleBrowserCookie(request),now))return false;
+ const row=await env.DB.prepare("UPDATE muja_ownership_requests SET reviewer_one=COALESCE(reviewer_one,?), reviewer_two=CASE WHEN reviewer_one IS NOT NULL THEN ? ELSE NULL END WHERE id=? AND expires_at>? AND consumed_at IS NULL AND reviewer_two IS NULL AND (reviewer_one IS NULL OR reviewer_one<>?) AND NOT EXISTS (SELECT 1 FROM muja_member_auth WHERE registration_id=muja_ownership_requests.registration_id) RETURNING id").bind(subject,subject,id,now,subject).first();
  return !!row;
  }catch{return false;}
 }
@@ -26,4 +26,10 @@ export async function consumeOwnershipGrant(env,id,grant,browser,identity,now=Da
  const row=await env.DB.prepare("UPDATE muja_ownership_requests SET consumed_at=? WHERE id=? AND grant_hash=? AND browser_hash=? AND identity_hash=? AND expires_at>? AND grant_expires>? AND consumed_at IS NULL AND reviewer_one IS NOT NULL AND reviewer_two IS NOT NULL AND reviewer_one<>reviewer_two AND NOT EXISTS (SELECT 1 FROM muja_member_auth WHERE registration_id=muja_ownership_requests.registration_id) RETURNING registration_id").bind(now,id,await hash(grant),await hash(browser),await hash(identity),now,now).first();
  return row?.registration_id||null;
  }catch{return null;}
+}
+
+export async function cleanupExpiredOwnershipRequests(env,now=Date.now()){
+ if(!enabled(env)||!Number.isSafeInteger(now)||now<0)return null;
+ // Preserve reviewed requests and consumed grants for audit.
+ return env.DB.prepare("DELETE FROM muja_ownership_requests WHERE id IN (SELECT id FROM muja_ownership_requests WHERE expires_at<=? AND reviewer_one IS NULL AND consumed_at IS NULL ORDER BY expires_at LIMIT 500)").bind(now).run();
 }
