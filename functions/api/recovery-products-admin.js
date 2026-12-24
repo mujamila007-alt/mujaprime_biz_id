@@ -2,12 +2,12 @@ import {readAdminToken} from "../_admin-auth.js";
 import {tursoExecute} from "../_turso.js";
 export async function onRequest({request,env}){
  const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
- if(!["GET","POST"].includes(request.method))return reply({ok:false},405);
+ if(request.method!=="GET")return reply({ok:false},405);
  if(!await readAdminToken(request,env))return reply({ok:false},401);
  if(request.method==="POST"&&request.headers.get("Origin")!==new URL(request.url).origin)return reply({ok:false},403);
  try{
  const u=new URL(env.TURSO_DATABASE_URL);
- if(u.protocol!=="libsql:"||!/^mujaprime-production-[a-z0-9-]+\.turso\.io$/.test(u.hostname)||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))throw Error("destination");
+ if(u.protocol!=="libsql:"||u.hostname!=="mujaprime-production-mujamila.aws-ap-southeast-1.turso.io"||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))throw Error("destination");
  if(request.method==="GET"){
  const result=await tursoExecute(env,[{sql:"SELECT id,name,category,description,image,kind,price,stock,active FROM products ORDER BY name LIMIT 500"}]);
  const rows=result[0]?.response?.result?.rows;
