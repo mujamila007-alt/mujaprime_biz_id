@@ -1008,7 +1008,7 @@ async function mpReadRecoveryCatalog(){
  const data=await res.json();
  if(!res.ok||data.ok!==true||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error("unavailable");
  const root=document.createElement("div");root.style.width="100%";
- const search=document.createElement("input");search.type="search";search.placeholder="Cari nama produk atau paket";search.setAttribute("aria-label","Cari katalog");search.style.cssText="width:100%;padding:12px;margin-bottom:16px;border:1px solid #64748b;border-radius:12px;background:transparent;color:inherit";
+ const search=document.getElementById("searchInput")||document.createElement("input"); const mobile=document.querySelector("#searchBarMobile input");
  const grid=document.createElement("div");grid.className="product-grid";grid.style.width="100%";
  const makeCard=p=>{
  const card=document.createElement("article");card.className="product-card";
@@ -1028,7 +1028,7 @@ async function mpReadRecoveryCatalog(){
  for(const p of parents){
  const children=data.products.filter(c=>c.parent===p.id);
  if(q&&!p.name.toLowerCase().includes(q)&&!children.some(c=>c.name.toLowerCase().includes(q)))continue;
- const card=makeCard(p);
+ const card=makeCard(p); if(children.length){card.querySelector(".current-price").textContent="Mulai Rp"+Math.min(...children.map(c=>Number(c.price))).toLocaleString("id-ID");card.querySelector(".product-info p").textContent="Pilih paket untuk melihat stok";}
  if(children.length){
  const details=document.createElement("details");details.style.padding="12px";
  const summary=document.createElement("summary");summary.textContent=children.length+" pilihan paket";details.append(summary);
@@ -1039,7 +1039,7 @@ async function mpReadRecoveryCatalog(){
  }
  if(!grid.children.length)grid.textContent="Produk tidak ditemukan.";
  }
- search.addEventListener("input",render);root.append(search,grid);target.replaceChildren(root);render();
+ search.oninput=render;if(mobile&&mobile!==search)mobile.oninput=()=>{search.value=mobile.value;render();};if(!search.isConnected)root.append(search);root.append(grid);target.replaceChildren(root);render();
  notice.textContent=data.products.length+" produk dan varian tersedia untuk dilihat. Pembelian sementara ditahan.";
  }catch{
  notice.textContent="Katalog belum dapat diperbarui. Transaksi ditahan.";
