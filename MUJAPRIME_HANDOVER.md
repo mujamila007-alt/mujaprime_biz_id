@@ -286,3 +286,6 @@ User supplied public recovery API response ok=true with 51 active rows and check
 
 ## Read-only detail checkpoint
 User screenshot confirms grouped catalog and some raster images; CAPCUT PRO 2 BULAN fallback remains. b55af62 adds recovery-detail.html and 9fc4de4 links catalog cards to it. No checkout enabled. Firebase identity issuer and UID bindings remain unverified; no customer activation or dashboard access changes. Admin status endpoint already available with authenticated counts; full admin dashboard not restored. Duplicate search and missing images remain. Runtime tests pending. No database writes or DNS changes.
+
+## Catalog presentation checkpoint
+User screenshots confirmed read-only detail and four Canva variants. 2dc5a36 uses minimum child price and navbar search; 5e2a40b removes misleading parent price from grouped detail and updates styling. No database changes. Runtime search and deployment verification pending. Firebase UID mapping and issuer remain unverified; customer and admin dashboard restoration incomplete. Keep transaction hold. No automatic email linking.
