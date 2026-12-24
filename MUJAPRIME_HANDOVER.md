@@ -307,3 +307,6 @@ User observed CLOUDFLARE_API_NOT_MIGRATED for firebase-auth-status after diagnos
 
 ## OAuth transport audit — 2026-12-24
 Cloudflare canonical deployment 9aa07dca41c9462df360379e7fef5f29ab9eaab0 succeeded 10:02:05 UTC. Prior user runtime AUTH_OAUTH_NETWORK_ERROR persisted after 991b30a. Current helper uses fixed Google token endpoint, signed RS256 assertion, explicit form encoding, 15s abort and manual redirect; no proven root cause. Current middleware blocks mutations except auth login/logout and AI POST; GET/legacy external routes not fully audited. Cloudflare management connector cannot execute authenticated production requests or reach Google directly. No further speculative OAuth changes or credential rotation. Need authenticated runtime result on 9aa07dc or live Pages Functions logs; verify OAuth and Identity Toolkit before UID linking. No database writes or account activation.
+
+## Firebase lookup progress — 2026-12-24
+User runtime screenshot now reports AUTH_LOOKUP_UNAVAILABLE, customerAccessEnabled:false, checkoutEnabled:false. Current helper reaches account lookup only after receiving OAuth access token. Lookup transport or non-2xx response remains unresolved; verify identitytoolkit API and firebaseauth.users.get permission on actual configured service account. No credential rotation, identity linking or database changes.
