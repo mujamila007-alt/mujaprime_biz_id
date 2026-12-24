@@ -1355,7 +1355,7 @@ async function loadAllProducts() {
  const ids=new Set(data.products.map(p=>p.id));
  const products=data.products.filter(p=>!p.parent||!ids.has(p.parent)).map(p=>{
  const children=data.products.filter(c=>c.parent===p.id);
- return {id:String(p.id),name:String(p.name),groupName:String(p.category||'Umum'),imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),price:children.length?Math.min(...children.map(c=>Number(c.price))):Number(p.price),stock:children.length?null:Number(p.stock),hasVariants:children.length>0};
+ return {id:String(p.id),name:String(p.name),groupName:String(p.category||'Umum'),imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),price:children.length?Math.min(...children.map(c=>Number(c.price))):Number(p.price),stock:children.length?null:Number(p.stock),hasVariants:children.length>0,sold:p.sold,poinReward:p.poinReward,oldPrice:p.oldPrice,discount:p.discount,order:p.order};
  });
  renderCatalog(products);
  if(notice){notice.hidden=false;notice.textContent='Pembelian sementara ditahan.';}
@@ -1445,7 +1445,20 @@ function renderProductCardsHTML(products) {
                     </div>
                     <div class="product-info">
                         <h3 class="product-title">${escapeHtml(p.name)}</h3>
-                  </article>
+                      ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : `<div class="current-price">${p.hasVariants?"Mulai ":""}${formatRupiah(p.price)}</div>`}
+${(p.productType === 'collection' || p.productType === 'collection2') ? '' : (p.oldPrice ? '<span class="old-price">' + formatRupiah(p.oldPrice) + '</span>' : '')}
+                       ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : `
+<div class="product-stats">
+    <div class="product-info12">
+        <span class="sold-count">${terjualSvg} ${p.sold==null?"":"Terjual "+soldText}</span>
+    </div>
+    <div class="product-location">${stokSvg} ${p.hasVariants?"Lihat pilihan paket":"Stok: "+Number(p.stock)}</div>
+</div>
+`}
+${(p.productType === 'collection' || p.productType === 'collection2') ? '' : poinHtml}
+                    </div>
+                </a>
+            </article>
         `;
     }).join('');
 }
