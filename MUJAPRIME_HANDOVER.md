@@ -349,3 +349,6 @@ Executed in-memory SQLite reproduction of enrollment SQL with representative use
 
 ## Enrollment email security hardening
 4184406 and c8dfc6b require signed verified email to match current verified Firebase account email. 427c4c3 adds six negative authorization tests; not executed. Production schema endpoint requires admin session, not available in current execution context. No schema applied, no enrollment enabled, no DB writes. Prior local SQL test claim in ac06b84 has no captured execution evidence in this conversation; treat as unverified until reproduced. Dashboard/UI remain pending.
+
+## Executed local reproduction checks
+Canonical a6ad3de deployment succeeded 12:07:40 UTC. Python 3.13 SQLite in-memory reproduction of enrollment SQL passed seven scenarios: atomic creation/zero values, legacy email, duplicate email, duplicate UID, empty name, forced identity insert failure rollback, unchanged legacy points/balance. Node 22.16 ran six enrollment negative tests against manually reproduced endpoint and early verifier branches with network dependencies stubbed: 6 pass, 0 fail. Not an exact full repository test or real Firebase signature/revocation test. Actual Turso schema still requires authenticated admin session. No schema applied, no flag/middleware changes, no production data writes. UI/dashboard pending.
