@@ -5,10 +5,10 @@ export async function onRequest({request,env}){
  try{
  const u=new URL(env.TURSO_DATABASE_URL);
  if(u.protocol!=="libsql:"||!((hostname)=>hostname === "mujaprime-production-mujamila.aws-ap-southeast-1.turso.io")(u.hostname)||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))throw Error("destination");
- const result=await tursoExecute(env,[{sql:"SELECT id,name,category,description,kind,price,stock,parent,duration,terms FROM products WHERE active=1 ORDER BY name,id LIMIT 500"}]);
+ const result=await tursoExecute(env,[{sql:"SELECT p.id,p.name,coalesce(c.name,p.category),p.description,p.kind,p.price,p.stock,p.parent,p.duration,p.terms,d.sold,d.reward,d.old_price,d.discount,d.position FROM products p LEFT JOIN catalog_details d ON d.product=p.id LEFT JOIN categories c ON c.id=d.category_id WHERE p.active=1 ORDER BY d.position,p.name,p.id LIMIT 500"}]);
  const rows=result[0]?.response?.result?.rows;
  if(!Array.isArray(rows))throw Error("invalid");
- const products=rows.map(r=>({id:r[0].value,name:r[1].value,category:r[2].value??null,description:r[3].value??null,kind:r[4].value,price:Number(r[5].value),stock:Number(r[6].value),parent:r[7].value??null,duration:r[8].value??null,terms:r[9].value??null}));
+ const products=rows.map(r=>({id:r[0].value,name:r[1].value,category:r[2].value??null,description:r[3].value??null,kind:r[4].value,price:Number(r[5].value),stock:Number(r[6].value),parent:r[7].value??null,duration:r[8].value??null,terms:r[9].value??null,sold:r[10].type==='null'?null:Number(r[10].value),poinReward:r[11].type==='null'?null:Number(r[11].value),oldPrice:r[12].type==='null'?null:Number(r[12].value),discount:r[13].type==='null'?null:Number(r[13].value),order:r[14].type==='null'?null:Number(r[14].value)}));
  if(!products.length)return reply({ok:false,code:"CATALOG_NOT_RECOVERED",checkoutEnabled:false},503);
  return reply({ok:true,products,checkoutEnabled:false,authoritative:false,mode:"temporary_recovery"});
  }catch{return reply({ok:false,code:"CATALOG_UNAVAILABLE",checkoutEnabled:false},503);}
