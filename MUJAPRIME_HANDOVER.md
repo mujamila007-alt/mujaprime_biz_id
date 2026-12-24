@@ -475,3 +475,6 @@ Run 80 SUCCESS. User screenshot shows stored Canva Pro Private image through aut
 
 ## Customer identity recovery audit
  a658cad adds admin-only aggregate read-only identity audit, no personal records returned. 1f6ba42 adds authorization/aggregate test, 904fa33 CI wiring. Live counts and CI pending. UID ownership not yet established; dashboard access and checkout remain held. No customer writes.
+
+## Live customer identity audit — 2026-12-24 WIB
+User authenticated browser screenshot: ok=true, customers=685, activeCustomers=0, firebaseBindings=0, orphanBindings=0, duplicateEmails=1 (groups), unboundCustomers=685, ownershipVerified=false, customerAccessEnabled=false, checkoutEnabled=false, readOnly=true. CI run 85 (51623790736) success; Cloudflare production 37c307f deployment d9fee169-91ae-4803-9a52-a0f401d921fa success at 23:22:35 WIB. Aggregate counts do not establish ownership or explain inactive status. Next: reconcile immutable legacy customer IDs with verified Firebase subjects using trusted source records, read-only first; isolate ambiguous matches and investigate active-state mapping. Do not match on email alone, activate users in bulk, or release customer access/transaction hold. No customer writes performed. Documentation-only commit may trigger Pages deployment.
