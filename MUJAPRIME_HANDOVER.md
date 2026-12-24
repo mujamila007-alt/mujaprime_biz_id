@@ -463,3 +463,6 @@ User screenshot confirms UJI PRODUK MUJAPRIME exists in admin list, category Pro
 
 ## Creation confirmation and responsive table
  e67591c responsive table CSS; ecdb50a stable request key and basic row readback after uncertain commit; 9ada6e1 form reuses key while open; 77506f1 security test updated. Full metadata/image equality and retry across reload not verified; live image readback pending. No customer writes or hold changes.
+
+## Production product metadata readback
+2026-12-24 23:09 WIB user screenshots confirm test product name, price 10000, old price 15000, rating 5, category Produk, direct method, stock 10, description, reward 10 and inactive status. Responsive table visibly improved at supplied viewport. Discount field blank; image URL present but actual image bytes not verified. Retry across reload and full metadata equality remain pending. No customer writes or transaction hold changes in this update.
