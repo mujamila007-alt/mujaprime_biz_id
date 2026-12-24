@@ -17,17 +17,22 @@ async function googleToken(a){
 
 
 // Internal only: caller must independently verify D1 password or legacy Google binding.
-export async function verifyRegistrationOwnership(env,row){
+async function readRegistration(env,row,includeBinding=false){
  try{
  if(!row||row.status!=="active"||typeof row.registration_id!=="string"||!row.registration_id||row.registration_id.length>220||/[\/]/.test(row.registration_id)||[".",".."].includes(row.registration_id)||typeof row.email!=="string"||!row.email||row.email!==row.email.trim().toLowerCase())return false;
  const token=await googleToken(parseAccount(env));
  if(typeof token!=="string"||!token)return false;
  const name="projects/shoppe-muja-prime/databases/(default)/documents/registrations/"+row.registration_id;
  const url=new URL("https://firestore.googleapis.com/v1/projects/shoppe-muja-prime/databases/(default)/documents/registrations/"+encodeURIComponent(row.registration_id));
- url.searchParams.set("mask.fieldPaths","email");
+ url.searchParams.append("mask.fieldPaths","email");
+ if(includeBinding)url.searchParams.append("mask.fieldPaths","googleBinding");
  const res=await fetch(url,{headers:{Authorization:"Bearer "+token},redirect:"error",signal:AbortSignal.timeout(12000)});
  if(!res.ok)return false;
  const doc=await res.json(),email=doc.fields?.email?.stringValue;
- return doc.name===name&&typeof email==="string"&&email.trim().toLowerCase()===row.email;
+ if(doc.name!==name||typeof email!=="string"||email.trim().toLowerCase()!==row.email)return false;
+ return includeBinding?doc.fields?.googleBinding?.stringValue||false:true;
  }catch{return false;}
 }
+
+export async function verifyRegistrationOwnership(env,row){return (await readRegistration(env,row))===true;}
+export async function readLegacyGoogleBinding(env,row){const v=await readRegistration(env,row,true);return typeof v==="string"&&/^[a-f0-9]{64}$/.test(v)?v:null;}
