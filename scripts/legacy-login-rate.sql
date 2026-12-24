@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS muja_login_rate (ip_key TEXT PRIMARY KEY, window_id INTEGER NOT NULL, attempts INTEGER NOT NULL CHECK(attempts BETWEEN 1 AND 5));
