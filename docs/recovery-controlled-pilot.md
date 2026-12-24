@@ -1,0 +1,6 @@
+# Controlled recovery pilot (not enabled)
+Population: 60 previously reconciled D1 accounts, not 60 verified owners. Start with one consenting owner, then small cohorts only after review. Never ask for passwords or tokens in chat.
+Before pilot: compare Firebase Google provider client ID with legacy Vercel client ID privately; verify authorized domains and OAuth consent; provision reviewer identities separately. Do not enable Google login on mismatch.
+D1: confirm production binding, obtain encrypted backup and test restore, apply all additive scripts to isolated SQLite twice, verify existing account counts and versions unchanged. Production migration requires explicit authorization.
+Pilot requires a separately reviewed server-side allowlist, independently verified customer credentials, abuse protection, revocation and kill switch. No public route currently exists. Keep checkout, redemption and payment disabled.
+Acceptance: correct password, wrong password, unavailable verifier without lockout, expired/revoked session, wrong ID/email, duplicate Turso result, unavailable Firestore, and dashboard historical points only. Never expose other customer records. Record aggregate results only. Stop on any cross-account disclosure or unexpected write. Synthetic scrypt passed per operator screenshot; CPU capacity remains unmeasured.
