@@ -568,3 +568,6 @@ Operator screenshot confirms Google enabled in shoppe-muja-prime and masked clie
 
 ## Confirmed OAuth mismatch
 Operator supplied full Firebase Web Client ID. Exact comparison against legacy Vercel production GOOGLE_CLIENT_ID returned false; numeric project prefixes also differ. Do not substitute either audience blindly, change provider, or assume legacy Google subject bindings remain compatible. Verify legacy OAuth client ownership, authorized origins and consent configuration before selecting an audience. No configuration or customer data changes; transaction hold retained.
+
+## Stage 21
+Legacy OAuth project number 425426360584 identified from Vercel client ID; Firebase 830168173910. Source audit confirms HMAC binding excludes audience but requires same AUTH_SECRET, registration ID, password hash and Google sub. Ownership/origins of legacy project and actual binding continuity remain unverified. See docs/recovery-oauth-audience.md. No configuration change, migration, public login or transaction release.
