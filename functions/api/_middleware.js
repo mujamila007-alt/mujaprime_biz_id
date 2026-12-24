@@ -3,6 +3,6 @@ const allowedPost=new Set(["/api/auth/login","/api/auth/logout","/api/ai"]);
 export async function onRequest(context){
  const {request}=context;
  const path=new URL(request.url).pathname.replace(/\/+$/,"");
- if(["GET","HEAD","OPTIONS"].includes(request.method)||request.method==="POST"&&(allowedPost.has(path)||(path==="/api/recovery-product-save"&&context.env.MP_ADMIN_PRODUCT_WRITE_ENABLED==="true")))return context.next();
+ if(["GET","HEAD","OPTIONS"].includes(request.method)||request.method==="POST"&&(allowedPost.has(path)||(path==="/api/recovery-product-metadata"&&context.env.MP_ADMIN_METADATA_WRITE_ENABLED==="true")||(path==="/api/recovery-product-save"&&context.env.MP_ADMIN_PRODUCT_WRITE_ENABLED==="true")))return context.next();
  return Response.json({ok:false,code:"RECOVERY_WRITE_HOLD",error:"Operasi perubahan data ditahan selama pemulihan.",checkoutEnabled:false},{status:503,headers:{"Cache-Control":"no-store","Retry-After":"3600"}});
 }
