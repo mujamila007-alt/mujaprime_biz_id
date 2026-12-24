@@ -328,3 +328,6 @@ Cloudflare canonical deployment 1b6a2a6 verified successful. User screenshot con
 
 ## Email and Google authentication recovery
 Commit 9d092793 adds Firebase email/password sign-in on manualLogin submit, separates Firebase sign-in from dashboard verification, and displays allowlisted user-friendly authentication errors. No registration writes, UID linking, dashboard release or middleware changes. Existing legacy passwords may not exist in Firebase. Browser tests and canonical deployment verification pending. Keep transaction hold.
+
+## Firebase password recovery — 2026-12-24
+Canonical e4e2d59 verified successful at 10:30:07 UTC. Commit 10c3280 adds Firebase password reset for existing Firebase accounts, generic response to avoid account enumeration, no legacy account linking. Registration and dashboard remain gated. New deployment and runtime tests pending. No database writes or transaction hold changes.
