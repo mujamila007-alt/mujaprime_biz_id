@@ -442,3 +442,6 @@ Run 45 passed. ccc5d0e adds endpoint transport mock success/failure confirmation
 
 ## Production metadata activation
 Run 47 (51617620769) SUCCESS. Production MP_ADMIN_METADATA_WRITE_ENABLED=true configured and read back; all other production settings and preview unchanged. This commit triggers deployment. Live admin metadata save/readback still pending; test a single reversible metadata change on an existing detail row. Customer transaction hold unchanged; no business rows modified by this activation.
+
+## Production metadata description evidence
+User screenshots 2026-12-24 show AI WHATSAPP AKTIF 1 BULAN description MENCOBA MEMBUAT DESKRIPSI in admin and public detail, price 560000, stock 2342, reward 80, purchase held. Description persistence supported by screenshots; other metadata fields and image upload not independently tested. Old price 349000 below current price should be hidden in storefront. No customer changes performed.
