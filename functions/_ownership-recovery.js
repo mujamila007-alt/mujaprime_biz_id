@@ -1,6 +1,8 @@
+import {reconcileUnboundIdentity} from "./_ownership-reconcile.js";
+import {consumeLoginAttempt,consumeGlobalLoginAttempt} from "./_legacy-rate-limit.js";
 import {Buffer} from "node:buffer";
 import {verifyOwnershipReviewer} from "./_ownership-reviewer.js";
-import {consumeGoogleNonce,readGoogleBrowserCookie} from "./_legacy-google-nonce.js";
+import {issueGoogleNonce,consumeGoogleNonce,readGoogleBrowserCookie} from "./_legacy-google-nonce.js";
 const random=()=>Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
 const hash=async s=>Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))).toString("hex");
 const valid=s=>typeof s==="string"&&/^[A-Za-z0-9_-]{43}$/.test(s);
@@ -8,7 +10,12 @@ const ref=s=>typeof s==="string"&&/^[A-Za-z0-9_-]{16,128}$/.test(s);
 const enabled=e=>e.OWNERSHIP_RECOVERY_ENABLED==="true"&&!!e.DB;
 // No public routes. Trusted provider adapters deliberately not implemented.
 // Until those adapters exist, submission and grant issuance always fail closed.
-export async function submitOwnershipRequest(env,request){return null;}
+export async function submitOwnershipRequest(env,request,id,email){
+ if(!enabled(env)||!request||request.method!=="POST"||request.headers.get("Origin")!==new URL(request.url).origin)return null;
+ if(!await reconcileUnboundIdentity(env,id,email))return null;
+ // Trusted contact and consent adapters not provisioned: never insert a request yet.
+ return null;
+}
 export async function issueOwnershipGrant(env,request,id){return null;}
 export async function approveOwnershipRequest(env,request,id,now=Date.now(),credential,nonce){
  try{
@@ -32,4 +39,13 @@ export async function cleanupExpiredOwnershipRequests(env,now=Date.now()){
  if(!enabled(env)||!Number.isSafeInteger(now)||now<0)return null;
  // Preserve reviewed requests and consumed grants for audit.
  return env.DB.prepare("DELETE FROM muja_ownership_requests WHERE id IN (SELECT id FROM muja_ownership_requests WHERE expires_at<=? AND reviewer_one IS NULL AND consumed_at IS NULL ORDER BY expires_at LIMIT 500)").bind(now).run();
+}
+
+export async function prepareOwnershipReviewerChallenge(env,request){
+ try{
+ if(!enabled(env)||!env.OWNERSHIP_REVIEWER_CLIENT_ID||request.method!=="POST"||request.headers.get("Origin")!==new URL(request.url).origin||request.headers.get("X-Muja-Recovery")!=="1")return null;
+ if(!await consumeLoginAttempt(env.DB,env,request)||!await consumeGlobalLoginAttempt(env.DB))return null;
+ const browser=random(),nonce=await issueGoogleNonce(env.DB,browser);
+ return {nonce,cookie:"__Host-muja_google_nonce="+browser+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=300"};
+ }catch{return null;}
 }
