@@ -13,3 +13,6 @@ test('legacy password format verifies only correct password',async()=>{
  assert.equal(await verifyLegacyPassword('x'.repeat(129),encoded),false);
  assert.equal(await verifyLegacyPassword(null,encoded),false);
 });
+
+import {classifyLegacyPassword} from '../functions/_legacy-password.js';
+test('malformed stored hash is unavailable, not mismatch',async()=>{assert.equal(await classifyLegacyPassword('synthetic-password','invalid'),'unavailable');});
