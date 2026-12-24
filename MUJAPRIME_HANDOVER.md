@@ -556,3 +556,6 @@ Operator HTTP 503 root cause still unknown. Cloudflare official crypto docs list
 
 ## Diagnostic middleware correction
 Operator screenshot: HTTP 503 — DIAGNOSTIK BELUM TERSEDIA. CI #200 passed. Source inspection confirmed API middleware blocked diagnostic POST before handler with RECOVERY_WRITE_HOLD. 524f02d allows only exact diagnostic path, pages.dev origin and diagnostic header; handler still requires admin authentication. 872d77c tests middleware traversal, unauthenticated denial and checkout hold. Actual scrypt compatibility remains unverified until operator retest. No migration or public login activation.
+
+## Production scrypt retest
+Operator screenshot after middleware correction shows LULUS — 0 ms in admin System tab. Synthetic runtime vector passed according to operator evidence; not an independently authenticated request. Zero displayed elapsed time does not establish CPU usage or throughput. Actual customer authentication, OAuth verification, migration approval and load readiness remain outstanding. Preserve recovery gates and transaction hold.
