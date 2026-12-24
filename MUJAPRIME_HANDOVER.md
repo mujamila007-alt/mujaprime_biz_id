@@ -346,3 +346,6 @@ Canonical 77c2913 verified successful 12:00:13 UTC. Added reusable GET Firebase 
 
 ## Local enrollment SQL validation
 Executed in-memory SQLite reproduction of enrollment SQL with representative users and identities tables. Passed atomic user/identity insertion, normalized legacy email rejection, duplicate email and UID rejection, rollback on invalid name, unchanged legacy points and zero initial points/balance. Not a live Turso test; token security and actual production schema remain unverified. Enrollment flag and middleware unchanged; no production writes. UI and dashboard pending.
+
+## Enrollment email security hardening
+4184406 and c8dfc6b require signed verified email to match current verified Firebase account email. 427c4c3 adds six negative authorization tests; not executed. Production schema endpoint requires admin session, not available in current execution context. No schema applied, no enrollment enabled, no DB writes. Prior local SQL test claim in ac06b84 has no captured execution evidence in this conversation; treat as unverified until reproduced. Dashboard/UI remain pending.
