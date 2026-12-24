@@ -1,4 +1,4 @@
-import {verifyLegacyPassword} from "./_legacy-password.js";
+import {classifyLegacyPassword} from "./_legacy-password.js";
 import {recordLegacyFailure,clearLegacyFailures} from "./_legacy-lockout.js";
 import {consumeLoginAttempt,consumeGlobalLoginAttempt} from "./_legacy-rate-limit.js";
 import {verifyRegistrationOwnership} from "./_legacy-ownership.js";
@@ -12,7 +12,9 @@ export async function authenticateLegacyPassword(env,request,email,password){
  email=email.trim().toLowerCase();
  const row=await env.DB.prepare("SELECT email,registration_id,password_hash,session_version,status,locked_until FROM muja_member_auth WHERE email=? AND status='active'").bind(email).first();
  if(!row||row.locked_until>Date.now())return null;
- if(!await verifyLegacyPassword(password,row.password_hash)){
+ const outcome=await classifyLegacyPassword(password,row.password_hash);
+ if(outcome==="unavailable")return null;
+ if(outcome==="mismatch"){
  await recordLegacyFailure(env.DB,email,row.registration_id,row.session_version);return null;
  }
  if(!await verifyRegistrationOwnership(env,row))return null;
