@@ -313,3 +313,6 @@ User runtime screenshot now reports AUTH_LOOKUP_UNAVAILABLE, customerAccessEnabl
 
 ## Firebase account lookup PASS — 2026-12-24
 User screenshot confirms authenticated diagnostic returned ok:true, accountExists:true, accountEnabled:true, revocationMetadataAvailable:true, customerAccessEnabled:false, checkoutEnabled:false. OAuth exchange and account lookup succeeded for the tested UID. Actual token revocation enforcement, frontend sign-in, authoritative legacy ownership and UID reconciliation remain untested. Do not link by email alone. No database changes or account activation. Keep transaction hold.
+
+## Google sign-in recovery frontend — 2026-12-24
+Added customer-auth-config GET endpoint fc62205, memory-only Firebase popup frontend 18d57fb, account page panel 8a18a69. Production binding names inspected before changes: MP_FIREBASE_WEB_API_KEY absent. Set actual Firebase Web API key from shoppe-muja-prime Web app config (not service account key). No automatic account creation/linking, no customer data returned, no transaction hold changes, no migration. Existing customer-dashboard verifies JWT and revocation then returns IDENTITY_RECONCILIATION_REQUIRED. Ownership reconciliation, dashboard release, browser tests and deployment verification pending. No claims of end-to-end success.
