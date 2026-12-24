@@ -24,6 +24,10 @@ export async function onRequest({request,env}){
  const results=await tursoExecute(env,[{sql:"UPDATE products SET name=?,price=?,stock=? WHERE id=? RETURNING id",args:[v.name,v.price,v.stock,v.id]}]);
  const r=results[0];if(r?.type!=="ok")return reply({ok:false,code:"TURSO_EXECUTE_FAILED"},503);if(results[1]?.type!=="ok")return reply({ok:false,code:"TURSO_CLOSE_UNCONFIRMED"},503);
  phase="TURSO_RESULT";const rows=r.response?.result?.rows;if(!Array.isArray(rows))throw Error("result");if(rows.length===0)return reply({ok:false,code:"PRODUCT_NOT_FOUND"},404);if(rows.length!==1||rows[0][0].value!==v.id)throw Error("result");
- return reply({ok:true,id:v.id,checkoutEnabled:false},200);
+ phase="TURSO_READBACK";
+ const check=await tursoExecute(env,[{sql:"SELECT name,price,stock FROM products WHERE id=?",args:[v.id]}]);
+ const saved=check[0]?.response?.result?.rows?.[0];
+ if(!saved||saved[0]?.value!==v.name||String(saved[1]?.value)!==String(v.price)||String(saved[2]?.value)!==String(v.stock))return reply({ok:false,code:"ADMIN_READBACK_MISMATCH"},503);
+ return reply({ok:true,id:v.id,readbackVerified:true,checkoutEnabled:false},200);
  }catch(e){return reply({ok:false,code:e.message==="ADMIN_DB_CONFIG_INVALID"?e.message:phase+(e.name==="TimeoutError"?"_TIMEOUT":e.name==="AbortError"?"_ABORTED":e.name==="TypeError"?"_TYPE_ERROR":"_UNCONFIRMED")},503);}
 }
