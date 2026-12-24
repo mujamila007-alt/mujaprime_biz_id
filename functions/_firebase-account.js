@@ -30,5 +30,5 @@ export async function lookupFirebaseAccount(env,project,uid){
  if(users.length!==1||users[0].localId!==uid)return null;
  const u=users[0],validSince=Number(u.validSince);
  if(!Number.isSafeInteger(validSince)||validSince<0)throw Error("AUTH_REVOCATION_UNKNOWN");
- return {disabled:u.disabled===true,validSince};
+ return {disabled:u.disabled===true,validSince,email:typeof u.email==='string'&&u.emailVerified===true?u.email:null};
 }
