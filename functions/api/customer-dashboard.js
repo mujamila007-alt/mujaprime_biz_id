@@ -1,3 +1,4 @@
+import {lookupFirebaseAccount} from "../_firebase-account.js";
 // Fail closed until an explicit production Auth project and verified UID bindings exist.
 export async function onRequest({request,env}){
  const reply=(body,status=200)=>Response.json({...body,checkoutEnabled:false},{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
@@ -18,7 +19,9 @@ export async function onRequest({request,env}){
  if(!jwk)return reply({ok:false,code:"INVALID_TOKEN"},401);
  const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
  if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1])))return reply({ok:false,code:"INVALID_TOKEN"},401);
- // Revocation/disabled-user checks and verified binding audit are mandatory before serving private records.
+ const account=await lookupFirebaseAccount(env,project,p.sub);
+ if(!account||account.disabled||p.auth_time<account.validSince)return reply({ok:false,code:"AUTH_REVOKED"},401);
+ // Verified binding audit remains mandatory before serving private records.
  return reply({ok:false,code:"IDENTITY_RECONCILIATION_REQUIRED"},503);
  }catch{return reply({ok:false,code:"AUTH_VERIFICATION_UNAVAILABLE"},503);}
 }
