@@ -391,3 +391,6 @@ User Colab V4 atomic batch committed 59 catalog_details and 1 category; independ
 
 ## Admin security CI
 95b0e4f adds mocked Turso transport test (not real SQLite/Turso). 415419c adds Node 22 GitHub Actions security workflow. Local clone failed DNS; CI result pending. Admin form and middleware remain disabled; no production write, no transaction hold change. Do not enable until CI and actual isolated SQL tests pass.
+
+## Admin SQLite and UI integration
+72d7a86 replaces fake row mutation with actual Node SQLite in-memory SQL and constraint failure checks, preserving another product and customer points. 02be634 wires existing product form for name/price/stock only; other fields disabled. CI run 51605427499 and 51605461903 pending at time of commit. Middleware and production feature flag remain closed; no production writes. Prior CI 51605150941 succeeded for mocked tests. No customer transaction hold change.
