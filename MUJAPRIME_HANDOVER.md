@@ -370,3 +370,6 @@ History identifies 9d44e8d (2026-12-22) as original detail navigation/layout rev
 
 ## Original homepage renderer restoration
 Cloudflare production deployment history confirms 3dfd3ac, 4ce36ea, 7a76f50 success. ee88664 removes temporary homepage renderer and reconnects original category shortcuts and product card renderer to read-only Turso catalog. Parent price uses minimum child price; unknown sold/reward data not fabricated. Removes card cart control and disables legacy homepage account/recent-order startup calls. Existing banner/nav CSS retained. No DB writes or transaction hold changes. Browser validation, remaining routes, identity reconciliation and enrollment pending.
+
+## Product card regression correction
+Audit found truncated original card markup in ee88664. 699268c restores card markup from 9d44e8d with cart action withheld; 177a2aa joins migrated catalog_details/categories for sold, reward, old price, discount and ordering. No database writes. Actual metadata completeness, image recovery, original collection routing, admin writes, other pages and browser tests remain pending. Deployment not verified in this batch.
