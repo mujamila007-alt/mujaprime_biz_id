@@ -8,10 +8,11 @@ export async function onRequest({request,env}){
  if(u.protocol!=="libsql:"||u.hostname!=="mujaprime-production-mujamila.aws-ap-southeast-1.turso.io"||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))return fail();
  const id=new URL(request.url).searchParams.get("id");
  if(!id||!/^[A-Za-z0-9_-]{1,220}$/.test(id))return fail();
- const r=await tursoExecute(env,[{sql:"SELECT coalesce(nullif(d.public_image,''),p.image) FROM products p LEFT JOIN catalog_details d ON d.product=p.id WHERE p.id=? AND p.active=1",args:[id]}]);
+ const r=await tursoExecute(env,[{sql:"SELECT d.public_image,p.image FROM products p LEFT JOIN catalog_details d ON d.product=p.id WHERE p.id=? AND p.active=1",args:[id]}]);
  const row=r[0]?.response?.result?.rows?.[0];
  if(!row)return fail();
- let image=row[0]?.value;
+ const valid=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<=1600000;
+ let image=[row[0]?.value,row[1]?.value].find(valid);
  if(typeof image!=="string"||!/^data:image\/(png|jpeg|webp|gif);base64,/.test(image)||image.length>1600000)image=Object.hasOwn(thumbnails,id)?thumbnails[id].url:null;
  if(typeof image!=="string"||image.length>1600000)return fail();
  const m=/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(image);
