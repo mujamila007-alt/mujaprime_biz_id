@@ -9,10 +9,10 @@ export async function onRequest({request,env}){
  const u=new URL(env.TURSO_DATABASE_URL);
  if(u.protocol!=="libsql:"||u.hostname!=="mujaprime-production-mujamila.aws-ap-southeast-1.turso.io"||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))throw Error("destination");
  if(request.method==="GET"){
- const result=await tursoExecute(env,[{sql:"SELECT p.id,p.name,coalesce(c.name,p.category),p.description,p.image,p.kind,p.price,p.stock,p.active,p.parent,p.duration,p.terms,d.sold,d.reward,d.old_price,d.discount,d.position FROM products p LEFT JOIN catalog_details d ON d.product=p.id LEFT JOIN categories c ON c.id=d.category_id ORDER BY p.name LIMIT 500"}]);
+ const result=await tursoExecute(env,[{sql:"SELECT p.id,p.name,coalesce(c.name,p.category),p.description,p.image,p.kind,p.price,p.stock,p.active,p.parent,p.duration,p.terms,d.sold,d.reward,d.old_price,d.discount,d.position,json_extract(d.public_fields,'$.productType'),json_extract(d.public_fields,'$.guideUrl'),json_extract(d.public_fields,'$.groupName'),json_extract(d.public_fields,'$.rating'),json_extract(d.public_fields,'$.redirectPage') FROM products p LEFT JOIN catalog_details d ON d.product=p.id LEFT JOIN categories c ON c.id=d.category_id ORDER BY p.name LIMIT 500"}]);
  const rows=result[0]?.response?.result?.rows;
  if(!Array.isArray(rows))throw Error("invalid");
- return reply({ok:true,products:rows.map(r=>Object.fromEntries(["id","name","category","description","image","kind","price","stock","active","parent","duration","terms","sold","poinReward","oldPrice","discount","order"].map((k,i)=>[k,r[i]?.value??null])))});
+ return reply({ok:true,products:rows.map(r=>Object.fromEntries(["id","name","category","description","image","kind","price","stock","active","parent","duration","terms","sold","poinReward","oldPrice","discount","order","productType","guideUrl","groupName","rating","redirectPage"].map((k,i)=>[k,r[i]?.value??null])))});
  }
  const raw=await request.text();if(raw.length>16000)return reply({ok:false},413);
  const b=JSON.parse(raw);
