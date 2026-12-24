@@ -10,18 +10,18 @@ export function validateEdit(v){
 export async function onRequest({request,env}){
  const reply=(body,status)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
  if(request.method!=="POST")return reply({ok:false},405);
- if(new URL(request.url).origin!=="https://mujaprime-biz-id.pages.dev"||request.headers.get("Origin")!=="https://mujaprime-biz-id.pages.dev"||request.headers.get("X-MP-Admin-Edit")!=="1")return reply({ok:false},403);
- if(!await readAdminToken(request,env))return reply({ok:false},401);
+ if(new URL(request.url).origin!=="https://mujaprime-biz-id.pages.dev"||request.headers.get("Origin")!=="https://mujaprime-biz-id.pages.dev"||request.headers.get("X-MP-Admin-Edit")!=="1")return reply({ok:false,code:"ADMIN_ORIGIN_REJECTED"},403);
+ if(!await readAdminToken(request,env))return reply({ok:false,code:"ADMIN_SESSION_REQUIRED"},401);
  if(env.MP_ADMIN_PRODUCT_WRITE_ENABLED!=="true")return reply({ok:false,code:"ADMIN_WRITE_DISABLED"},503);
  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type")||""))return reply({ok:false},415);
- let v;try{const reader=request.body.getReader();let n=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>8192){await reader.cancel();return reply({ok:false},413);}chunks.push(value);}const bytes=new Uint8Array(n);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}v=validateEdit(JSON.parse(new TextDecoder().decode(bytes)));}catch{return reply({ok:false},400);}
+ let v;try{const reader=request.body.getReader();let n=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>8192){await reader.cancel();return reply({ok:false},413);}chunks.push(value);}const bytes=new Uint8Array(n);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}v=validateEdit(JSON.parse(new TextDecoder().decode(bytes)));}catch{return reply({ok:false,code:"ADMIN_INPUT_INVALID"},400);}
  try{
  const u=new URL(env.TURSO_DATABASE_URL);
- if(u.protocol!=="libsql:"||u.hostname!=="mujaprime-production-mujamila.aws-ap-southeast-1.turso.io"||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname)||!env.TURSO_AUTH_TOKEN)throw Error("destination");
+ if(u.protocol!=="libsql:"||u.hostname!=="mujaprime-production-mujamila.aws-ap-southeast-1.turso.io"||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname)||!env.TURSO_AUTH_TOKEN)throw Error("ADMIN_DB_CONFIG_INVALID");
  const args=[{type:"text",value:v.name},{type:"integer",value:String(v.price)},{type:"integer",value:String(v.stock)},{type:"text",value:v.id}];
  const res=await fetch("https://"+u.hostname+"/v2/pipeline",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+env.TURSO_AUTH_TOKEN,"Content-Type":"application/json"},body:JSON.stringify({requests:[{type:"execute",stmt:{sql:"UPDATE products SET name=?,price=?,stock=? WHERE id=? RETURNING id",args}},{type:"close"}]}),signal:AbortSignal.timeout(15000)});
- if(!res.ok)throw Error("http");const b=await res.json();const r=b.results?.[0];if(r?.type!=="ok"||b.results?.[1]?.type!=="ok")throw Error("sql");
- const rows=r.response?.result?.rows;if(!Array.isArray(rows))throw Error("result");if(rows.length===0)return reply({ok:false},404);if(rows.length!==1||rows[0][0].value!==v.id)throw Error("result");
+ if(!res.ok)return reply({ok:false,code:"TURSO_HTTP_"+res.status},503);const b=await res.json();const r=b.results?.[0];if(r?.type!=="ok")return reply({ok:false,code:"TURSO_EXECUTE_FAILED"},503);if(b.results?.[1]?.type!=="ok")return reply({ok:false,code:"TURSO_CLOSE_UNCONFIRMED"},503);
+ const rows=r.response?.result?.rows;if(!Array.isArray(rows))throw Error("result");if(rows.length===0)return reply({ok:false,code:"PRODUCT_NOT_FOUND"},404);if(rows.length!==1||rows[0][0].value!==v.id)throw Error("result");
  return reply({ok:true,id:v.id,checkoutEnabled:false},200);
- }catch{return reply({ok:false,code:"ADMIN_WRITE_UNCONFIRMED"},503);}
+ }catch(e){return reply({ok:false,code:e.message==="ADMIN_DB_CONFIG_INVALID"?e.message:"ADMIN_WRITE_UNCONFIRMED"},503);}
 }
