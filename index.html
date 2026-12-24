@@ -996,66 +996,12 @@
     
     
     <script>
-// Independent read-only catalog: no Firebase or legacy cart dependency.
-async function mpReadRecoveryCatalog(){
- const target=document.getElementById("mainCategoryList");
- const notice=document.getElementById("catalogNotice");
- if(!target||!notice)return;
- const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),15000);
- try{
- const res=await fetch("/api/recovery-catalog",{cache:"no-store",credentials:"omit",signal:controller.signal});
- const data=await res.json();
- if(!res.ok||data.ok!==true||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error("unavailable");
- const root=document.createElement("div");root.style.width="100%";
- const search=document.getElementById("searchInput")||document.createElement("input"); const mobile=document.querySelector("#searchBarMobile input");
- const grid=document.createElement("div");grid.className="product-grid";grid.style.width="100%";
- const makeCard=p=>{
- const card=document.createElement("article");card.className="product-card";
- const wrapper=document.createElement("div");wrapper.className="product-image-wrapper";
- const img=document.createElement("img");img.className="product-image";img.loading="lazy";img.alt=p.name;img.onerror=()=>{img.onerror=null;img.src="/muja-mark.webp";};img.src="/api/recovery-image?id="+encodeURIComponent(p.id);wrapper.append(img);
- const info=document.createElement("div");info.className="product-info";
- const title=document.createElement("h3");title.className="product-title";title.style.cssText="display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere";title.textContent=p.name;
- const price=document.createElement("div");price.className="current-price";price.textContent="Rp"+Number(p.price).toLocaleString("id-ID");
- const stock=document.createElement("p");stock.textContent="Stok: "+Number(p.stock);
- const link=document.createElement("a");link.href="/detail-produk.html?id="+encodeURIComponent(p.id);link.textContent="Lihat detail";link.style.cssText="display:block;margin-top:8px;color:inherit;text-decoration:underline";info.append(title,price,stock,link);card.append(wrapper,info);return card;
- };
- const ids=new Set(data.products.map(p=>p.id));
- const parents=data.products.filter(p=>!p.parent||!ids.has(p.parent));
- function render(){
- const q=search.value.trim().toLocaleLowerCase("id");
- grid.replaceChildren();
- for(const p of parents){
- const children=data.products.filter(c=>c.parent===p.id);
- if(q&&!p.name.toLowerCase().includes(q)&&!children.some(c=>c.name.toLowerCase().includes(q)))continue;
- const card=makeCard(p); if(children.length){card.querySelector(".current-price").textContent="Mulai Rp"+Math.min(...children.map(c=>Number(c.price))).toLocaleString("id-ID");card.querySelector(".product-info p").textContent="Pilih paket untuk melihat stok";}
- if(children.length){
- const details=document.createElement("details");details.style.padding="12px";
- const summary=document.createElement("summary");summary.textContent=children.length+" pilihan paket";details.append(summary);
- for(const child of children){const line=document.createElement("p");line.textContent=child.name+" — Rp"+Number(child.price).toLocaleString("id-ID")+" · Stok "+child.stock;details.append(line);}
- card.append(details);
- }
- grid.append(card);
- }
- if(!grid.children.length)grid.textContent="Produk tidak ditemukan.";
- }
- search.oninput=render;if(mobile&&mobile!==search)mobile.oninput=()=>{search.value=mobile.value;render();};if(!search.isConnected)root.append(search);root.append(grid);target.replaceChildren(root);render();
- notice.textContent=data.products.length+" produk dan varian tersedia untuk dilihat. Pembelian sementara ditahan.";
- }catch{
- notice.textContent="Katalog belum dapat diperbarui. Transaksi ditahan.";
- const retry=document.createElement("button");retry.type="button";retry.textContent="Coba lagi";retry.onclick=mpReadRecoveryCatalog;notice.append(" ",retry);
- }finally{clearTimeout(timer);}
-}
-mpReadRecoveryCatalog();
-window.addEventListener("online",mpReadRecoveryCatalog);
 </script><script>
         // Cache statis dan session data dipertahankan agar navigasi dan katalog lebih cepat.
 
 (function(){"use strict";
 
-if(window.initMujaFirebase)window.initMujaFirebase();
-if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
-const db=window.db||firebase.firestore();
+// Catalog uses Turso; legacy Firestore initialization disabled.
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('mujaCart') || '[]'); } catch {}
 const REGISTRATION_SHOWN='muja_registration_shown',USER_REGISTERED='muja_user_registered';
@@ -1398,47 +1344,24 @@ function showInitialCatalog() {
 }
 
 async function loadAllProducts() {
-    const container=document.querySelector('.main-content .container');
-    if(!container)return;
-    container.querySelectorAll('.product-section,.empty-products').forEach(el=>el.remove());
-    let panel=document.getElementById('mpRecoveryCatalog');
-    if(!panel){panel=document.createElement('section');panel.id='mpRecoveryCatalog';panel.style.cssText='padding:16px;line-height:1.8';container.append(panel);}
-    const notice=document.getElementById('catalogNotice');
-    if(notice){notice.hidden=false;notice.textContent='Mode pemulihan: katalog sementara, pembelian belum tersedia.';}
-    await mpReadRecoveryCatalog();
-    return;
-
-    if (refreshingCatalog) return;
-    refreshingCatalog = true;
-    const notice = document.getElementById('catalogNotice');
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    try {
-        const response = await fetch('/api/db?catalog=home&v=2', {
-            credentials: 'omit', signal: controller.signal
-        });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const {products} = await response.json();
-        if (!Array.isArray(products) || products.some(p => !p?.id || !p.name)) {
-            throw new Error('Katalog tidak lengkap');
-        }
-        renderCatalog(products);
-        notice.hidden = true;
-        try { localStorage.setItem(catalogKey, JSON.stringify(products)); } catch {}
-    } catch {
-        notice.hidden = false;
-        notice.textContent = 'Katalog tersimpan. Harga dan stok belum diperbarui. ';
-        const retry = document.createElement('button');
-        retry.type = 'button';
-        retry.textContent = 'Coba lagi';
-        retry.onclick = loadAllProducts;
-        notice.append(retry);
-    } finally {
-        clearTimeout(timeout);
-        refreshingCatalog = false;
-    }
+ if(refreshingCatalog)return;
+ refreshingCatalog=true;
+ const notice=document.getElementById('catalogNotice');
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{
+ const res=await fetch('/api/recovery-catalog',{credentials:'omit',cache:'no-store',signal:controller.signal});
+ const data=await res.json();
+ if(!res.ok||data.ok!==true||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error();
+ const ids=new Set(data.products.map(p=>p.id));
+ const products=data.products.filter(p=>!p.parent||!ids.has(p.parent)).map(p=>{
+ const children=data.products.filter(c=>c.parent===p.id);
+ return {id:String(p.id),name:String(p.name),groupName:String(p.category||'Umum'),imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),price:children.length?Math.min(...children.map(c=>Number(c.price))):Number(p.price),stock:children.length?null:Number(p.stock),hasVariants:children.length>0};
+ });
+ renderCatalog(products);
+ if(notice){notice.hidden=false;notice.textContent='Pembelian sementara ditahan.';}
+ }catch{if(notice){notice.hidden=false;notice.textContent='Katalog belum dapat diperbarui. ';const retry=document.createElement('button');retry.type='button';retry.textContent='Coba lagi';retry.onclick=loadAllProducts;notice.append(retry);}}
+ finally{clearTimeout(timer);refreshingCatalog=false;}
 }
-
 function renderCatalog(products) {
         const container = document.querySelector('.main-content .container');
         if (!container) return;
@@ -1522,28 +1445,7 @@ function renderProductCardsHTML(products) {
                     </div>
                     <div class="product-info">
                         <h3 class="product-title">${escapeHtml(p.name)}</h3>
-                      ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : `<div class="current-price">${formatRupiah(p.price)}</div>`}
-${(p.productType === 'collection' || p.productType === 'collection2') ? '' : (p.oldPrice ? '<span class="old-price">' + formatRupiah(p.oldPrice) + '</span>' : '')}
-                       ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : `
-<div class="product-stats">
-    <div class="product-info12">
-        <span class="sold-count">${terjualSvg} Terjual ${soldText}</span>
-    </div>
-    <div class="product-location">${stokSvg} Stok: ${p.stock ?? 1}</div>
-</div>
-`}
-${(p.productType === 'collection' || p.productType === 'collection2') ? '' : poinHtml}
-                    </div>
-                </a>
-                ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : `
-                <span class="product-add-cart" data-product-id="${escapeHtml(p.id)}" data-default-title="Simpan" title="Simpan" role="button" aria-label="Simpan produk" onclick="event.preventDefault();event.stopPropagation();addToCart(${pj})">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                        <path d="M4 4h1.6L7 13h10l4-8H5.4" stroke="white" stroke-width="2" stroke-linecap="round"/>
-                        <circle cx="9" cy="20" r="1" fill="white"/>
-                        <circle cx="17" cy="20" r="1" fill="white"/>
-                    </svg>
-                </span>`}
-            </article>
+                  </article>
         `;
     }).join('');
 }
@@ -1816,7 +1718,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     
     // Produk adalah konten utama. Jangan menahannya hanya karena sinkronisasi akun lambat.
     // Katalog dan sinkronisasi akun berjalan paralel agar first paint jauh lebih cepat.
-    refreshUserDataFromFirestore().then(function(){ checkRegistrationDialog(); }).catch(function(e){ console.warn('Sinkron akun:', e); checkRegistrationDialog(); });
+    loadAllProducts();
+    window.addEventListener("online",loadAllProducts);
     updateCartUI();
     updateCartBadge();
     updateUserAvatar();
@@ -1846,7 +1749,7 @@ async function confirmedOrders(){
    recent.hidden=false;
  }catch{}
 }
-window.addEventListener('load',confirmedOrders);
+// Legacy recent-order fetch disabled during recovery.
 </script>
     
 
