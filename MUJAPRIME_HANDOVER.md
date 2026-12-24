@@ -499,3 +499,6 @@ User supplied screenshot of successful EXACT_ID_COMPARISON response: D1 active 6
 
 ## Legacy lockout stage
 CI #100 success. Production Pages nodejs_compat enabled, compatibility date 2026-06-01; actual scrypt runtime/Free CPU compatibility unverified. 5e43acc adds internal atomic D1 failure/reset helpers with active/version guards and 8 failures/15-minute lock. a2b6d97 tests isolated SQLite; bc2bf3e wires CI. No public login, no production D1 writes, no transaction release. Per-account lockout alone is not a global/IP rate limit; additional abuse protection required before public login.
+
+## Legacy recovery stage 3
+CI #104 passed. 4064e9c admin-only POST synthetic scrypt diagnostic (fixed locally generated vector); Cloudflare runtime execution not yet verified. a4bfcf7 isolated 15-minute domain-separated read-only session, D1 active/version/lock check; no issuance route. d999433 IP HMAC fixed-window 5/min helper; 66de8b8 schema prepared but not applied; needs retention cleanup and distributed abuse controls before public use. 9a0715f tests, f0e1ba0 CI wiring. No customer data writes or transaction hold release. Firestore ownership check remains mandatory before session issuance and private dashboard access.
