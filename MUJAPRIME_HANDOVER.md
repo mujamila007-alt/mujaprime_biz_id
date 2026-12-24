@@ -415,3 +415,6 @@ User screenshot confirms live diagnostic integerBinding=true, 66 products, zero 
 
 ## Admin readback enforcement
 9e73d1c adds independent SELECT verification of name/price/stock after UPDATE before success response. 4a42c24 updates SQLite CI mock to execute readback. Live changed-value persistence and new CI/deployment pending verification. Full metadata editing, image upload, category management and creation not yet implemented. No database mutations or migration; customer hold unchanged.
+
+## Metadata editing preparation
+1a03eba adds a standalone strict metadata patch compiler, not wired to any route. Category reconciliation, image validation/upload, atomic conditional batch, UI integration and security/SQLite tests remain pending. Existing save and customer hold unchanged. No database writes or migration.
