@@ -364,3 +364,6 @@ User screenshot confirms live summary: 66 products, 51 active, 685 mapped users,
 
 ## Admin product load failure
 User screenshot showed product list unavailable. Found outdated hostname regex in recovery-products-admin.js rejecting actual regional production host. Replaced with exact production hostname and enforced GET-only at endpoint. No DB writes; deployment/runtime verification pending.
+
+## Original storefront restoration
+History identifies 9d44e8d (2026-12-22) as original detail navigation/layout revision, still present in main. 3dfd3ac adapts original detail renderer to Turso catalog, escapes interpolated text, adds variant links and disables buy/cart controls. Homepage links return to original detail route. No database or auth changes. Browser tests and deployment verification pending; other original frontend routes and full home renderer not restored yet. Transaction hold unchanged.
