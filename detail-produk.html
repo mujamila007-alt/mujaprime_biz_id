@@ -554,14 +554,12 @@ body.light-mode::before {
 <a class="mobile-nav-item" href="/akun-saya/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span>Akun</span></a>
 </div></nav>
 
-<script src="/firebase-config.js?v=20261215-network-recovery-v1"></script>
+
 <script src="/theme.js?v=20260603-theme-chat-global-v3"></script>
 <script>
 const PRODUCT_ID = new URLSearchParams(window.location.search).get('id') || '';
 
-if (window.initMujaFirebase) window.initMujaFirebase();
-if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-const db = window.db || firebase.firestore();
+// Catalog is read exclusively through Turso.
 
 let currentProduct = null;
 let selectedPayment = 'gopay';
@@ -677,39 +675,21 @@ async function loadProductDetail() {
         return;
     }
     try {
-       // Cari di products dan collection_items secara paralel agar detail terbuka lebih cepat.
-const [productSnap, collectionItemSnap] = await Promise.all([
-    db.collection('products').doc(PRODUCT_ID).get(),
-    db.collection('collection_items').doc(PRODUCT_ID).get()
-]);
-let docSnap = productSnap.exists ? productSnap : collectionItemSnap;
-
-if (!docSnap.exists) {
-    document.getElementById('errorState').style.display = 'block';
-    document.getElementById('loadingState').style.display = 'none';
-    return;
-}
-
-currentProduct = { id: docSnap.id, ...docSnap.data() };
-        if (currentProduct.groupId) {
-            try {
-                const parentSnap = await db.collection('products').doc(currentProduct.groupId).get();
-                if (parentSnap.exists) {
-                    const parentData = parentSnap.data();
-                    currentProduct.parentProductType = parentData.productType || '';
-                    currentProduct.parentGuideUrl = parentData.guideUrl || parentData.panduanUrl || '';
-                    currentProduct.collectionName = parentData.name || '';
-                }
-            } catch(parentErr) { console.warn('Parent collection not loaded:', parentErr); }
-        }
+        const response=await fetch('/api/recovery-catalog',{cache:'no-store',credentials:'omit'});
+        const data=await response.json();
+        if(!response.ok||data.ok!==true||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error('Katalog belum tersedia');
+        const p=data.products.find(x=>x.id===PRODUCT_ID);
+        if(!p)throw Error('Produk tidak ditemukan');
+        const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const children=data.products.filter(x=>x.parent===p.id);
+        currentProduct={id:esc(p.id),name:esc(p.name),category:esc(p.category),description:esc(p.description),price:children.length?Math.min(...children.map(x=>Number(x.price))):Number(p.price),stock:Number(p.stock),imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id)};
         document.title = currentProduct.name + ' · Muja Prime';
 
         const poinReward = currentProduct.poinReward || 0;
         const userWa     = localStorage.getItem('muja_user_whatsapp') || '';
         const isReg      = localStorage.getItem('muja_user_registered') === 'true';
 
-        if (userWa && isReg) { isUserLoggedIn = true; userPoin = await getUserCurrentPoin(userWa); }
-        else                 { isUserLoggedIn = false; userPoin = 0; }
+        isUserLoggedIn=false; userPoin=0;
 
         // Format sold
         const sold = currentProduct.sold || 0;
@@ -927,8 +907,8 @@ currentProduct = { id: docSnap.id, ...docSnap.data() };
 
         <div class="buy-card">
             ${guideButtonHtml}
-            ${buyBtnHtml}
-            <button class="btn-save" id="saveProductBtn" data-product-id="${currentProduct.id}" data-default-title="Simpan ke Keranjang" onclick="saveProduct()">
+            <button class="btn-buy disabled" disabled>Pembelian sementara ditahan</button>
+            <button class="btn-save" id="saveProductBtn" data-product-id="${currentProduct.id}" data-default-title="Simpan ke Keranjang" disabled>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 Simpan ke Keranjang
             </button>
@@ -942,6 +922,7 @@ currentProduct = { id: docSnap.id, ...docSnap.data() };
             <div class="desc-body">${(currentProduct.description || 'Tidak ada deskripsi.').replace(/\n/g,'<br>')}</div>
         </div>`;
 
+        if(children.length){const panel=document.createElement('section');panel.className='desc-card';const heading=document.createElement('h3');heading.textContent='Pilih paket';panel.append(heading);for(const child of children){const link=document.createElement('a');link.className='btn-save';link.style.cssText='display:block;margin:8px 0;text-decoration:none';link.href='/detail-produk.html?id='+encodeURIComponent(child.id);link.textContent=child.name+' · '+formatRupiah(child.price)+' · Stok '+child.stock;panel.append(link);}document.querySelector('.buy-card').before(panel);}
         document.getElementById('loadingState').style.display = 'none';
         document.getElementById('contentState').style.display = 'block';
 
