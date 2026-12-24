@@ -466,3 +466,6 @@ User screenshot confirms UJI PRODUK MUJAPRIME exists in admin list, category Pro
 
 ## Production product metadata readback
 2026-12-24 23:09 WIB user screenshots confirm test product name, price 10000, old price 15000, rating 5, category Produk, direct method, stock 10, description, reward 10 and inactive status. Responsive table visibly improved at supplied viewport. Discount field blank; image URL present but actual image bytes not verified. Retry across reload and full metadata equality remain pending. No customer writes or transaction hold changes in this update.
+
+## Private image preview
+2f987e1 adds authenticated exact-origin private image endpoint, no thumbnail fallback, no-store. e67e0c6 returns private URL in admin list; 87c90d7 renders stored preview without modifying bytes. Public active-only endpoint unchanged. 6e436cb test and dfe7ebd CI wiring. Live authenticated image readback pending; no database writes or hold changes.
