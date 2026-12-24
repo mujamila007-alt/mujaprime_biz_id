@@ -6,7 +6,8 @@ async function getKeys(kid){
  if(!res.ok)throw Error("JWKS unavailable");
  const data=await res.json();if(!Array.isArray(data.keys)||data.keys.length>32)throw Error("Invalid JWKS");
  const age=Number(/(?:^|,)\s*max-age=(\d+)/i.exec(res.headers.get("Cache-Control")||"")?.[1]||0);
- cachedKeys=data.keys;expires=Date.now()+Math.min(age,300)*1000;return cachedKeys;
+ const policy=res.headers.get("Cache-Control")||"";
+ cachedKeys=data.keys;expires=Date.now()+(/(?:^|,)\s*(?:no-store|no-cache)(?:,|$)/i.test(policy)?0:Math.min(age,300)*1000);return cachedKeys;
 }
 export async function verifyGoogleIdentity(env,credential,now=Math.floor(Date.now()/1000),expectedNonce=null){
  try{
