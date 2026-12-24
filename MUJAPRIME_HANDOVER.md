@@ -541,3 +541,6 @@ CI #170 passed; production 59b6929 active (33ed0f26-dd3e-415a-9db5-d873778af683)
 
 ## Legacy recovery stage 16
 CI #177 passed; production 6dadf92 success (4567f49b-8dbb-4d36-99a5-42d774ad5c30), recovery gates and Google client keys absent. e8e3f9e/8045fe7 separate reviewer nonce storage and cookie; 3ddf7b2 unapplied schema; 9f444f0/f51da53 tests; 2ba07d6 CI wiring. Firebase OAuth console and authenticated scrypt runtime unavailable in current session; operator can run existing synthetic diagnostic from admin.html System tab on pages.dev. Migration remains blocked pending runtime, OAuth, review of shared rate limits, backup and explicit approval. No migration, public login or transaction release.
+
+## Legacy recovery stage 17
+CI #184 passed; production d25ed30 active (4f6e735f-1331-4a78-83c4-35a4c993910d), nodejs_compat present, recovery gates and OAuth client keys absent. d47d260/116b9a0 separate reviewer rate budgets for challenge and approval; 98b5901 unapplied schema; ca24740/a53ae3a tests; 7fd180f CI wiring. Fixed-window global cap remains five per minute per purpose; tune availability before activation. Actual authenticated scrypt runtime and Firebase OAuth comparison remain unavailable; no production migration, configuration change, public login or transaction release.
