@@ -430,3 +430,6 @@ Run 51614167157 success. aaf38dd adds authenticated POST endpoint with bounded b
 
 ## Live Hrana rollback probe
 43865e9 adds authenticated diagnostic conditional BEGIN IMMEDIATE / deliberate SELECT overflow / ROLLBACK batch without business row mutations. Live result pending; metadata flag remains disabled and UI integration pending. Existing customer hold unchanged. CI run 51615991303 previously succeeded.
+
+## Production Hrana rollback evidence
+User screenshot 2026-12-24 confirms ok=true, rollbackVerified=true, integerBinding=true, products=66, productTriggers=0, elapsedMs=175, checkoutEnabled=false. Probe does not verify metadata write permission. UI integration and metadata activation remain pending.
