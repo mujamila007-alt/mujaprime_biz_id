@@ -826,11 +826,7 @@
         let allItems = [];
         let cart = JSON.parse(localStorage.getItem('mujaCart') || '[]');
         
-        if (window.initMujaFirebase) window.initMujaFirebase();
-        if (!firebase.apps.length) {
-            firebase.initializeApp(firebaseConfig);
-        }
-        const db = window.db || firebase.firestore();
+        // Turso catalog loader.
 
         function formatRupiah(a) { 
             if (!a || a === 0) return 'Gratis';
@@ -1032,7 +1028,7 @@
 
                         <button type="button" class="product-add-cart" data-product-id="${itemId}"
                                 title="Simpan ke keranjang" aria-label="Simpan ${escapeHtml(item.name || 'produk')} ke keranjang"
-                                onclick="event.preventDefault();event.stopPropagation();addItemToCart(this.dataset.productId)">
+                                disabled>
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <path d="M4 4h1.6L7 13h10l4-8H5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                                 <circle cx="9" cy="20" r="1" fill="currentColor"/><circle cx="17" cy="20" r="1" fill="currentColor"/>
@@ -1063,24 +1059,15 @@
             }
 
             try {
-                // Informasi koleksi dan item diambil paralel agar loading tidak berantai.
-                const [groupSnap, snap] = await Promise.all([
-                    db.collection('products').doc(GROUP_ID).get(),
-                    db.collection('collection_items').where('groupId', '==', GROUP_ID).get()
-                ]);
-                
-                if (groupSnap.exists) {
-                    const data = groupSnap.data();
-                    document.getElementById('collectionTitle').textContent = data.name || 'Koleksi Produk';
-                    document.getElementById('collectionDesc').textContent = data.description || 'Pilih produk favorit Anda dari koleksi ini';
-                    document.title = (data.name || 'Koleksi') + ' · Muja Prime';
-                }
-
-                allItems = [];
-                snap.forEach(doc => {
-                    allItems.push({ id: doc.id, ...doc.data() });
-                });
-
+                const response=await fetch('/api/recovery-catalog',{cache:'no-store',credentials:'omit'});
+                const data=await response.json();
+                if(!response.ok||!data.ok||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error('Catalog unavailable');
+                const group=data.products.find(p=>p.id===GROUP_ID);
+                if(!group)throw Error('Collection unavailable');
+                document.getElementById('collectionTitle').textContent=group.name;
+                document.getElementById('collectionDesc').textContent=group.description||'';
+                document.title=group.name+' · Muja Prime';
+                allItems=data.products.filter(p=>p.parent===GROUP_ID&&/^[A-Za-z0-9_-]{1,220}$/.test(p.id)).map(p=>({...p,name:p.name,imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id)}));
                 // Urutkan manual
                 allItems.sort((a, b) => (a.order || 0) - (b.order || 0));
 
