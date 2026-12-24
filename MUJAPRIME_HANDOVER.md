@@ -445,3 +445,6 @@ Run 47 (51617620769) SUCCESS. Production MP_ADMIN_METADATA_WRITE_ENABLED=true co
 
 ## Production metadata description evidence
 User screenshots 2026-12-24 show AI WHATSAPP AKTIF 1 BULAN description MENCOBA MEMBUAT DESKRIPSI in admin and public detail, price 560000, stock 2342, reward 80, purchase held. Description persistence supported by screenshots; other metadata fields and image upload not independently tested. Old price 349000 below current price should be hidden in storefront. No customer changes performed.
+
+## Storefront old price correction
+Commits efa3b69, ca1280a, f591b12, 945fb33 hide crossed-out prices unless greater than selling price. No database changes. Product creation and image/remaining metadata live tests pending. Transaction hold unchanged.
