@@ -496,3 +496,6 @@ User supplied screenshot of successful EXACT_ID_COMPARISON response: D1 active 6
 
 ## Legacy password port stage 1
 50cbeef adds isolated strict scrypt verifier (Node crypto, N=16384,r=8,p=1,16-byte salt,64-byte hash, constant-time comparison). acadf59 adds synthetic password tests; f42f223 wires CI. No login endpoint or session issuance, no customer writes. Cloudflare node compatibility, scrypt runtime resource limits, CI and deployment must be verified before connecting verifier to authentication. Transaction hold retained.
+
+## Legacy lockout stage
+CI #100 success. Production Pages nodejs_compat enabled, compatibility date 2026-06-01; actual scrypt runtime/Free CPU compatibility unverified. 5e43acc adds internal atomic D1 failure/reset helpers with active/version guards and 8 failures/15-minute lock. a2b6d97 tests isolated SQLite; bc2bf3e wires CI. No public login, no production D1 writes, no transaction release. Per-account lockout alone is not a global/IP rate limit; additional abuse protection required before public login.
