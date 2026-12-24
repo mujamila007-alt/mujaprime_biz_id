@@ -1,3 +1,4 @@
+import {lookupFirebaseAccount} from "../_firebase-account.js";
 import {readAdminToken} from "../_admin-auth.js";
 export async function onRequest({request,env}){
  const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
@@ -6,6 +7,12 @@ export async function onRequest({request,env}){
  try{
  const a=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON||"{}");
  const project=typeof a.project_id==="string"&&/^[a-z][a-z0-9-]{4,29}$/.test(a.project_id)?a.project_id:null;
+ const uid=new URL(request.url).searchParams.get("uid");
+ if(uid!==null){
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||project!=="shoppe-muja-prime"||project!==env.MP_FIREBASE_AUTH_PROJECT_ID)return reply({ok:false,code:"INVALID_LOOKUP_CONFIGURATION"},400);
+ const account=await lookupFirebaseAccount(env,project,uid);
+ return reply({ok:true,accountExists:!!account,accountEnabled:!!account&&!account.disabled,revocationMetadataAvailable:!!account,customerAccessEnabled:false,checkoutEnabled:false});
+ }
  return reply({ok:true,serviceAccountProject:project,authProjectConfigured:!!env.MP_FIREBASE_AUTH_PROJECT_ID,projectsMatch:!!project&&project===env.MP_FIREBASE_AUTH_PROJECT_ID,authProjectVerified:false,customerAccessEnabled:false,checkoutEnabled:false});
  }catch{return reply({ok:false,code:"CONFIG_UNAVAILABLE"},503);}
 }
