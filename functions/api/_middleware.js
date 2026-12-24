@@ -1,5 +1,5 @@
 // Recovery mode: deny all API mutations except explicitly reviewed auth and AI routes.
-const allowedPost=new Set(["/api/auth/login","/api/auth/logout","/api/ai","/api/recovery-products-admin"]);
+const allowedPost=new Set(["/api/auth/login","/api/auth/logout","/api/ai"]);
 export async function onRequest(context){
  const {request}=context;
  const path=new URL(request.url).pathname.replace(/\/+$/,"");
