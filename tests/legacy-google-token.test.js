@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,sign} from 'node:crypto';
+import {verifyGoogleIdentity} from '../functions/_legacy-google-token.js';
+import {authenticateLegacyGoogle} from '../functions/_legacy-google-login.js';
+test('signed Google token claims and signature',async()=>{
+ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const env={GOOGLE_CLIENT_ID:'123-test.apps.googleusercontent.com'},now=10000;
+ const claims={iss:'https://accounts.google.com',aud:env.GOOGLE_CLIENT_ID,sub:'subject',email:'test@example.com',email_verified:true,iat:now-10,exp:now+3600};
+ const b=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
+ const token=(p,h={alg:'RS256',kid:'test'})=>{const input=b(h)+'.'+b(p);return input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url');};
+ const original=globalThis.fetch;
+ try{
+ globalThis.fetch=async()=>Response.json({keys:[{...publicKey.export({format:'jwk'}),kid:'test',alg:'RS256',use:'sig'}]});
+ assert.deepEqual(await verifyGoogleIdentity(env,token(claims),now),{sub:'subject',email:'test@example.com',email_verified:true});
+ for(const patch of [{aud:'wrong'},{iss:'wrong'},{exp:now},{email_verified:false},{azp:'wrong'},{iat:now+1000}])assert.equal(await verifyGoogleIdentity(env,token({...claims,...patch}),now),null);
+ assert.equal(await verifyGoogleIdentity(env,token(claims,{alg:'none',kid:'test'}),now),null);
+ const t=token(claims),parts=t.split('.');parts[2]=(parts[2][0]==='A'?'B':'A')+parts[2].slice(1);
+ assert.equal(await verifyGoogleIdentity(env,parts.join('.'),now),null);
+ assert.equal(await authenticateLegacyGoogle({},null,t),null);
+ }finally{globalThis.fetch=original;}
+});
