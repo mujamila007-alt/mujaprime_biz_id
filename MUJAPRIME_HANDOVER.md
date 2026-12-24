@@ -322,3 +322,6 @@ Added MP_FIREBASE_WEB_API_KEY to Cloudflare Pages Production using supplied shop
 
 ## Repeated stale production deployment — 2026-12-24
 User observed customer-auth-config catch-all CLOUDFLARE_API_NOT_MIGRATED. Cloudflare canonical 6892025 deployed 10:21:21 UTC, GitHub main efae379. Source production branch main, automatic deployments enabled. Old deployment predates customer-auth-config. Google popup initialization and account card placement fixes are on main but runtime not verified. Email registration remains blocked by transaction hold; do not bypass until safe Turso account creation exists. No database or credential changes. Fresh handover commit triggers current main build; verify canonical and public config before asking for login tests.
+
+## Production web authentication configuration PASS — 2026-12-24
+Cloudflare canonical deployment 1b6a2a6 verified successful. User screenshot confirms customer-auth-config returns ok:true, correct production project and checkoutEnabled:false. Browser popup and email registration remain unverified. Stale deployment prevention remains unresolved. No identity linking or database changes. Keep transaction hold.
