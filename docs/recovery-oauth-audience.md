@@ -1,0 +1,5 @@
+# OAuth recovery decision
+Legacy Vercel OAuth project number 425426360584; Firebase production OAuth project number 830168173910. Exact client IDs differ. Project ownership and authorized origins of legacy client are not verified.
+Legacy HMAC binding uses AUTH_SECRET, registration ID, password hash and Google sub, not audience. Keep strict single configured audience and nonce verification; never accept email alone or automatically rebind. Google sub continuity and signing secret continuity must be demonstrated with a consenting existing account. Do not confuse Firebase UID with Google sub.
+Prefer existing legacy OAuth client if ownership and origins can be verified. Otherwise evaluate Firebase project web client with a real Google ID token for that exact audience and existing binding, without writing any binding. Password recovery remains independent. No paid infrastructure required for this design, but actual quotas and configuration remain unverified.
+Pilot: one consenting D1 owner first; no public route, migration or transaction release. Check encrypted backup and restore before any schema change.
