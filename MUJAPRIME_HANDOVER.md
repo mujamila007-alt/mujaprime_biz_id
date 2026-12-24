@@ -433,3 +433,6 @@ Run 51614167157 success. aaf38dd adds authenticated POST endpoint with bounded b
 
 ## Production Hrana rollback evidence
 User screenshot 2026-12-24 confirms ok=true, rollbackVerified=true, integerBinding=true, products=66, productTriggers=0, elapsedMs=175, checkoutEnabled=false. Probe does not verify metadata write permission. UI integration and metadata activation remain pending.
+
+## Metadata activation gate
+Run 42 failed due to malformed JSON assertion syntax; fixed in 1d69033. 6162120 exposes metadataEditable only for existing detail rows with flag enabled; 00cabe4 permits only exact metadata POST when flag enabled. Admin form 8401e67 wired. Run 45 pending. Flag remains unset pending CI and endpoint success verification. Prior live rollback passed; no repeat, no customer writes.
