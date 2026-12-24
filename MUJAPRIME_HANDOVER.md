@@ -454,3 +454,6 @@ f0f8ac0 atomic creation compiler; bbc660d authenticated endpoint with separate f
 
 ## Creation UI integration
 Run 59 passed. 75b64bf form, 6c2156d list capability, 01ac918 middleware gate; 85eed24 adds endpoint authorization and checkout hold tests. Creation flag remains unset until new CI passes. New products inactive; no live writes.
+
+## Production product creation activation
+Run 64 (51619408571) SUCCESS. Production MP_ADMIN_PRODUCT_CREATE_ENABLED=true configured and read back; other production settings and preview unchanged. New products forced inactive. Deployment triggered by this commit; live creation/readback pending. No customer writes; checkout hold preserved.
