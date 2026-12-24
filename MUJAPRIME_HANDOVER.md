@@ -373,3 +373,6 @@ Cloudflare production deployment history confirms 3dfd3ac, 4ce36ea, 7a76f50 succ
 
 ## Product card regression correction
 Audit found truncated original card markup in ee88664. 699268c restores card markup from 9d44e8d with cart action withheld; 177a2aa joins migrated catalog_details/categories for sold, reward, old price, discount and ordering. No database writes. Actual metadata completeness, image recovery, original collection routing, admin writes, other pages and browser tests remain pending. Deployment not verified in this batch.
+
+## Product image and cache correction
+b60ffbd reads migrated public_image or original image, with exact active product ID fallback to existing repository WebP previews; no external image proxy or database writes. 04868ec bumps service worker cache version. Image coverage and runtime verification pending; transaction hold unchanged.
