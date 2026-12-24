@@ -874,7 +874,7 @@
                     <div class="item-info">
                         <div class="item-name">${item.name || 'Tanpa Nama'}</div>
                         <div class="item-price ${(!item.price || item.price === 0) ? 'free' : ''}">${formatRupiah(item.price)}</div>
-                        ${item.oldPrice ? '<div style="font-size:11px;color:#bdbdbd;text-decoration:line-through;margin-top:-4px;">' + formatRupiah(item.oldPrice) + '</div>' : ''}
+                        ${Number(item.oldPrice)>Number(item.price) ? '<div style="font-size:11px;color:#bdbdbd;text-decoration:line-through;margin-top:-4px;">' + formatRupiah(item.oldPrice) + '</div>' : ''}
                         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">
                             ${item.discount ? '<span style="font-size:10px;background:rgba(255,107,43,0.15);color:#ff6b2b;padding:2px 8px;border-radius:10px;font-weight:700;">-' + item.discount + '%</span>' : ''}
                             ${(item.poinReward && item.poinReward > 0) ? '<span style="font-size:10px;background:rgba(245,200,66,0.12);color:#f5c842;padding:2px 8px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;gap:3px;">+' + item.poinReward.toLocaleString('id-ID') + ' Poin</span>' : ''}
