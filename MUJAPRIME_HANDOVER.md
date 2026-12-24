@@ -352,3 +352,6 @@ Executed in-memory SQLite reproduction of enrollment SQL with representative use
 
 ## Executed local reproduction checks
 Canonical a6ad3de deployment succeeded 12:07:40 UTC. Python 3.13 SQLite in-memory reproduction of enrollment SQL passed seven scenarios: atomic creation/zero values, legacy email, duplicate email, duplicate UID, empty name, forced identity insert failure rollback, unchanged legacy points/balance. Node 22.16 ran six enrollment negative tests against manually reproduced endpoint and early verifier branches with network dependencies stubbed: 6 pass, 0 fail. Not an exact full repository test or real Firebase signature/revocation test. Actual Turso schema still requires authenticated admin session. No schema applied, no flag/middleware changes, no production data writes. UI/dashboard pending.
+
+## Admin navigation cleanup
+5a09f43 moves Turso migration status into System & Database tab and products into Products tab, with searchable text-safe table and responsive native dialog. Product save disabled and submit handler prevents writes; legacy product markup hidden, not removed. Existing dashboard statistics and other tabs remain unchanged. No database or middleware changes. Browser/runtime and deployment verification pending. Previous claimed local test counts in 6ff3d6a lack captured execution evidence; do not treat as verified.
