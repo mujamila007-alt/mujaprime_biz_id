@@ -772,3 +772,6 @@ Added opt-in D1 rebind path after verified Google token, consumed browser nonce,
 
 ### Rebind follow-up
 Pilot flag makes new binding authoritative, preventing historical fallback after rebinding. UI sends old password only when pilot rebind is enabled; password field cleared before request. Added isolated SQLite tests. Production schema and flag remain unchanged pending CI.
+
+### Google rebind production pilot activation
+CI #392 (51811633181) passed. Cloudflare canonical deployment b28d6373-cdf9-459c-bf24-1b16b93fa703 for 57d84ac2 succeeded. Rebind, recovery and pilot flags true; pilot ID configured. D1 muja_google_rebind verified empty (0 rows). Historical binding preserved; no transaction hold change. Real pilot login and runtime password verification remain pending; do not expand access until verified. Rollback: disable LEGACY_GOOGLE_REBIND_ENABLED and redeploy; preserve both binding tables.
