@@ -10,7 +10,7 @@ async function getKeys(kid,force=false,metrics=null,timeoutMs=8000){
  if(metrics){metrics.attempts.push(attempt);Object.assign(metrics,attempt);}
  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);
  try{
- res=await fetch(url,{redirect:"error",signal:controller.signal,...(mode==="standard"?{headers:{Accept:"application/json"}}:{})});
+ res=await fetch(url,{redirect:"manual",signal:controller.signal,...(mode==="standard"?{headers:{Accept:"application/json"}}:{})});
  attempt.upstreamStatus=res.status;if(metrics)Object.assign(metrics,attempt);
  if(!res.ok){last="JWKS_HTTP";continue;}
  try{data=await res.json();}catch{last=controller.signal.aborted?"JWKS_TIMEOUT":"JWKS_JSON";continue;}
