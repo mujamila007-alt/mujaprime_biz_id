@@ -4,8 +4,8 @@ import {Buffer} from "node:buffer";
 export async function onRequest({request,env}){
  const reply=(body,status=200)=>Response.json({...body,customerAccessEnabled:false,checkoutEnabled:false},{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
  if(request.method!=="POST")return reply({ok:false},405);
- const origin="https://mujaprime-biz-id.pages.dev";
- if(new URL(request.url).origin!==origin||request.headers.get("Origin")!==origin||request.headers.get("X-Muja-Diagnostic")!=="1")return reply({ok:false},403);
+ const origin=new URL(request.url).origin;
+ if(!["https://mujaprime-biz-id.pages.dev","https://www.mujaprime.biz.id"].includes(origin)||request.headers.get("Origin")!==origin||request.headers.get("X-Muja-Diagnostic")!=="1")return reply({ok:false},403);
  if(!await readAdminToken(request,env))return reply({ok:false},401);
  const start=Date.now();
  let reason="UNAVAILABLE";
