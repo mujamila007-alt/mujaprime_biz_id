@@ -604,3 +604,6 @@ CI #247 success; Pages 415bd04 active. f1983ee requires canonical POST origin, d
 
 ## Stage 29
 CI #251 success; Pages fd57884 active; no reviewer/pilot/diagnostic environment keys present. 58a7903 adds synthetic RSA dual-token integration, distinct audiences, reviewer and customer nonce replay denial and unchanged session version; 27d9966 adds CI. docs/reviewer-oauth-setup.md documents separate reviewer client and verified subject allowlist. No real OAuth tokens or production data used. No configuration activation, migration, public login or hold release. New CI and deployment pending verification.
+
+## Stage 30
+CI #254 completed success; Pages 944f05f active. 7a67fa6 adds valid dual-token non-allowlisted pilot rejection with isolated rate budget. Reviewer OAuth operator checklist updated; no Google Console changes or real tokens. Historical binding and AUTH_SECRET parity remain unverified; no diagnostic route, migration, public login or transaction hold release. Latest CI and deployment pending.
