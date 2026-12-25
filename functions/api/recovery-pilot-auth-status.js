@@ -1,3 +1,4 @@
+import {readGoogleStage} from "../_legacy-google-runtime.js";
 import {readAdminToken} from "../_admin-auth.js";
 import {diagnoseRegistrationOwnership} from "../_legacy-ownership.js";
 export async function onRequest({request,env}){
@@ -13,6 +14,6 @@ export async function onRequest({request,env}){
  if(!rows.success||rows.results.length!==1)return reply({ok:false,code:"PILOT_BINDING_COUNT"},409);
  const row=rows.results[0];
  stage="TURSO_OWNERSHIP";
- return reply({ok:true,status:row.status,locked:row.locked_until>Date.now(),bindingPresent:row.binding_present===1,sessionVersionValid:Number.isSafeInteger(row.session_version)&&row.session_version>=1,ownership:await diagnoseRegistrationOwnership(env,row),readOnly:true});
+ return reply({ok:true,status:row.status,locked:row.locked_until>Date.now(),bindingPresent:row.binding_present===1,sessionVersionValid:Number.isSafeInteger(row.session_version)&&row.session_version>=1,ownership:await diagnoseRegistrationOwnership(env,row),runtime:await readGoogleStage(env.DB),readOnly:true});
  }catch{return reply({ok:false,code:stage},503);}
 }

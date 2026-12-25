@@ -758,3 +758,7 @@ Added authenticated, same-origin read-only pilot status endpoint and customer pa
 
 ### Pilot diagnostic HTTP 503 correction
 User screenshot confirmed RECOVERY_WRITE_HOLD from middleware. Changed read-only diagnostic and admin fetch to GET, retained admin authentication, canonical origin and custom header, rejected cross-site requests. Added hold regression tests. No middleware exception, customer writes or transaction hold changes. CI/runtime pending.
+
+
+### Google runtime diagnostic (2026-12-25)
+Bounded singleton D1 diagnostic records only stage and timestamp, admin-authenticated read. Token verifier reason propagated internally; public errors unchanged. No customer data or hold changes. Requires isolated diagnostic table; CI/deployment and real login pending. Latest event is global, not proof of pilot identity.
