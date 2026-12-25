@@ -49,3 +49,6 @@ export async function verifyRegistrationOwnership(env,row){
  }catch{console.warn(JSON.stringify({event:"legacy_ownership_denied",stage:"database_unavailable"}));return false;}
 }
 export async function readLegacyGoogleBinding(env,row){const v=await readRegistration(env,row,true);return typeof v==="string"&&/^[a-f0-9]{64}$/.test(v)?v:null;}
+
+// Preserve independent historical-source check for unbound recovery, not pilot login.
+export async function verifyHistoricalRegistration(env,row){return (await readRegistration(env,row))===true;}
