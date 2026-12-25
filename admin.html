@@ -1735,7 +1735,7 @@ body { background-attachment: fixed !important; }
                         <button type="button" class="btn btn-secondary" onclick="toggleImageMethod('url')" id="btnMethodUrl" style="flex:1;">🔗 URL Gambar</button>
                         <button type="button" class="btn btn-secondary" onclick="toggleImageMethod('upload')" id="btnMethodUpload" style="flex:1;">📁 Upload File</button>
                     </div>
-                    <div id="imageMethodUrl"><input type="text" id="productImageUrl" placeholder="https://..."></div>
+                    <p id="mpImageStatus" role="status"></p><div id="imageMethodUrl"><input type="text" id="productImageUrl" placeholder="https://..."></div>
                     <div id="imageMethodUpload" style="display:none;">
                         <input type="file" id="productImageFile" accept="image/*" onchange="previewImage(event)">
                         <div id="imagePreviewContainer" style="margin-top:10px; display:none;">
@@ -4327,7 +4327,20 @@ function mpOpenProduct(p){
  const f=document.getElementById("productForm");f.reset();clearImagePreview();toggleImageMethod("url");
  const fields={productId:"id",productName:"name",productPrice:"price",productOldPrice:"oldPrice",productDiscount:"discount",productRating:"rating",productCategory:"category",productGroup:"groupName",productType:"productType",productGuideUrl:"guideUrl",productRedirectPage:"redirectPage",productStock:"stock",productImageUrl:"image",productDescription:"description",productPoin:"poinReward"};
  for(const [id,key] of Object.entries(fields)){const el=document.getElementById(id);if(el)el.value=p?.[key]??"";}
- if(p?.image?.startsWith("/api/recovery-image-admin?id=")){document.getElementById("imagePreview").src=p.image;document.getElementById("imagePreviewContainer").style.display="block";}
+ const preview=document.getElementById("imagePreview");
+ preview.removeAttribute("src");
+ preview.hidden=false;
+ const imageStatus=document.getElementById("mpImageStatus");
+ imageStatus.textContent=p?"Gambar belum tersedia.":"";
+ if(p?.image?.startsWith("/api/recovery-image-admin?id=")){
+  toggleImageMethod("upload");
+  preview.alt="Gambar produk";
+  preview.onload=()=>{imageStatus.textContent="";};
+  preview.onerror=()=>{preview.hidden=true;imageStatus.textContent="Pratinjau gambar belum tersedia.";};
+  imageStatus.textContent="Memuat gambar…";
+  document.getElementById("imagePreviewContainer").style.display="block";
+  preview.src=p.image;
+ }
  if(p?.image&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(p.image)){toggleImageMethod("upload");uploadedImageBase64=p.image;document.getElementById("imagePreview").src=p.image;document.getElementById("imagePreviewContainer").style.display="block";} if(p&&!p.productType)document.getElementById("productType").value=p.kind||"direct";
  document.getElementById("productStatus").value=p?(Number(p.active)===1?"active":"inactive"):"inactive";
  if(creating){document.getElementById("productType").value="direct";document.getElementById("productCategory").value="Produk";}
@@ -4336,6 +4349,7 @@ function mpOpenProduct(p){
  const initial=Object.fromEntries(Object.keys(metadataFields).map(id=>[id,document.getElementById(id).value]));
  const metadataEnabled=creating||p?.metadataEditable===true;
  const readOnly=!creating&&(!p||(!metadataEnabled&&!mpWriteEnabled));
+ for(const b of f.querySelectorAll("#btnMethodUrl,#btnMethodUpload,#imagePreviewContainer button"))b.disabled=!metadataEnabled;
  if(metadataEnabled)for(const id of Object.keys(metadataFields))editable.add(id);
  if(metadataEnabled)editable.add("productImageFile");
  for(const el of f.querySelectorAll("input,select,textarea"))el.disabled=(!p&&!creating)||!editable.has(el.id)||creating&&el.id==='productStatus';
@@ -4411,7 +4425,7 @@ document.addEventListener("DOMContentLoaded",()=>{
 </script><script>
 document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("mp-pilot-auth-check"),o=document.getElementById("mp-pilot-auth-result");if(!b||!o)return;b.onclick=async()=>{b.disabled=true;try{const r=await fetch("/api/recovery-pilot-auth-status",{method:"GET",credentials:"same-origin",headers:{"X-Muja-Diagnostic":"1"},cache:"no-store"}),d=await r.json();o.textContent=r.ok&&d.ok?"Status: "+d.status+" | Terkunci: "+d.locked+" | Binding: "+d.bindingPresent+" | Versi sesi valid: "+d.sessionVersionValid+" | Turso: "+d.ownership+" | Google runtime: "+(d.runtime?d.runtime.stage+" ("+new Date(d.runtime.observed_at).toLocaleString("id-ID")+")":"belum tercatat") :"Diagnostik gagal: HTTP "+r.status+" | "+(d.code||"UNKNOWN");}catch{o.textContent="Diagnostik tidak tersedia.";}finally{b.disabled=false;}};});
 </script><script>
-document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("mp-schema-check"),o=document.getElementById("mp-schema-result");if(!b||!o)return;b.onclick=async()=>{b.disabled=true;o.textContent="Memeriksa...";try{const r=await fetch("/api/recovery-schema-admin?audit=1",{credentials:"same-origin",cache:"no-store",headers:{"X-Muja-Diagnostic":"1"}}),d=await r.json();o.textContent=r.ok&&d.ok?(d.audit?["Jumlah yang perlu ditinjau","Identitas tidak lengkap: "+d.audit.missingIdentity,"Kelompok email ganda: "+d.audit.duplicateEmailGroups,"Identitas tanpa pelanggan: "+d.audit.orphanIdentities,"Saldo: "+d.audit.balancesToReview,"Poin: "+d.audit.pointsToReview,"Pesanan tanpa pelanggan: "+d.audit.orphanOrders,"Detail pesanan: "+d.audit.ordersToReview].join("\n"):"Audit belum tersedia.")+"\n\n"+JSON.stringify(d.schema,null,2)+"\n\nTabel poin atau penukaran: "+(d.rewardTables?.join(", ")|| (Array.isArray(d.rewardTables)?"tidak ditemukan":"belum terverifikasi")):"HTTP "+r.status+" — "+(d.code||"Gagal");}catch{o.textContent="Pemeriksaan gagal.";}finally{b.disabled=false;}};});
+document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("mp-schema-check"),o=document.getElementById("mp-schema-result");if(!b||!o)return;b.onclick=async()=>{b.disabled=true;o.textContent="Memeriksa...";try{const r=await fetch("/api/recovery-schema-admin?audit=1",{credentials:"same-origin",cache:"no-store",headers:{"X-Muja-Diagnostic":"1"}}),d=await r.json();o.textContent=r.ok&&d.ok?(d.audit?["Jumlah yang perlu ditinjau","Identitas tidak lengkap: "+d.audit.missingIdentity,"Kelompok email ganda: "+d.audit.duplicateEmailGroups,"Identitas tanpa pelanggan: "+d.audit.orphanIdentities,"Saldo: "+d.audit.balancesToReview,"Poin: "+d.audit.pointsToReview,"Pesanan tanpa pelanggan: "+d.audit.orphanOrders,"Detail pesanan: "+d.audit.ordersToReview].join("\n"):"Audit belum tersedia.")+"\n\n"+JSON.stringify(d.schema,null,2)+"\n\nRingkasan sumber: "+JSON.stringify(d.inventory??null,null,2)+"\nTabel poin atau penukaran: "+(d.rewardTables?.join(", ")|| (Array.isArray(d.rewardTables)?"tidak ditemukan":"belum terverifikasi")):"HTTP "+r.status+" — "+(d.code||"Gagal");}catch{o.textContent="Pemeriksaan gagal.";}finally{b.disabled=false;}};});
 </script><script>
 document.addEventListener("DOMContentLoaded",()=>{if(location.origin!=="https://www.mujaprime.biz.id")return;const tab=document.getElementById("systemTab");if(!tab)return;const section=document.createElement("section"),h=document.createElement("h3"),b=document.createElement("button"),p=document.createElement("p");h.textContent="Reset password D1";b.type="button";b.className="btn btn-secondary";b.textContent="Periksa status reset";p.setAttribute("role","status");p.textContent="Reset terkunci — pelanggan wajib membuktikan kepemilikan Google.";section.append(h,b,p);tab.append(section);b.onclick=async()=>{b.disabled=true;try{const r=await fetch("/api/recovery-reset-status",{credentials:"same-origin",cache:"no-store"}),d=await r.json();p.textContent=r.ok&&d.ok?(d.enabled?"Flag aktif — alur reset belum operasional.":"Feature flag OFF — reset terkunci."):"Status tidak tersedia.";}catch{p.textContent="Status tidak tersedia.";}finally{b.disabled=false;}};});
 </script></body>

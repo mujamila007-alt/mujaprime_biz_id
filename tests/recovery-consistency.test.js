@@ -9,7 +9,10 @@ import {onRequest as gate} from '../functions/api/_middleware.js';
 test('aggregate diagnostic verifies admin, checks anomalies and discloses no rows',async()=>{
  const db=new DatabaseSync(':memory:'), original=globalThis.fetch;
  db.exec(`CREATE TABLE users(id TEXT,email TEXT,points INTEGER,balance INTEGER);
- CREATE TABLE identities(user_id TEXT); CREATE TABLE test_redemptions(id TEXT);
+ CREATE TABLE identities(user_id TEXT); CREATE TABLE legacy_point_history(id TEXT);
+   CREATE TABLE point_products(id TEXT);
+   CREATE TABLE products(id TEXT,image TEXT); CREATE TABLE catalog_details(product TEXT,public_image TEXT);
+   INSERT INTO products VALUES('1',NULL),('2','data:image/png;base64,'),('3','archived');
  CREATE TABLE orders(user_id TEXT,qty INTEGER,amount INTEGER,created INTEGER,state TEXT);
  INSERT INTO users VALUES('a','private@example.invalid',0,-1),('b',' Private@example.invalid ',NULL,0);
  INSERT INTO identities VALUES('missing');
@@ -33,7 +36,8 @@ test('aggregate diagnostic verifies admin, checks anomalies and discloses no row
   const cookie=adminCookie(await createAdminToken(env,'admin')).split(';')[0];
   const r=await run(cookie),data=await r.json();
   assert.equal(r.headers.get('Cache-Control'),'private, no-store');
-  assert.deepEqual(data.rewardTables,['test_redemptions']);
+  assert.deepEqual(data.rewardTables,['legacy_point_history','point_products']);
+  assert.deepEqual(data.inventory,{customers:2,points:0,nonzeroBalances:1,orders:1,historyRows:0,rewardProducts:0,embeddedImages:1,otherImages:1,emptyImages:1});
   assert.deepEqual(data.audit,{missingIdentity:0,duplicateEmailGroups:1,orphanIdentities:1,balancesToReview:1,pointsToReview:1,orphanOrders:1,ordersToReview:1});
   assert.doesNotMatch(JSON.stringify(data),/example.invalid/);
   db.exec('DROP TABLE identities');

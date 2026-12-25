@@ -8,7 +8,7 @@ export async function onRequest({request,env}){
  try{
  const u=new URL(env.TURSO_DATABASE_URL);
  if(u.protocol!=="libsql:"||u.hostname!=="mujaprime-production-mujamila.aws-ap-southeast-1.turso.io"||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))throw Error("destination");
- const tables=["users","orders","order_items"];
+ const tables=["users","orders","order_items","legacy_point_history","point_products"];
  const schema={};
  for(const t of tables){
  stage="QUERY_"+t.toUpperCase();
@@ -42,10 +42,25 @@ export async function onRequest({request,env}){
  // Metadata only. An observed table name is never used as a query parameter.
  let rewardTables=null;
  try{
-  const result=await tursoExecute(env,[{sql:"SELECT name FROM sqlite_master WHERE type='table' AND (lower(name) LIKE '%poin%' OR lower(name) LIKE '%redeem%' OR lower(name) LIKE '%reward%' OR lower(name) LIKE '%redemption%') ORDER BY name LIMIT 30"}]);
+  const result=await tursoExecute(env,[{sql:"SELECT name FROM sqlite_master WHERE type='table' AND name<>'checkpoints' AND (lower(name) LIKE '%poin%' OR lower(name) LIKE '%redeem%' OR lower(name) LIKE '%reward%' OR lower(name) LIKE '%redemption%') ORDER BY name LIMIT 30"}]);
   const rows=result[0]?.response?.result?.rows;
   if(Array.isArray(rows))rewardTables=rows.map(r=>r[0]?.value).filter(v=>typeof v==="string"&&/^[a-zA-Z0-9_]{1,80}$/.test(v));
  }catch{}
- return reply({ok:true,schema,audit,rewardTables,readOnly:true,checkoutEnabled:false});
+ let inventory=null;
+ try{
+  const fields=["customers","points","nonzeroBalances","orders","historyRows","rewardProducts","embeddedImages","otherImages","emptyImages"];
+  const sql=`SELECT (SELECT count(*) FROM users), (SELECT sum(points) FROM users),
+    (SELECT count(*) FROM users WHERE balance<>0), (SELECT count(*) FROM orders),
+    (SELECT count(*) FROM legacy_point_history), (SELECT count(*) FROM point_products),
+    sum(CASE WHEN image LIKE 'data:image/%' THEN 1 ELSE 0 END),
+    sum(CASE WHEN image IS NOT NULL AND image NOT LIKE 'data:image/%' THEN 1 ELSE 0 END),
+    sum(CASE WHEN image IS NULL THEN 1 ELSE 0 END)
+    FROM (SELECT coalesce(nullif(d.public_image,''),nullif(p.image,'')) image
+          FROM products p LEFT JOIN catalog_details d ON d.product=p.id)`;
+  const cells=(await tursoExecute(env,[{sql}]))[0]?.response?.result?.rows?.[0];
+  if(cells?.length===fields.length&&cells.every(c=>c.type==="integer"&&Number.isSafeInteger(Number(c.value))))
+   inventory=Object.fromEntries(fields.map((k,i)=>[k,Number(cells[i].value)]));
+ }catch{}
+ return reply({ok:true,schema,audit,rewardTables,inventory,readOnly:true,checkoutEnabled:false});
  }catch{return reply({ok:false,code:"SCHEMA_UNAVAILABLE_"+stage},503);}
 }
