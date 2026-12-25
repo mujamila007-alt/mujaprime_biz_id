@@ -1156,9 +1156,9 @@ body { background-attachment: fixed !important; }
 <body>
     <div class="login-screen" id="loginScreen">
         <img class="login-brand-logo" src="/muja.svg?v=20261210-brand-v3" alt="Logo MUJAPRIME"><h1>MUJAPRIME Admin</h1>
-        <input type="password" id="passwordInput" placeholder="Masukkan Password" onkeydown="if(event.key==='Enter')login()">
+        <input type="password" id="passwordInput" autocomplete="current-password" placeholder="Masukkan Password" onkeydown="if(event.key==='Enter')login()">
         <button onclick="login()">Masuk ke Panel</button>
-        <p class="hint">Password admin diverifikasi aman melalui Vercel Function.</p>
+        <p class="hint">Masuk dengan kata sandi admin MUJAPRIME. Sesi pelanggan tidak berlaku di panel ini.</p>
     </div>
     
     <div class="admin-container main-panel" id="mainPanel">
@@ -2037,6 +2037,7 @@ let currentCollectionImageMethod = 'url';
     // ========== LOGIN/LOGOUT ==========
     async function login() {
         const password = document.getElementById('passwordInput').value;
+        document.getElementById('passwordInput').value='';
         try {
             const response = await fetch('/api/auth/login', {
                 method: 'POST',
@@ -2689,7 +2690,7 @@ let currentCollectionImageMethod = 'url';
         window.mpOpenReceipt?.();
         const health = [];
 
-            // Satu request Vercel untuk seluruh ringkasan. Ini menghindari 6 cold-start/request terpisah.
+            // Satu permintaan untuk seluruh ringkasan.
             // Field besar (foto profil dan bukti pembayaran base64) tidak ikut dikirim ke dashboard.
             let multi;
             try {

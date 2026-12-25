@@ -18,3 +18,17 @@ test("AI needs same origin; AI and admin login are limited per IP",async()=>{
   }
  }finally{Date.now=realNow;db.close();}
 });
+
+import {onRequest as logout} from "../functions/api/auth/logout.js";
+test("admin session changes require same origin before setting or clearing cookies",async()=>{
+ const site="https://www.mujaprime.biz.id";
+ for(const handler of [admin,logout]){
+  for(const headers of [{},{Origin:"https://untrusted.invalid"}]){
+   const r=await handler({env:{},request:new Request(site+"/api/auth/",{method:"POST",headers})});
+   assert.equal(r.status,403);
+   assert.equal(r.headers.has("Set-Cookie"),false);
+  }
+ }
+ const r=await logout({request:new Request(site+"/api/auth/logout",{method:"POST",headers:{Origin:site}})});
+ assert.equal(r.status,200);assert.match(r.headers.get("Set-Cookie"),/Max-Age=0/);
+});

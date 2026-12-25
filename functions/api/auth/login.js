@@ -5,6 +5,9 @@ const json = (body, status = 200, headers = {}) => Response.json(body, {
 });
 export async function onRequest({ request, env }) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { Allow: "POST" });
+  if (request.headers.get("Origin") !== new URL(request.url).origin) {
+    return Response.json({error:"ORIGIN_DENIED"}, {status:403,headers:{"Cache-Control":"no-store"}});
+  }
   if (!env.ADMIN_PASSWORD || !env.AUTH_SECRET) {
     return json({ error: "ADMIN_AUTH_NOT_CONFIGURED", message: "Konfigurasi login admin belum lengkap di Cloudflare." }, 503);
   }
