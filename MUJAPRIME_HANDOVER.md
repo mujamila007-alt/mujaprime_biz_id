@@ -790,3 +790,6 @@ Added authenticated admin GET /api/recovery-schema-admin returning column names/
 
 ### Admin schema UI
 CI #397 passed and canonical 34a85c7 succeeded. Added admin schema inspection button with safe text rendering. Actual Turso schema requires authenticated admin request; no production data changes. Reset authorization and balance/order integration pending.
+
+### Schema diagnostic 503 follow-up
+User observed SCHEMA_UNAVAILABLE. Replaced parameterized table-valued pragma with fixed allowlisted PRAGMA table_info statements, separate result handling and sanitized stage codes. Empty table schema now distinguishable. No database writes; runtime confirmation pending.
