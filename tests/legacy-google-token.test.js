@@ -34,3 +34,6 @@ test('runtime probe aborts both timed-out attempts without token',async()=>{
  const result=await probeGoogleKeys(5);assert.equal(result.ok,false);assert.equal(result.reason,"JWKS_TIMEOUT");assert.equal(calls,2);
  }finally{globalThis.fetch=original;}
 });
+
+import {isolateFetch} from '../functions/api/recovery-jwks-runtime.js';
+test('diagnostic isolates signal and redirect without using keys',async()=>{const original=globalThis.fetch;try{globalThis.fetch=async(url,options)=>{assert.equal(url,'https://www.googleapis.com/oauth2/v3/certs');if(options.signal)throw new TypeError('private');return new Response(null,{status:200});};assert.deepEqual(await isolateFetch(),[{mode:'signal-only',status:null,reason:'TYPE_ERROR'},{mode:'redirect-only',status:200,reason:'HTTP_RESPONSE'},{mode:'bare',status:200,reason:'HTTP_RESPONSE'}]);}finally{globalThis.fetch=original;}});
