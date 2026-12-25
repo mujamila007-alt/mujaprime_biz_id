@@ -15,11 +15,13 @@ test('Google login requires signature, browser nonce and existing binding',async
  const env={DB,LEGACY_RECOVERY_ENABLED:'true',LEGACY_PILOT_ENABLED:'true',LEGACY_PILOT_REGISTRATION_ID:'id',AUTH_SECRET:'synthetic-test-secret-not-production',GOOGLE_CLIENT_ID:'123-test.apps.googleusercontent.com',FIREBASE_PROJECT_ID:'shoppe-muja-prime',FIREBASE_CLIENT_EMAIL:'test@example.com',FIREBASE_PRIVATE_KEY:privateKey.export({type:'pkcs8',format:'pem'})};
  const row={email:'test@example.com',registration_id:'id',password_hash:'synthetic-hash'};
  sql.prepare("INSERT INTO muja_member_auth VALUES(?,?,?,1,'active',NULL,0)").run(row.email,row.registration_id,row.password_hash);
- let binding=legacyGoogleBinding(env,row,'subject');
+ sql.exec("CREATE TABLE muja_legacy_google_binding(registration_id TEXT PRIMARY KEY,binding TEXT,imported_at INTEGER)");
+ sql.prepare("INSERT INTO muja_legacy_google_binding VALUES(?,?,?)").run(row.registration_id,legacyGoogleBinding(env,row,'subject'),Date.now());
+ env.TURSO_DATABASE_URL='libsql://mujaprime-production-mujamila.aws-ap-southeast-1.turso.io';env.TURSO_AUTH_TOKEN='synthetic';
  globalThis.fetch=async(url)=>{
  if(String(url).includes('/oauth2/v3/certs'))return Response.json({keys:[{...publicKey.export({format:'jwk'}),kid:'test',alg:'RS256',use:'sig'}]});
- if(String(url)==='https://oauth2.googleapis.com/token')return Response.json({access_token:'synthetic'});
- return Response.json({name:'projects/shoppe-muja-prime/databases/(default)/documents/registrations/id',fields:{email:{stringValue:row.email},googleBinding:{stringValue:binding}}});
+ if(String(url).startsWith('https://mujaprime-production-mujamila.aws-ap-southeast-1.turso.io/'))return Response.json({results:[{type:'ok',response:{type:'execute',result:{rows:[[{type:'text',value:row.registration_id},{type:'text',value:row.email}]]}}}]});
+ throw Error('Unexpected external dependency');
  };
  const browser='A'.repeat(43),b=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
  const login=async(nonce,secret=browser)=>{
@@ -32,6 +34,6 @@ test('Google login requires signature, browser nonce and existing binding',async
  const session=await login(nonce);assert.ok(session);
  assert.deepEqual(await verifyRecoverySession(env,DB,session),{id:'id',scope:'read-only'});
  assert.equal(await login(nonce),null);
- binding='0'.repeat(64);assert.equal(await login(await issueGoogleNonce(DB,browser)),null);
+ sql.prepare('UPDATE muja_legacy_google_binding SET binding=?').run('0'.repeat(64));assert.equal(await login(await issueGoogleNonce(DB,browser)),null);
  }finally{globalThis.fetch=original;sql.close();}
 });

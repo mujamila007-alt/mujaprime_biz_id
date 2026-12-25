@@ -745,3 +745,6 @@ CI #374 success (51786962551), canonical Pages aece476 success, production ENABL
 
 ## Google recovery production follow-up
 Pilot identity matched D1 and Turso via read-only checks; all 685 Turso users remain inactive. Google domain authorization resolved by operator. GIS UI f08d544 deployed and CI passed; actual pilot login failed. Private stage diagnostics added in 82cb057, e8ff2f1 and 53852f7 for Google verification, historical binding and dashboard. No customer data or transaction hold changes. CI/deploy and real login retest pending; do not bypass historical binding.
+
+## Pilot Google binding migration candidate
+D1-only binding lookup and Turso ownership check prepared; no Firestore fallback in pilot Google login. Historical source confirmed by operator screenshot, full binding not yet imported. Schema and CI/runtime verification pending. No customer data or transaction hold changes. Do not enable wider access.

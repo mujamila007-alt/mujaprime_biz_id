@@ -1,7 +1,8 @@
 import {pilotAllows} from "./_legacy-pilot.js";
 import {consumeGoogleNonce,readGoogleBrowserCookie} from "./_legacy-google-nonce.js";
 import {verifyGoogleIdentity} from "./_legacy-google-token.js";
-import {readLegacyGoogleBinding} from "./_legacy-ownership.js";
+import {verifyRegistrationOwnership} from "./_legacy-ownership.js";
+import {readMigratedGoogleBinding} from "./_legacy-google-binding-store.js";
 import {matchesLegacyGoogleBinding} from "./_legacy-google-binding.js";
 import {consumeLoginAttempt,consumeGlobalLoginAttempt} from "./_legacy-rate-limit.js";
 import {clearLegacyFailures} from "./_legacy-lockout.js";
@@ -16,7 +17,8 @@ export async function authenticateLegacyGoogle(env,request,credential,nonce){
  if(!await consumeGoogleNonce(env.DB,nonce,readGoogleBrowserCookie(request)))return deny("browser_nonce");
  const row=await env.DB.prepare("SELECT email,registration_id,password_hash,session_version,status,locked_until FROM muja_member_auth WHERE email=? AND status='active'").bind(identity.email).first();
  if(!row||!pilotAllows(env,row.registration_id)||row.locked_until>Date.now())return deny("account_or_pilot");
- const binding=await readLegacyGoogleBinding(env,row);
+ if(!await verifyRegistrationOwnership(env,row))return deny("turso_ownership");
+ const binding=await readMigratedGoogleBinding(env,row);
  if(!matchesLegacyGoogleBinding(env,row,identity,binding))return deny("historical_binding");
  if(!await clearLegacyFailures(env.DB,row.email,row.registration_id,row.session_version))return deny("session_version");
  const session=await createRecoverySession(env,row.registration_id,row.session_version);
