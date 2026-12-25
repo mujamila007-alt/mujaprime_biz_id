@@ -784,3 +784,6 @@ User screenshot after repeat Google login shows welcome and 270 historical point
 
 ### Recovery dashboard UI follow-up
 Added read-only customer dashboard panel, server session restoration on reload, safe text rendering and clearing on logout. Existing pilot gates and transaction hold unchanged. No customer database changes. Admin password reset and cohort expansion remain pending; CI and deployment pending.
+
+### Read-only schema preflight
+Added authenticated admin GET /api/recovery-schema-admin returning column names/types only for users, orders, order_items. No customer rows or writes. Existing ownership grants explicitly exclude existing D1 accounts and issuance is stubbed; do not reuse for password reset without separate purpose-bound implementation. CI/deployment and schema verification pending.
