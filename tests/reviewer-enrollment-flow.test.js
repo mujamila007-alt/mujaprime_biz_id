@@ -1,6 +1,8 @@
 import {onRequest as route} from "../functions/api/reviewer-enrollment.js";
 import {onRequest as middleware} from "../functions/api/_middleware.js";
 import test from "node:test";
+import {verifyOwnershipReviewer} from "../functions/_ownership-reviewer.js";
+import {issueReviewerNonce,consumeReviewerNonce} from "../functions/_reviewer-nonce.js";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
@@ -38,4 +40,30 @@ test("GIS adapter submits credential only once",async()=>{
  const gis={accounts:{id:{initialize:o=>{callback=o.callback;assert.equal(o.auto_select,false)},renderButton(){}}}};
  renderReviewerGoogleButton(gis,{}, {clientId:"456-review.apps.googleusercontent.com",nonce:"A".repeat(43)},async()=>{calls++});
  await callback({credential:"synthetic"});await callback({credential:"synthetic"});assert.equal(calls,1);
+});
+
+test("reviewer authorization rejects unsafe configuration and replay",async()=>{
+ const sql=new DatabaseSync(":memory:"),original=globalThis.fetch;
+ try{
+ sql.exec(readFileSync(new URL("../scripts/legacy-reviewer-nonce.sql",import.meta.url),"utf8"));
+ const DB={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a)||null,run:async()=>sql.prepare(q).run(...a)})})};
+ const browser="B".repeat(43),nonce=await issueReviewerNonce(DB,browser);
+ const env={OWNERSHIP_RECOVERY_ENABLED:"true",OWNERSHIP_REVIEWER_CLIENT_ID:"456-review.apps.googleusercontent.com",GOOGLE_CLIENT_ID:"123-customer.apps.googleusercontent.com",OWNERSHIP_REVIEWER_SUBJECTS:JSON.stringify(["reviewer-one","reviewer-two"])};
+ const {privateKey,publicKey}=generateKeyPairSync("rsa",{modulusLength:2048});
+ globalThis.fetch=async()=>Response.json({keys:[{...publicKey.export({format:"jwk"}),kid:"stage67-unique",alg:"RS256",use:"sig"}]});
+ const b=v=>Buffer.from(JSON.stringify(v)).toString("base64url"),now=Math.floor(Date.now()/1000);
+ const token=(sub,aud=env.OWNERSHIP_REVIEWER_CLIENT_ID,n=nonce)=>{const input=b({alg:"RS256",kid:"stage67-unique"})+"."+b({iss:"https://accounts.google.com",aud,sub,email:"reviewer@example.com",email_verified:true,iat:now,exp:now+3600,nonce:n});return input+"."+sign("RSA-SHA256",Buffer.from(input),privateKey).toString("base64url");};
+ const valid=token("reviewer-one");
+ for(const patch of [{OWNERSHIP_RECOVERY_ENABLED:"false"},{GOOGLE_CLIENT_ID:env.OWNERSHIP_REVIEWER_CLIENT_ID},{OWNERSHIP_REVIEWER_SUBJECTS:'["reviewer-one"]'},{OWNERSHIP_REVIEWER_SUBJECTS:'["reviewer-one","reviewer-one"]'},{OWNERSHIP_REVIEWER_SUBJECTS:'["reviewer-one"," reviewer-two"]'}])assert.equal(await verifyOwnershipReviewer({...env,...patch},valid,nonce),null);
+ assert.equal(await verifyOwnershipReviewer(env,token("unlisted"),nonce),null);
+ assert.equal(await verifyOwnershipReviewer(env,token("reviewer-one",env.GOOGLE_CLIENT_ID),nonce),null);
+ assert.equal(await verifyOwnershipReviewer(env,token("reviewer-one",env.OWNERSHIP_REVIEWER_CLIENT_ID,"C".repeat(43)),nonce),null);
+ assert.equal(await verifyOwnershipReviewer(env,valid,nonce),"reviewer-one");
+ assert.equal(await consumeReviewerNonce(DB,nonce,"D".repeat(43)),false);
+ const results=await Promise.all([consumeReviewerNonce(DB,nonce,browser),consumeReviewerNonce(DB,nonce,browser)]);
+ assert.equal(results.filter(Boolean).length,1);
+ assert.equal(await consumeReviewerNonce(DB,nonce,browser),false);
+ const expired=await issueReviewerNonce(DB,browser,1000);
+ assert.equal(await consumeReviewerNonce(DB,expired,browser,301000),false);
+ }finally{globalThis.fetch=original;sql.close();}
 });
