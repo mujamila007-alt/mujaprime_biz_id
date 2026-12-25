@@ -2,9 +2,18 @@ import {Buffer} from "node:buffer";
 let cachedKeys=null,expires=0;
 async function getKeys(kid){
  if(cachedKeys&&Date.now()<expires&&cachedKeys.some(k=>k.kid===kid))return cachedKeys;
- const res=await fetch("https://www.googleapis.com/oauth2/v3/certs",{redirect:"error",signal:AbortSignal.timeout(8000)});
- if(!res.ok)throw Error("JWKS unavailable");
- const data=await res.json();if(!Array.isArray(data.keys)||data.keys.length>32)throw Error("Invalid JWKS");
+ let res,data,last="JWKS_NETWORK";
+ for(const url of ["https://www.googleapis.com/oauth2/v3/certs","https://www.googleapis.com/oauth2/v3/certs"]){
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),8000);
+ try{
+ res=await fetch(url,{redirect:"error",signal:controller.signal,headers:{Accept:"application/json"}});
+ if(!res.ok){last="JWKS_HTTP";continue;}
+ try{data=await res.json();}catch{last=controller.signal.aborted?"JWKS_TIMEOUT":"JWKS_JSON";continue;}
+ if(!Array.isArray(data?.keys)||!data.keys.length||data.keys.length>32||data.keys.some(k=>!k||typeof k!=="object")){last="JWKS_FORMAT";continue;}
+ last=null;break;
+ }catch{last=controller.signal.aborted?"JWKS_TIMEOUT":"JWKS_NETWORK";}finally{clearTimeout(timer);}
+ }
+ if(last)throw new Error(last);
  const age=Number(/(?:^|,)\s*max-age=(\d+)/i.exec(res.headers.get("Cache-Control")||"")?.[1]||0);
  const policy=res.headers.get("Cache-Control")||"";
  cachedKeys=data.keys;expires=Date.now()+(/(?:^|,)\s*(?:no-store|no-cache)(?:,|$)/i.test(policy)?0:Math.min(age,300)*1000);return cachedKeys;
@@ -27,5 +36,5 @@ export async function verifyGoogleIdentity(env,credential,now=Math.floor(Date.no
  const key=await crypto.subtle.importKey("jwk",matches[0],{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
  if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,Buffer.from(s,"base64url"),new TextEncoder().encode(h+"."+p)))return fail("TOKEN_SIGNATURE");
  return {sub:claims.sub,email:claims.email.trim().toLowerCase(),email_verified:true};
- }catch{return fail(stage);}
+ }catch(error){return fail(stage==="JWKS_UNAVAILABLE"&&["JWKS_NETWORK","JWKS_TIMEOUT","JWKS_HTTP","JWKS_JSON","JWKS_FORMAT"].includes(error?.message)?error.message:stage);}
 }
