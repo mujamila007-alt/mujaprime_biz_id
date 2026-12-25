@@ -12,11 +12,16 @@ async function googleToken(a){
   const now=Math.floor(Date.now()/1000),head=b64url(new TextEncoder().encode(JSON.stringify({alg:"RS256",typ:"JWT"}))),claim=b64url(new TextEncoder().encode(JSON.stringify({iss:a.clientEmail,scope:"https://www.googleapis.com/auth/datastore",aud:a.tokenUri,iat:now,exp:now+900}))),input=head+"."+claim;
   const key=await crypto.subtle.importKey("pkcs8",pemBytes(a.privateKey),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
   const signature=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(input));
-  const response=await fetch(a.tokenUri,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:input+"."+b64url(new Uint8Array(signature))}),signal:AbortSignal.timeout(12000)});
+  const response=await fetch(a.tokenUri,{method:"POST",redirect:"error",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:input+"."+b64url(new Uint8Array(signature))}),signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw new Error("Google OAuth HTTP "+response.status);
   return (await response.json()).access_token;
 }
 
+export async function archiveToken(env){
+ const t=await googleToken(parseAccount(env));
+ if(typeof t!=="string"||!t)throw Error("FIRESTORE_AUTH");
+ return t;
+}
 export async function readRegistrationIds(env){
  const a=parseAccount(env),token=await googleToken(a);
  if(typeof token!=="string"||!token)throw Error();

@@ -1405,7 +1405,11 @@ body { background-attachment: fixed !important; }
         </div>
         
         <!-- REGISTRATIONS TAB - DENGAN POIN -->
-        <div id="registrationsTab" class="section-container" style="display:none;"><div id="mp-customers"><div class="section-header"><h2>Pelanggan Turso</h2><button class="btn btn-secondary" onclick="mpOverview('customers',0)">Muat ulang</button></div><p>Data migrasi; transaksi dan perubahan ditahan.</p><div id="mp-customers-data" role="status"></div><section style="margin:16px 0"><h3>Autentikasi pelanggan lama</h3><p>Diagnostik akun pilot. Reset kata sandi belum diaktifkan selama pemulihan.</p><button type="button" class="btn btn-secondary" id="mp-pilot-auth-check">Periksa autentikasi pilot</button><p id="mp-pilot-auth-result" role="status"></p><button type="button" class="btn btn-secondary" id="mp-schema-check">Periksa skema dan konsistensi Turso</button><pre id="mp-schema-result" role="status" style="white-space:pre-wrap"></pre></section></div>
+        <div id="registrationsTab" class="section-container" style="display:none;"><div id="mp-customers"><div class="section-header"><h2>Pelanggan Turso</h2><button class="btn btn-secondary" onclick="mpOverview('customers',0)">Muat ulang</button></div><p>Data migrasi; transaksi dan perubahan ditahan.</p><div id="mp-customers-data" role="status"></div><section style="margin:16px 0"><h3>Autentikasi pelanggan lama</h3><p>Diagnostik akun pilot. Reset kata sandi belum diaktifkan selama pemulihan.</p><button type="button" class="btn btn-secondary" id="mp-pilot-auth-check">Periksa autentikasi pilot</button><p id="mp-pilot-auth-result" role="status"></p><button type="button" class="btn btn-secondary" id="mp-schema-check">Periksa skema dan konsistensi Turso</button><button type="button" class="btn btn-secondary" id="mpAuditRun">Bandingkan sumber historis</button>
+<p>Hanya baca. Kode kasus disamarkan. Data langsung Firestore dapat berbeda dari arsip Colab.</p>
+<pre id="mpAuditSummary" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+<details><summary>Kasus yang perlu diperiksa</summary><pre id="mpAuditCases" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+<pre id="mp-schema-result" role="status" style="white-space:pre-wrap"></pre></section></div>
             <div class="section-header">
                 <h2>Data Pendaftar</h2>
                 <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -4345,6 +4349,23 @@ function mpRenderProducts(){const list=document.getElementById("mpProductList"),
 async function mpManageProducts(){const add=document.getElementById("mpAddProduct");add.disabled=true;mpCreateEnabled=false;mpWriteEnabled=false;const list=document.getElementById("mpProductList");list.textContent="Memuat Turso...";try{const res=await fetch("/api/recovery-products-admin",{cache:"no-store",signal:AbortSignal.timeout(20000)});const d=await res.json();if(!res.ok||!Array.isArray(d.products))throw Error();mpCreateEnabled=d.createEnabled===true;mpWriteEnabled=d.writeEnabled===true;add.disabled=!mpCreateEnabled;mpProducts=d.products;mpRenderProducts();}catch{mpProducts=[];list.textContent="Gagal memuat produk Turso atau waktu tunggu habis (20 detik). Tekan Muat ulang.";}}
 function mpSaveProduct(event){event.preventDefault();}
 </script><script>
+document.getElementById("mpAuditRun").onclick=async function(){
+ const out=document.getElementById("mpAuditSummary"),cases=document.getElementById("mpAuditCases");
+ out.textContent="";cases.textContent="";this.disabled=true;
+ try{
+  for(const kind of ["local","registrations","orders","user_poins","poin_redeems"]){
+   out.textContent+=kind+" ";
+   try{
+    const r=await fetch("/api/archive-audit?kind="+kind,{cache:"no-store",headers:{"X-Muja-Diagnostic":"1"}});
+    const d=await r.json();
+    if(!r.ok||!d.ok){out.textContent+=(d.code||r.status)+"\n";if(r.status===401||d.code==="FIRESTORE_429")break;continue;}
+    const {cases:rows,...summary}=d;
+    out.textContent+=JSON.stringify(summary)+"\n";
+    for(const row of rows)cases.append(document.createTextNode(kind+" "+row.join(" ")+"\n"));
+   }catch{out.textContent+="Tidak tersedia\n";}
+  }
+ }finally{this.disabled=false;}
+};
 async function mpPointAudit(){
  const output=document.getElementById("mpPointAuditOutput");
  output.textContent="Memeriksa riwayat poin…";
