@@ -21,7 +21,7 @@ export async function onRequest({request,env}){
  const revoked=cookies.length===1&&await revokeRecoverySession(env,request,cookies[0].slice("__Host-muja_recovery=".length));
  return reply({ok:!!revoked},revoked?200:401,clearRecoveryCookie());
  }
- const token=body.action==="password"?await authenticateLegacyPassword(env,request,body.email,body.password):body.action==="google"?await authenticateLegacyGoogle(env,request,body.credential,body.nonce):null;
+ const token=body.action==="password"?await authenticateLegacyPassword(env,request,body.email,body.password):body.action==="google"?await authenticateLegacyGoogle(env,request,body.credential,body.nonce,body.password):null;
  return token?reply({ok:true,scope:"read-only"},200,recoveryCookie(token)):reply({ok:false,code:"AUTH_FAILED"},401);
  }catch{return reply({ok:false,code:"AUTH_UNAVAILABLE"},503);}
 }

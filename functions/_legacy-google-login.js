@@ -1,3 +1,4 @@
+import {verifyOrRebindGoogle} from "./_legacy-google-rebind.js";
 import {recordGoogleStage} from "./_legacy-google-runtime.js";
 import {pilotAllows} from "./_legacy-pilot.js";
 import {consumeGoogleNonce,readGoogleBrowserCookie} from "./_legacy-google-nonce.js";
@@ -8,7 +9,7 @@ import {matchesLegacyGoogleBinding,historicalGoogleSecret} from "./_legacy-googl
 import {consumeLoginAttempt,consumeGlobalLoginAttempt} from "./_legacy-rate-limit.js";
 import {clearLegacyFailures} from "./_legacy-lockout.js";
 import {createRecoverySession} from "./_legacy-session.js";
-export async function authenticateLegacyGoogle(env,request,credential,nonce){
+export async function authenticateLegacyGoogle(env,request,credential,nonce,password){
  const deny=async stage=>{console.warn(JSON.stringify({event:"legacy_google_denied",stage}));await recordGoogleStage(env.DB,stage);return null;};
  try{
  if(env.LEGACY_RECOVERY_ENABLED!=="true"||!env.DB||request.method!=="POST"||request.headers.get("Origin")!==new URL(request.url).origin||request.headers.get("X-Muja-Google")!=="1")return deny("configuration_or_origin");
@@ -20,9 +21,9 @@ export async function authenticateLegacyGoogle(env,request,credential,nonce){
  if(!row||!pilotAllows(env,row.registration_id)||row.locked_until>Date.now())return deny("account_or_pilot");
  if(!await verifyRegistrationOwnership(env,row))return deny("turso_ownership");
  const binding=await readMigratedGoogleBinding(env,row);
- if(!binding)return deny("historical_binding_missing_or_unavailable");
- if(!historicalGoogleSecret(env))return deny("historical_binding_secret_configuration");
- if(!matchesLegacyGoogleBinding(env,row,identity,binding))return deny("historical_binding_mismatch");
+ if(!binding||!historicalGoogleSecret(env)||!matchesLegacyGoogleBinding(env,row,identity,binding)){
+ if(!await verifyOrRebindGoogle(env,row,identity,password))return deny("historical_binding_mismatch");
+ }
  if(!await clearLegacyFailures(env.DB,row.email,row.registration_id,row.session_version))return deny("session_version");
  const session=await createRecoverySession(env,row.registration_id,row.session_version);
  if(!session)return deny("session_creation");await recordGoogleStage(env.DB,"session_created");return session;

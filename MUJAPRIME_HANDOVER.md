@@ -766,3 +766,6 @@ Bounded singleton D1 diagnostic records only stage and timestamp, admin-authenti
 
 ### Google runtime binding mismatch (2026-12-25)
 Production f8b11c9 CI 51799817446 succeeded; D1 recorded historical_binding_mismatch. Historical Vercel and Pages HMAC algorithms match in source (registration ID, current password hash, Google subject). Added optional dedicated LEGACY_GOOGLE_BINDING_SECRET for original signing key, with existing AUTH_SECRET behavior only when absent; invalid explicit key fails closed. No binding overwrite, customer mutation, or transaction hold change. Original key and password hash provenance still require verification; no claim of live login success. CI/deployment pending for this change.
+
+## Google rebind pilot (2026-12-25)
+Added opt-in D1 rebind path after verified Google token, consumed browser nonce, pilot and Turso ownership checks. Requires old D1 password for first binding, preserves historical binding. New flag LEGACY_GOOGLE_REBIND_ENABLED defaults off. SQL not applied; UI and runtime pilot pending. No transaction hold change. CI/deployment pending.
