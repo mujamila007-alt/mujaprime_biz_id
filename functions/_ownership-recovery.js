@@ -33,7 +33,9 @@ export async function approveOwnershipRequest(env,request,id,now=Date.now(),cred
 export async function consumeOwnershipGrant(env,id,grant,browser,identity,now=Date.now()){
  try{
  if(!enabled(env)||![id,grant,browser,identity].every(valid))return null;
- const row=await env.DB.prepare("UPDATE muja_ownership_requests SET consumed_at=? WHERE id=? AND grant_hash=? AND browser_hash=? AND identity_hash=? AND expires_at>? AND grant_expires>? AND consumed_at IS NULL AND reviewer_one IS NOT NULL AND reviewer_two IS NOT NULL AND reviewer_one<>reviewer_two AND NOT EXISTS (SELECT 1 FROM muja_member_auth WHERE registration_id=muja_ownership_requests.registration_id) RETURNING registration_id").bind(now,id,await hash(grant),await hash(browser),await hash(identity),now,now).first();
+ const allowed=JSON.parse(env.OWNERSHIP_REVIEWER_SUBJECTS||"[]");
+ if(!env.OWNERSHIP_REVIEWER_CLIENT_ID||env.OWNERSHIP_REVIEWER_CLIENT_ID===env.GOOGLE_CLIENT_ID||!Array.isArray(allowed)||allowed.length<2||new Set(allowed).size!==allowed.length||!allowed.every(s=>typeof s==="string"&&s.length>0&&s.length<=255&&!/[\s\x00-\x1f\x7f]/.test(s)))return null;
+ const row=await env.DB.prepare("UPDATE muja_ownership_requests SET consumed_at=? WHERE id=? AND grant_hash=? AND browser_hash=? AND identity_hash=? AND expires_at>? AND grant_expires>? AND consumed_at IS NULL AND reviewer_one IS NOT NULL AND reviewer_two IS NOT NULL AND reviewer_one<>reviewer_two AND reviewer_one IN (SELECT value FROM json_each(?)) AND reviewer_two IN (SELECT value FROM json_each(?)) AND NOT EXISTS (SELECT 1 FROM muja_member_auth WHERE registration_id=muja_ownership_requests.registration_id) RETURNING registration_id").bind(now,id,await hash(grant),await hash(browser),await hash(identity),now,now,JSON.stringify(allowed),JSON.stringify(allowed)).first();
  return row?.registration_id||null;
  }catch{return null;}
 }
