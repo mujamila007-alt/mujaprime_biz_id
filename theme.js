@@ -138,7 +138,6 @@ input:focus, textarea:focus, select:focus, .color-choice.active, .quick-action:h
             return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
         });
     }
-    function escJs(v){ return String(v == null ? '' : v).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
     function normId(v){ return String(v == null ? '' : v); }
     function safeCartArray(value){ return Array.isArray(value) ? value : []; }
     function getCart(){
@@ -232,8 +231,11 @@ input:focus, textarea:focus, select:focus, .color-choice.active, .quick-action:h
         if(!cart.length){ el.innerHTML='<div class="cart-empty"><p>Belum ada produk tersimpan</p></div>'; markSavedProducts(); return; }
         el.innerHTML=cart.map(function(i){
             var img=i.imageUrl||'https://placehold.co/68x68/1e1e2b/666';
-            return '<div class="cart-item"><a href="/detail-produk.html?id='+encodeURIComponent(i.id)+'" style="display:flex;gap:12px;text-decoration:none;flex:1;color:inherit;"><div class="cart-item-image"><img src="'+escHtml(img)+'" alt="" loading="lazy"></div><div class="cart-item-info"><div class="cart-item-name">'+escHtml(i.name||'Produk')+'</div><div class="cart-item-price">Rp'+new Intl.NumberFormat('id-ID').format(i.price||0)+'</div></div></a><button class="cart-remove" type="button" onclick="window.removeFromCart(\''+escJs(i.id)+'\')">🗑️</button></div>';
+            return '<div class="cart-item"><a href="/detail-produk.html?id='+encodeURIComponent(i.id)+'" style="display:flex;gap:12px;text-decoration:none;flex:1;color:inherit;"><div class="cart-item-image"><img src="'+escHtml(img)+'" alt="" loading="lazy"></div><div class="cart-item-info"><div class="cart-item-name">'+escHtml(i.name||'Produk')+'</div><div class="cart-item-price">Rp'+new Intl.NumberFormat('id-ID').format(i.price||0)+'</div></div></a><button class="cart-remove" type="button" data-remove-id="'+escHtml(i.id)+'" >🗑️</button></div>';
         }).join('');
+        el.querySelectorAll('[data-remove-id]').forEach(function(button){
+            button.onclick=function(){window.removeFromCart(button.dataset.removeId);};
+        });
         markSavedProducts();
     }
     function markSavedProducts(){
@@ -248,6 +250,8 @@ input:focus, textarea:focus, select:focus, .color-choice.active, .quick-action:h
             if(card) card.classList.toggle('is-cart-saved', saved);
             if(saved && el.classList.contains('btn-save')){
                 if (el.textContent !== '✓ Tersimpan di Keranjang') el.textContent = '✓ Tersimpan di Keranjang';
+            }else if(!saved && el.id==='saveProductBtn' && el.textContent==='✓ Tersimpan di Keranjang'){
+                el.textContent=el.getAttribute('data-default-title');
             }
         });
     }
@@ -262,7 +266,10 @@ input:focus, textarea:focus, select:focus, .color-choice.active, .quick-action:h
         }
         cart.push({id:p.id,name:p.name||'Produk',price:Number(p.price||0),imageUrl:p.imageUrl||'',quantity:p.quantity||1});
         saveCart(cart);
-        updateUI(); updateBadge(); markSavedProducts();
+        if(!getCart().some(function(item){return normId(item.id)===pid;})){
+            globalToast('Penyimpanan perangkat tidak tersedia.', 'warn');
+            return false;
+        }
         globalToast('✅ Produk tersimpan. Total tersimpan: '+cart.length, 'success');
         return true;
     }

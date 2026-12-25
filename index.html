@@ -958,7 +958,7 @@
                 <div class="main-category-empty">Memuat Produk...</div>
             </div>
         </section>
-        <small id="catalogNotice" role="status">Menampilkan katalog tersimpan. Memeriksa harga dan stok…</small>
+        <small id="catalogNotice" role="status">Memuat katalog, harga, dan stok…</small>
     </div></main>
 
     <details id="confirmedOrders" hidden><summary>Pesanan terkonfirmasi dalam 7 hari terakhir</summary><ul></ul></details>
@@ -1049,30 +1049,8 @@ function updateUserAvatar() {
 }
 
 function updateCartUI(){
-    var ci = document.getElementById('cartItems');
-    if(!ci) return;
-    cart = JSON.parse(localStorage.getItem('mujaCart') || '[]');
-    if(!cart.length){
-        ci.innerHTML = '<div class="cart-empty"><p style="color:#242433;">Belum ada produk tersimpan</p></div>';
-        return;
-    }
-    ci.innerHTML = cart.map(function(item){
-        var img = item.imageUrl || 'https://placehold.co/68x68/1e1e2b/666';
-        return `
-            <div class="cart-item">
-                <a href="/detail-produk.html?id=${item.id}" class="cart-item-link" style="display:flex; gap:12px; text-decoration:none; flex:1;">
-                    <div class="cart-item-image">
-                        <img src="${img}">
-                    </div>
-                    <div class="cart-item-info">
-                        <div class="cart-item-name">${item.name || 'Produk'}</div>
-                        <div class="cart-item-price">${formatRupiah(item.price)}</div>
-                    </div>
-                </a>
-                <button class="cart-remove" onclick="removeFromCart('${item.id}')">🗑️</button>
-            </div>
-        `;
-    }).join('');
+    // Render through the shared, escaped cart markup only.
+    window.MujaCart?.updateUI();
 }
 function updateCartBadge(){var b=document.getElementById('cartBadge');if(b){var n=cart.length;b.textContent=n;b.style.setProperty('display',n>0?'flex':'none','important');}}
 function addToCart(p){
