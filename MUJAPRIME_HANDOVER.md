@@ -631,3 +631,6 @@ CI #280 success, Pages f8fc96f success, all gates off, production DB binding ver
 
 ## Stage 38
 CI #285 success, Pages 39d19ee active, gates off. D1 production version confirmed; GET time_travel/bookmark succeeded without returning bookmark value to chat. Time Travel Free 7 days; restore overwrites source. Independent encrypted backup and isolated restore not executed: no verified private export transfer path. docs/reviewer-d1-backup.md records offline procedure and evidence requirements. No migration, restore, customer writes, activation or hold release.
+
+## Stage 39
+Operator screenshot 2026-12-25 confirms D1 export, DPAPI encryption/decryption verification, in-memory SQLite restore integrity_check ok, 60 total and 60 active accounts, temporary files cleaned. Backup filename D1-20261225-150738.encrypted. Evidence is operator supplied, not independently inspected archive. DPAPI tied to Windows user; portable encrypted copy recommended. Screenshot contained temporary signed export URL; do not reproduce or use it, wait for expiry before migration. No production migration or activation authorized. Transaction hold remains. OAuth secret rotation remains unconfirmed.
