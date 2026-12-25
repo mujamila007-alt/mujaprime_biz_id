@@ -778,3 +778,6 @@ CI #392 (51811633181) passed. Cloudflare canonical deployment b28d6373-cdf9-459c
 
 ### Pilot Google rebind verified (2026-12-25)
 User screenshot shows authenticated welcome and 270 historical points, transaction hold notice. Production D1 read-only checks: runtime stage session_created at 1798215297014; new rebind count 1; active configured pilot match 1; historical binding count 1. First rebind successful without historical Vercel secret. Repeat Google-only login after logout remains pending. Keep pilot restriction and transaction hold; do not expand public access yet.
+
+### Repeat Google-only pilot login PASS
+User screenshot after repeat Google login shows welcome and 270 historical points. D1 runtime session_created advanced to 1798215471840 from 1798215297014; new binding count remains 1 and historical binding count remains 1. Production deployment success. Pilot Google recovery and repeat login verified; no public expansion or transaction hold changes. Broader recovery requires separate ownership and rollout checks.
