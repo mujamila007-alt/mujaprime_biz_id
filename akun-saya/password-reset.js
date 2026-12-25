@@ -19,7 +19,6 @@ function render(){
  const holder=document.createElement("div");holder.style.margin="8px 0";
  const status=document.createElement("p");status.setAttribute("role","status");
  box.append(title,info,l1,l2,go,holder,status);panel.append(box);
- const old=document.getElementById("mp-firebase-reset");if(old)old.hidden=true,old.style.display="none";
  go.addEventListener("click",async()=>{
   holder.replaceChildren();
   if(first.value.length<12||first.value.length>128){status.textContent="Kata sandi harus 12–128 karakter.";return;}

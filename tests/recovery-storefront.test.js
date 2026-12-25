@@ -32,3 +32,9 @@ test('account entry does not issue the held legacy session POST or trust a saved
  assert.doesNotMatch(code,/fetch\(|innerHTML|legacyEmail/);
  assert.match(read('akun-saya/google-recovery.js'),/fetch\("\/api\/customer-session"/);
 });
+test('no legacy reset sender remains on the account page, D1 UI requires server opt-in',()=>{
+ for(const f of ['akun-saya/index.html','akun-saya/google-recovery.js','akun-saya/password-reset.js']){
+  assert.doesNotMatch(read(f),/sendPasswordResetEmail|mp-firebase-reset|resetPassword\(/);
+ }
+ assert.match(read('akun-saya/password-reset.js'),/if\(d\?\.enabled\)render\(\)/);
+});

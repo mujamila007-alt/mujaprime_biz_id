@@ -1595,37 +1595,13 @@ body { background-attachment: fixed !important; }
         
         <!-- POIN REDEEMS TAB - DAFTAR USER YANG MENUKAR POIN -->
         <div id="poinRedeemsTab" class="section-container" style="display:none;">
-            <div class="section-header">
-                <h2>👤 Daftar User Tukar Poin</h2>
-                <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                    <div class="search-box">
-                        <input type="text" id="poinRedeemSearchInput" placeholder="Cari nama/WA/email/hadiah..." onkeyup="if(event.key==='Enter')searchPoinRedeems()">
-                        <button onclick="searchPoinRedeems()">🔍</button>
-                        <button class="btn btn-secondary" onclick="resetPoinRedeemSearch()">✖</button>
-                    </div>
-                    <button class="btn btn-secondary" onclick="loadPoinRedeems()">🔄 Refresh</button>
-                    <button class="btn btn-secondary" onclick="exportPoinRedeemsCSV()">📥 CSV</button>
-                </div>
-            </div>
-            <p style="color:var(--text-secondary);margin-bottom:16px;">Setiap user menekan <b>Tukar Sekarang</b> di halaman Tukar Poin, datanya otomatis masuk ke daftar ini dengan status awal <b>Menunggu</b>.</p>
-            <div class="stats-grid">
-                <div class="stat-card"><h3>Total Penukaran</h3><div class="value" id="totalPoinRedeems">0</div></div>
-                <div class="stat-card"><h3>Menunggu</h3><div class="value" id="pendingPoinRedeems">0</div></div>
-                <div class="stat-card"><h3>Diproses/Selesai</h3><div class="value" id="donePoinRedeems">0</div></div>
-                <div class="stat-card"><h3>Total Poin Ditukar</h3><div class="value" id="totalRedeemedPoin">0</div></div>
-            </div>
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Tanggal</th><th>Nama</th><th>WhatsApp</th><th>Email</th><th>Hadiah</th><th>Poin</th><th>Sisa</th><th>Status</th><th>Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="poinRedeemsTableBody"></tbody>
-                </table>
-            </div>
+            <div class="section-header"><h2>Riwayat poin</h2>
+            <button class="btn btn-secondary" type="button" onclick="mpPointAudit()">Muat ulang</button></div>
+            <p>Penukaran poin masih ditahan. Sumber riwayat penukaran belum terverifikasi.</p>
+            <p>Ringkasan ini memeriksa kecocokan catatan poin lama dengan pelanggan dan pesanan. Hasilnya tidak mengubah saldo atau hak akses.</p>
+            <div class="table-wrapper" id="mpPointAuditOutput" role="status"></div>
         </div>
-        
+
         <!-- TAB ITEM KOLEKSI -->
 <div id="collectionItemsTab" class="section-container" style="display:none;">
     <div class="section-header">
@@ -2228,7 +2204,7 @@ let currentCollectionImageMethod = 'url';
         else if (tab === 'capcutMembers') { document.getElementById('capcutMembersTab').style.display = 'block'; loadManualMembers('capcut'); }
         else if (tab === 'leaderboard') { document.getElementById('leaderboardTab').style.display = 'block'; showTabData(tab,loadLeaderboardAdmin); }
         else if (tab === 'poinProducts') { document.getElementById('poinProductsTab').style.display = 'block'; showTabData(tab,loadPoinProducts); }
-        else if (tab === 'poinRedeems') { document.getElementById('poinRedeemsTab').style.display = 'block'; showTabData(tab,loadPoinRedeems); }
+        else if (tab === 'poinRedeems') { document.getElementById('poinRedeemsTab').style.display = 'block'; mpPointAudit(); }
         else if (tab === 'sections') { document.getElementById('sectionsTab').style.display = 'block'; showTabData(tab,loadSections); }
         else if (tab === 'collectionItems') { document.getElementById('collectionItemsTab').style.display = 'block'; loadCollectionGroups(); }
         else if (tab === 'orders') { document.getElementById('ordersTab').style.display = 'block'; showTabData(tab,loadOrders); }
@@ -4369,6 +4345,25 @@ function mpRenderProducts(){const list=document.getElementById("mpProductList"),
 async function mpManageProducts(){const add=document.getElementById("mpAddProduct");add.disabled=true;mpCreateEnabled=false;mpWriteEnabled=false;const list=document.getElementById("mpProductList");list.textContent="Memuat Turso...";try{const res=await fetch("/api/recovery-products-admin",{cache:"no-store",signal:AbortSignal.timeout(20000)});const d=await res.json();if(!res.ok||!Array.isArray(d.products))throw Error();mpCreateEnabled=d.createEnabled===true;mpWriteEnabled=d.writeEnabled===true;add.disabled=!mpCreateEnabled;mpProducts=d.products;mpRenderProducts();}catch{mpProducts=[];list.textContent="Gagal memuat produk Turso atau waktu tunggu habis (20 detik). Tekan Muat ulang.";}}
 function mpSaveProduct(event){event.preventDefault();}
 </script><script>
+async function mpPointAudit(){
+ const output=document.getElementById("mpPointAuditOutput");
+ output.textContent="Memeriksa riwayat poin…";
+ try{
+  const response=await fetch("/api/recovery-schema-admin?audit=1",{cache:"no-store",credentials:"same-origin",headers:{"X-Muja-Diagnostic":"1"}});
+  const data=await response.json();
+  if(!response.ok||!data.ok||!Array.isArray(data.historyChecks)||!data.inventory||data.historyChecks.reduce((n,r)=>n+r.records,0)!==data.inventory.historyRows)throw Error();
+  const table=document.createElement("table"),head=table.createTHead().insertRow();
+  for(const label of ["Status sumber","Catatan","Pelanggan ditemukan","Pesanan ditemukan","Pemilik cocok","Perubahan negatif"]){
+   const th=document.createElement("th");th.textContent=label;head.append(th);
+  }
+  const body=table.createTBody();
+  for(const row of data.historyChecks){
+   const tr=body.insertRow();
+   for(const key of ["status","records","linkedUsers","linkedOrders","sameOwner","negativeChanges"])tr.insertCell().textContent=row[key];
+  }
+  output.replaceChildren(table);
+ }catch{output.textContent="Riwayat poin belum dapat diverifikasi. Coba muat ulang.";}
+}
 async function mpOverview(view,page){
  const target=document.getElementById("mp-"+view+"-data");target.textContent="Memuat Turso...";
  try{const res=await fetch("/api/turso-admin-overview?view="+encodeURIComponent(view)+"&page="+page,{cache:"no-store",credentials:"same-origin"}),d=await res.json();if(!res.ok||!d.ok||!Array.isArray(d.rows))throw Error();target.replaceChildren();

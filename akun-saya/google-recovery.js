@@ -1,6 +1,6 @@
 const panel=document.getElementById("mp-google-recovery");
 const button=panel.querySelector("button"),logout=panel.querySelector("[data-logout]"),status=panel.querySelector("[role=status]");
-let auth,signIn,provider,signOut,emailSignIn,resetPassword;
+let auth,signIn,provider,signOut,emailSignIn;
 
 // Render only server-authorized recovery data; never use HTML from customer fields.
 const dashboard=document.createElement("section");
@@ -16,7 +16,10 @@ function renderRecoveryDashboard(session){
  for(const [tag,value] of [["h3","Dashboard akun"],["p","Nama: "+(data.name||"Pelanggan")],["p","Poin historis: "+(data.historicalPoints??"Belum tersedia")],["p","Mode baca saja — transaksi dan penukaran poin ditahan."]]){
  const el=document.createElement(tag);el.textContent=value;dashboard.append(el);
  }
- const balance=document.createElement("p");balance.textContent="Saldo tercatat: "+(data.historicalBalance==null?"Belum tersedia":"Rp "+String(data.historicalBalance));dashboard.append(balance);
+ const balance=document.createElement("p");balance.textContent="Saldo arsip (belum diverifikasi): "+(data.historicalBalance==null?"Belum tersedia":"Rp "+String(data.historicalBalance));dashboard.append(balance);
+ const redemptions=document.createElement("p");
+ redemptions.textContent="Riwayat penukaran poin belum dapat diverifikasi.";
+ dashboard.append(redemptions);
  const heading=document.createElement("h4");heading.textContent="Riwayat pesanan (maksimal 20 terbaru)";dashboard.append(heading);
  if(!Array.isArray(data.orders)||!data.orders.length){const p=document.createElement("p");p.textContent=Array.isArray(data.orders)?"Belum ada pesanan tercatat.":"Riwayat belum tersedia.";dashboard.append(p);}
  else for(const order of data.orders){const p=document.createElement("p");p.textContent=[order.product??"Produk", "Jumlah: "+(order.quantity??"-"),"Rp "+(order.amount??"-"),order.state??"-"].join(" | ");dashboard.append(p);}
@@ -53,7 +56,7 @@ async function prepare(){
  const app=await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js");
  const sdk=await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js");
  auth=sdk.initializeAuth(app.initializeApp({apiKey:c.apiKey,authDomain:c.authDomain,projectId:c.projectId},"muja-recovery"),{persistence:sdk.inMemoryPersistence,popupRedirectResolver:sdk.browserPopupRedirectResolver});
- resetPassword=sdk.sendPasswordResetEmail;emailSignIn=sdk.signInWithEmailAndPassword;signIn=sdk.signInWithPopup;provider=new sdk.GoogleAuthProvider();signOut=sdk.signOut;
+ emailSignIn=sdk.signInWithEmailAndPassword;signIn=sdk.signInWithPopup;provider=new sdk.GoogleAuthProvider();signOut=sdk.signOut;
  button.disabled=false;
  }catch{status.textContent="Konfigurasi Google gagal dimuat. Muat ulang halaman.";}
 }
@@ -112,5 +115,3 @@ logout.addEventListener("click",async()=>{
 
 const form=document.getElementById("manualLogin");
 form.addEventListener("submit",async e=>{e.preventDefault();e.stopImmediatePropagation();const current=++generation;const b=document.getElementById("loginBtn");b.disabled=true;try{const response=await fetch("/api/customer-login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"password",email:document.getElementById("loginEmail").value.trim(),password:document.getElementById("loginPassword").value})});const data=await response.json();if(response.ok&&data.ok){const check=await fetch("/api/customer-session",{credentials:"same-origin",cache:"no-store"});const session=await check.json();if(current!==generation)return;if(!check.ok||!session.authenticated){status.textContent="Sesi pelanggan belum terverifikasi.";return;}renderRecoveryDashboard(session);logout.hidden=false;status.textContent=session.dashboard?`Selamat datang, ${session.dashboard.name||"Pelanggan"}. Poin historis: ${session.dashboard.historicalPoints??"belum tersedia"}. Transaksi masih ditahan.`:"Sesi terverifikasi, tetapi data dashboard belum tersedia.";return;}if(!["RECOVERY_DISABLED","RECOVERY_WRITE_HOLD"].includes(data.code)||!auth){status.textContent=data.code==="AUTH_FAILED"?"Login tidak berhasil. Periksa kredensial atau hubungi admin.":"Login pelanggan belum tersedia.";return;}const result=await emailSignIn(auth,document.getElementById("loginEmail").value.trim(),document.getElementById("loginPassword").value);await verifySession(result.user);}catch(e){showError(e);}finally{b.disabled=false;document.getElementById("loginPassword").value="";}},true);
-
-const reset=document.createElement("button");reset.type="button";reset.id="mp-firebase-reset";reset.textContent="Reset kata sandi Firebase";reset.style.cssText="display:block;margin:10px auto;background:transparent;border:0;color:inherit;text-decoration:underline;cursor:pointer";form.append(reset);reset.addEventListener("click",async()=>{const field=document.getElementById("loginEmail");if(!auth||!field.value||!field.validity.valid){status.textContent="Masukkan email yang valid terlebih dahulu.";return;}reset.disabled=true;try{await resetPassword(auth,field.value.trim());status.textContent="Jika akun Firebase tersedia, petunjuk reset dikirim ke email.";}catch{status.textContent="Permintaan reset belum dapat diproses. Coba lagi nanti.";}finally{reset.disabled=false;}});

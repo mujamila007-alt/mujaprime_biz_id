@@ -61,6 +61,22 @@ export async function onRequest({request,env}){
   if(cells?.length===fields.length&&cells.every(c=>c.type==="integer"&&Number.isSafeInteger(Number(c.value))))
    inventory=Object.fromEntries(fields.map((k,i)=>[k,Number(cells[i].value)]));
  }catch{}
- return reply({ok:true,schema,audit,rewardTables,inventory,readOnly:true,checkoutEnabled:false});
+ let historyChecks=null;
+ try{
+  const sql=`SELECT match_status,count(*),count(u.id),count(o.id),
+    sum(CASE WHEN o.user_id=h.user_id AND u.id IS NOT NULL THEN 1 ELSE 0 END),
+    sum(CASE WHEN h.points_added<0 THEN 1 ELSE 0 END)
+    FROM legacy_point_history h LEFT JOIN users u ON u.id=h.user_id
+    LEFT JOIN orders o ON o.id=h.original_order_id
+    GROUP BY match_status ORDER BY match_status LIMIT 30`;
+  const rows=(await tursoExecute(env,[{sql}]))[0]?.response?.result?.rows;
+  if(Array.isArray(rows))historyChecks=rows.map(row=>{
+   if(row.length!==6||row.slice(1).some(c=>c.type!=="integer"||!/^\d+$/.test(c.value)||!Number.isSafeInteger(Number(c.value))))throw Error("count");
+   const [records,linkedUsers,linkedOrders,sameOwner,negativeChanges]=row.slice(1).map(c=>Number(c.value));
+   const status=/^[a-z_]{1,48}$/i.test(row[0]?.value||"")?row[0].value:"unknown";
+   return {status,records,linkedUsers,linkedOrders,sameOwner,negativeChanges};
+  });
+ }catch{}
+ return reply({ok:true,schema,audit,rewardTables,inventory,historyChecks,readOnly:true,checkoutEnabled:false});
  }catch{return reply({ok:false,code:"SCHEMA_UNAVAILABLE_"+stage},503);}
 }
