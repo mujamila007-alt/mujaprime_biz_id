@@ -4393,13 +4393,13 @@ document.addEventListener("DOMContentLoaded",()=>{
  button.onclick=async()=>{button.disabled=true;try{
  const res=await fetch("/api/reviewer-enrollment",{credentials:"same-origin",cache:"no-store"}),d=await res.json();
  if(!res.ok||d.enabled!==true){status.textContent="Terkunci — verifikasi belum diaktifkan.";return;}
- const post=async body=>{const response=await fetch("/api/reviewer-enrollment",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","X-Muja-Diagnostic":"1"},body:JSON.stringify(body)});if(!response.ok)throw Error("Verification unavailable");return response.json();};
+ const post=async body=>{const response=await fetch("/api/reviewer-enrollment",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","X-Muja-Diagnostic":"1"},body:JSON.stringify(body)});const data=await response.json();if(!response.ok){const allowed=/^(TOKEN_FORMAT|TOKEN_HEADER|TOKEN_AUDIENCE|TOKEN_CLAIMS|TOKEN_NONCE|JWKS_UNAVAILABLE|JWKS_KEY|SIGNATURE_RUNTIME|TOKEN_SIGNATURE|CONFIGURATION|REQUEST_ORIGIN|ADMIN_OR_NONCE|RATE_LIMIT_OR_STORAGE|BROWSER_COOKIE|NONCE_EXPIRED_OR_MISMATCH|VERIFICATION_RUNTIME|VERIFICATION_FAILED)$/;throw Error(allowed.test(data.reason)?data.reason:"HTTP "+response.status);}return data;};
  const c=await post({action:"challenge"});if(!c.ok||!/^\d+-[\w-]+\.apps\.googleusercontent\.com$/.test(c.clientId)||!/^[A-Za-z0-9_-]{43}$/.test(c.nonce))throw Error("Invalid challenge");
  if(!window.google?.accounts?.id)await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=resolve;s.onerror=reject;document.head.append(s);});
  mount.replaceChildren();let used=false;
- window.google.accounts.id.initialize({client_id:c.clientId,nonce:c.nonce,auto_select:false,ux_mode:"popup",callback:async response=>{if(used||typeof response?.credential!=="string")return;used=true;mount.replaceChildren();try{const result=await post({action:"verify",credential:response.credential,nonce:c.nonce});status.textContent=result.ok?"Identitas Google terverifikasi — bukan aktivasi akun.":"Verifikasi gagal.";}catch{status.textContent="Verifikasi gagal.";} }});
+ window.google.accounts.id.initialize({client_id:c.clientId,nonce:c.nonce,auto_select:false,ux_mode:"popup",callback:async response=>{if(used||typeof response?.credential!=="string")return;used=true;mount.replaceChildren();try{const result=await post({action:"verify",credential:response.credential,nonce:c.nonce});status.textContent=result.ok?"Identitas Google terverifikasi — bukan aktivasi akun.":"Verifikasi gagal.";}catch(error){status.textContent="Verifikasi gagal — "+error.message;} }});
  window.google.accounts.id.renderButton(mount,{theme:"outline",size:"large",text:"signin_with"});status.textContent="Pilih akun Google admin.";
- }catch{status.textContent="Verifikasi belum tersedia.";}finally{button.disabled=false;}};
+ }catch(error){status.textContent="Verifikasi belum tersedia — "+error.message;}finally{button.disabled=false;}};
 });
 </script></body>
 </html>
