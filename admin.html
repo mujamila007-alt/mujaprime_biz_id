@@ -4502,7 +4502,7 @@ async function mpDashboardExtras(target){
 }
 </script><script>
 document.addEventListener("DOMContentLoaded",()=>{
- if(location.origin!=="https://mujaprime-biz-id.pages.dev")return;
+ if(!["https://mujaprime-biz-id.pages.dev","https://www.mujaprime.biz.id"].includes(location.origin))return;
  const panel=document.getElementById("systemTab");if(!panel)return;
  const button=document.createElement("button"),out=document.createElement("p");
  button.type="button";button.className="btn btn-secondary";button.textContent="Uji runtime scrypt (sintetis)";
