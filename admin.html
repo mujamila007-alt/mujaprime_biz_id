@@ -2720,9 +2720,9 @@ let currentCollectionImageMethod = 'url';
             const managedMode = manualMode || autoMode;
             const ready = state.temporaryReady === true;
             if (state.controlAvailable === false) {
-                if (badge) { badge.textContent='KONTROL FAILOVER TERGANGGU'; badge.className='health-badge health-danger'; }
+                if (badge) { badge.textContent=state.code==='REPLICA_NOT_VERIFIED'?'CADANGAN BELUM TERVERIFIKASI':'KONTROL FAILOVER TERGANGGU'; badge.className='health-badge health-danger'; }
                 const status = function(probe) { return probe && probe.reachable ? 'Dapat dibaca' : ('Tidak dapat dibaca (' + (probe && probe.code || 'unknown') + ')'); };
-                if (details) details.textContent='Primary: ' + status(state.primary) + ' | Temporary: ' + status(state.temporary) + ' | Status kontrol Neon: ' + (state.code || 'tidak tersedia');
+                if (details) details.textContent='Primary: ' + status(state.primary) + ' | Temporary: ' + status(state.temporary) + ' | Status kontrol: ' + (state.code || 'tidak tersedia');
                 if (message) message.textContent='Database aktif belum dapat dipastikan. Katalog publik dapat menggunakan salinan cadangan hanya-baca. Perpindahan transaksi dan sinkronisasi dikunci sampai status persisten dapat diverifikasi.';
                 return state;
             }
@@ -4486,7 +4486,7 @@ async function mpOverview(view,page){
  const wrap=document.createElement("div");wrap.className="table-wrapper";const table=document.createElement("table"),head=table.createTHead().insertRow();for(const label of view==="customers"?["ID","Nama","Email","WhatsApp","Aktif","Poin"]:["ID","Produk","Jumlah","Nilai","Status"]){const th=document.createElement("th");th.textContent=label;head.append(th);}const body=table.createTBody();for(const row of d.rows){const tr=body.insertRow();row.forEach(v=>tr.insertCell().textContent=v??"—");}wrap.append(table);target.append(wrap);for(const [label,p,enabled] of [["Sebelumnya",page-1,page>0],["Berikutnya",page+1,d.hasMore]]){const b=document.createElement("button");b.className="btn btn-secondary";b.textContent=label;b.disabled=!enabled;b.onclick=()=>mpOverview(view,p);target.append(b);}
  }catch{target.textContent="Data Turso belum dapat dimuat. Silakan muat ulang.";}
 }
-document.addEventListener("DOMContentLoaded",()=>{const system=document.getElementById("systemTab");for(const id of ["firestoreAuditPanel","firebaseFailoverPanel"]){const el=document.getElementById(id);if(el){el.querySelectorAll("button").forEach(b=>{b.disabled=true;b.removeAttribute("onclick");});system.append(el);}}});
+document.addEventListener("DOMContentLoaded",()=>{const system=document.getElementById("systemTab");for(const id of ["firestoreAuditPanel","firebaseFailoverPanel"]){const el=document.getElementById(id);if(el){el.querySelectorAll("button").forEach(b=>{b.disabled=true;b.removeAttribute("onclick");});if(id==="firebaseFailoverPanel"){const refresh=document.createElement("button");refresh.type="button";refresh.textContent="Periksa status read-only";refresh.addEventListener("click",()=>loadFirebaseFailoverStatus());el.append(refresh);loadFirebaseFailoverStatus();}system.append(el);}}});
 </script><script>
 async function mpDashboardExtras(target){
  const wrap=document.createElement("div");wrap.className="mp-overview-extras";target.append(wrap);
