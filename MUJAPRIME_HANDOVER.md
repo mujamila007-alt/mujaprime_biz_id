@@ -682,3 +682,6 @@ CI #325 success (51765032616), Pages 9038c53 success, no recovery flags enabled.
 
 ## Stage 60
 CI #329 success (51765255361), Pages production 803c64a success, no recovery gates enabled. Reviewed authenticated GET diagnostic: fixed Google URL, no user credentials, no key consumption from isolation, no-store, fixed result codes. Bare and signal-only may follow default redirects; bare and redirect-only requests may outlive three-second wait. Diagnostic only, not authentication. No CI repair required. Ready for one authenticated operator probe; actual runtime result pending. No customer DML, configuration changes or hold release. Documentation commit CI/deployment pending.
+
+## Stage 61
+Operator screenshot: standard/minimal TypeError REDIRECT; signal-only HTTP 200; redirect-only TypeError; bare HTTP 200. Evidence isolates redirect:error option. Changed verifier and diagnostic to redirect:manual; existing !res.ok rejects all 3xx, no redirect following in verifier. Regression includes HTTP 302 rejection. No changes to signature checks, customer data, flags or transaction hold. CI/deployment and authenticated live retest pending.
