@@ -755,3 +755,6 @@ D1 read-only check of the migrated binding account: active, zero failed attempts
 
 ### Pilot admin diagnostic
 Added authenticated, same-origin read-only pilot status endpoint and customer panel. Reports D1 lock, binding presence, session version and live Turso ownership code without exposing identifiers or secrets. Reset remains disabled; HMAC mismatch not proven. No database writes or hold changes. CI and runtime pending.
+
+### Pilot diagnostic HTTP 503 correction
+User screenshot confirmed RECOVERY_WRITE_HOLD from middleware. Changed read-only diagnostic and admin fetch to GET, retained admin authentication, canonical origin and custom header, rejected cross-site requests. Added hold regression tests. No middleware exception, customer writes or transaction hold changes. CI/runtime pending.

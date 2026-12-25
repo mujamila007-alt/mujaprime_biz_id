@@ -2,8 +2,8 @@ import {readAdminToken} from "../_admin-auth.js";
 import {diagnoseRegistrationOwnership} from "../_legacy-ownership.js";
 export async function onRequest({request,env}){
  const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
- if(request.method!=="POST")return reply({ok:false},405);
- if(new URL(request.url).origin!=="https://www.mujaprime.biz.id"||request.headers.get("Origin")!==new URL(request.url).origin||request.headers.get("X-Muja-Diagnostic")!=="1")return reply({ok:false},403);
+ if(request.method!=="GET")return reply({ok:false},405);
+ if(new URL(request.url).origin!=="https://www.mujaprime.biz.id"||(request.headers.get("Origin")!==null&&request.headers.get("Origin")!==new URL(request.url).origin)||request.headers.get("X-Muja-Diagnostic")!=="1"||request.headers.get("Sec-Fetch-Site")==="cross-site")return reply({ok:false},403);
  if(!await readAdminToken(request,env))return reply({ok:false},401);
  let stage="D1_BINDING";
  try{

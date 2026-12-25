@@ -16,3 +16,7 @@ test("recovery blocks business mutations and registration",async()=>{
  assert.equal(r.status,503);assert.equal((await r.json()).checkoutEnabled,false);
  }
 });
+
+import {onRequest as pilotStatus} from "../functions/api/recovery-pilot-auth-status.js";
+test("pilot read-only diagnostic passes hold but requires admin",async()=>{const request=new Request("https://www.mujaprime.biz.id/api/recovery-pilot-auth-status",{headers:{"X-Muja-Diagnostic":"1"}});const r=await hold({request,env:{},next:()=>pilotStatus({request,env:{}})});assert.equal(r.status,401);});
+test("pilot diagnostic POST remains blocked",async()=>{const r=await hold({request:new Request("https://www.mujaprime.biz.id/api/recovery-pilot-auth-status",{method:"POST"}),env:{},next:()=>{throw Error("unexpected pass")}});assert.equal(r.status,503);});
