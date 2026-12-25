@@ -38,3 +38,9 @@ test('no legacy reset sender remains on the account page, D1 UI requires server 
  }
  assert.match(read('akun-saya/password-reset.js'),/if\(d\?\.enabled\)render\(\)/);
 });
+test('pilot does not wait for the legacy email SDK on page load',()=>{
+ const source=read('akun-saya/google-recovery.js');
+ assert.equal(source.match(/prepareEmailAdapter\(\)/g).length,2);
+ assert.match(source,/\["RECOVERY_DISABLED","RECOVERY_WRITE_HOLD"\]\.includes\(data.code\)\|\|!await prepareEmailAdapter\(\)/);
+ assert.doesNotMatch(source.slice(source.indexOf('function prepareEmailAdapter'),source.indexOf('let gisLoad')),/status\.textContent|button\.disabled/);
+});
