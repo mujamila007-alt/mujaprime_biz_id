@@ -14,6 +14,10 @@ test("reset consumes grant, revokes session, rejects replay and rolls back on fa
  const env={DB,LEGACY_PASSWORD_RESET_ENABLED:"true",LEGACY_RECOVERY_ENABLED:"true",LEGACY_PILOT_ENABLED:"true",LEGACY_PILOT_REGISTRATION_ID:"pilot",TURSO_DATABASE_URL:"libsql://mujaprime-production-mujamila.aws-ap-southeast-1.turso.io",TURSO_AUTH_TOKEN:"synthetic"};
  const token="A".repeat(43),digest=createHash("sha256").update("muja-password-reset-v1:"+token).digest("hex");
  db.prepare("INSERT INTO muja_password_reset_grant VALUES(?,?,1,?,NULL)").run(digest,"pilot",Date.now()+60000);
+ db.prepare("UPDATE muja_password_reset_grant SET expires_at=?").run(Date.now()-1000);
+ assert.equal(await consumePasswordReset(env,"pilot",token,"synthetic-password"),false);
+ assert.equal(db.prepare("SELECT session_version FROM muja_member_auth").get().session_version,1);
+ db.prepare("UPDATE muja_password_reset_grant SET expires_at=?").run(Date.now()+60000);
  db.exec("CREATE TRIGGER fail_consume BEFORE UPDATE ON muja_password_reset_grant BEGIN SELECT RAISE(ABORT,'synthetic failure'); END");
  assert.equal(await consumePasswordReset(env,"pilot",token,"synthetic-password"),false);
  assert.equal(db.prepare("SELECT session_version FROM muja_member_auth").get().session_version,1);

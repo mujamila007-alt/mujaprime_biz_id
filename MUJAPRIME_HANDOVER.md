@@ -808,3 +808,6 @@ CI #402 and deployment 9e864539 passed. Added isolated SQLite batch rollback, pa
 
 ### Reset grant issuer foundation
 CI #403 and canonical e8f22b50 previously verified. Added internal issuer requiring signed Google credential, consumed browser nonce, rate limits, existing D1 subject binding, pilot and Turso ownership; conditional insert binds session version, five-minute expiry. Admin UI exposes authenticated read-only flag status only; no grant or password exposed to admin. No public reset route, production migration or flag changes. Isolated D1 runtime and issuer tests pending; do not activate.
+
+### Reset test follow-up
+CI #404 and canonical b7cff915 verified success; reset flag OFF. Added issuer denial gate tests and expired-grant SQLite regression. Actual D1 runtime and successful signed Google issuance tests remain pending. No production database or hold changes.
