@@ -802,3 +802,6 @@ Canonical 62a30d53 deployed but CI failed dashboard isolation fixture. Updated s
 
 ### Password reset internal foundation
 CI #401 passed, canonical 22aee759 succeeded. Added disabled-by-default internal reset consumer and unapplied grant schema. Purpose-separated digest, pilot and Turso ownership checks, version-bound grant and session increment in D1 batch. Added gate tests only; atomic batch/replay runtime tests, trusted grant issuance and admin UI remain pending. No production schema or customer mutations; reset flag remains OFF.
+
+### Reset atomicity test
+CI #402 and deployment 9e864539 passed. Added isolated SQLite batch rollback, password verification, version increment and replay tests. No production migration or flag changes. Trusted grant issuance and admin integration still pending; tests do not establish actual D1 runtime atomicity.
