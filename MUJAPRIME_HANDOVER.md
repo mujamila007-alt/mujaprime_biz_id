@@ -622,3 +622,6 @@ CI #268 success; Pages 4097b63 success; no activation flags true. 25de39f adds a
 
 ## Stage 35
 CI #274 success; Pages 0690273 success, no activation flags true. D1 sqlite_master read-only audit returned only _cf_KV and muja_member_auth; rows_written=0, changed_db=false. Reviewer nonce/rate schemas absent. 0ed1eaf wires admin GIS only after authenticated enabled readiness and challenge; no persistent token storage or display. Updated synthetic flow exercises actual middleware and endpoint, signed proof, missing browser cookie and replay, boolean response. Latest CI and deployment pending. Real browser/CSP and secret rotation unverified. No production migration, activation, customer writes or hold release.
+
+## Stage 36
+CI #278 completed success; Pages 216d87e success. Reviewer SQL additive tables and indexes reviewed; global 5/min budget permits two complete flows. 87427f2 adds isolated SQLite repeatable migration/rollback test, 4758fa7 CI. docs/reviewer-d1-rollout.md documents backup, preflight and disable-first rollback. Actual browser popup, service worker behavior and secret rotation unverified. No production DDL, activation, customer writes or hold release. New CI pending.
