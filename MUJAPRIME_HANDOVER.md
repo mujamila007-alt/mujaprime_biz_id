@@ -793,3 +793,6 @@ CI #397 passed and canonical 34a85c7 succeeded. Added admin schema inspection bu
 
 ### Schema diagnostic 503 follow-up
 User observed SCHEMA_UNAVAILABLE. Replaced parameterized table-valued pragma with fixed allowlisted PRAGMA table_info statements, separate result handling and sanitized stage codes. Empty table schema now distinguishable. No database writes; runtime confirmation pending.
+
+### Historical balance and order history
+Admin runtime schema confirmed users.balance and orders.user_id/product/qty/amount/state/created. Added pilot-only read-only balance and latest 20 orders scoped to verified session ID, with independent history failure handling. No writes, no hold changes. CI and runtime pending; reset authorization remains pending.

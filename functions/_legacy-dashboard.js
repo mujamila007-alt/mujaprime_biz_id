@@ -12,11 +12,17 @@ export async function readRecoveryDashboard(env,token){
  if(!await verifyRegistrationOwnership(env,row))return deny("ownership");
  const u=new URL(env.TURSO_DATABASE_URL);
  if(u.protocol!=="libsql:"||u.hostname!=="mujaprime-production-mujamila.aws-ap-southeast-1.turso.io"||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))return deny("database_target");
- const result=await tursoExecute(env,[{sql:"SELECT id,name,points,email FROM users WHERE id=? LIMIT 2",args:[session.id]}]);
+ const result=await tursoExecute(env,[{sql:"SELECT id,name,points,email,balance FROM users WHERE id=? LIMIT 2",args:[session.id]}]);
  const rows=result[0]?.response?.result?.rows;
  if(!Array.isArray(rows)||rows.length!==1||rows[0][0]?.value!==session.id)return deny("database_identity");
  if(typeof rows[0][3]?.value!=="string"||rows[0][3].value.trim().toLowerCase()!==row.email)return deny("email_mismatch");
+ let orders=null;
+ try{
+ const history=await tursoExecute(env,[{sql:"SELECT product,qty,amount,state,created FROM orders WHERE user_id=? ORDER BY created DESC,id DESC LIMIT 20",args:[session.id]}]);
+ const items=history[0]?.response?.result?.rows;
+ if(Array.isArray(items))orders=items.map(r=>({product:r[0]?.value??null,quantity:r[1]?.value??null,amount:r[2]?.value??null,state:r[3]?.value??null,created:r[4]?.value??null}));
+ }catch{console.warn(JSON.stringify({event:"legacy_dashboard_orders_unavailable"}));}
  if(!await verifyRecoverySession(env,env.DB,token))return deny("session_recheck");
- return {name:rows[0][1]?.value??null,historicalPoints:rows[0][2]?.value??null,readOnly:true,checkoutEnabled:false,redemptionEnabled:false};
+ return {name:rows[0][1]?.value??null,historicalPoints:rows[0][2]?.value??null,historicalBalance:rows[0][4]?.value??null,orders,readOnly:true,checkoutEnabled:false,redemptionEnabled:false};
  }catch{return deny("runtime");}
 }

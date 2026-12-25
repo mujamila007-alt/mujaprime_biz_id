@@ -16,6 +16,10 @@ function renderRecoveryDashboard(session){
  for(const [tag,value] of [["h3","Dashboard akun"],["p","Nama: "+(data.name||"Pelanggan")],["p","Poin historis: "+(data.historicalPoints??"Belum tersedia")],["p","Mode baca saja — transaksi dan penukaran poin ditahan."]]){
  const el=document.createElement(tag);el.textContent=value;dashboard.append(el);
  }
+ const balance=document.createElement("p");balance.textContent="Saldo tercatat: "+(data.historicalBalance==null?"Belum tersedia":"Rp "+String(data.historicalBalance));dashboard.append(balance);
+ const heading=document.createElement("h4");heading.textContent="Riwayat pesanan (maksimal 20 terbaru)";dashboard.append(heading);
+ if(!Array.isArray(data.orders)||!data.orders.length){const p=document.createElement("p");p.textContent=Array.isArray(data.orders)?"Belum ada pesanan tercatat.":"Riwayat belum tersedia.";dashboard.append(p);}
+ else for(const order of data.orders){const p=document.createElement("p");p.textContent=[order.product??"Produk", "Jumlah: "+(order.quantity??"-"),"Rp "+(order.amount??"-"),order.state??"-"].join(" | ");dashboard.append(p);}
  logout.hidden=false;
 }
 async function restoreRecoveryDashboard(){
