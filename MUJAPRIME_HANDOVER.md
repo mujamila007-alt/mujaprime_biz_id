@@ -616,3 +616,6 @@ Pages 1e56b7e success; reviewer client matches supplied ID, distinct from custom
 
 ## Stage 33
 CI #263 completed success; Pages 2797242 active, no recovery/pilot/diagnostic/enrollment flags true. 40be23b internal enrollment challenge requires admin session, canonical POST, separate audience, rate limits, 32-byte browser secret and 5-minute HttpOnly nonce cookie. 56ea30a dormant GIS adapter uses popup and one callback, no token persistence; not wired to admin UI or any route. b03a211 synthetic RSA/SQLite proof and replay tests plus GIS mock; 118b312 CI. Actual GIS, reviewer enrollment and D1 historical binding remain untested; no migration, activation, customer writes or hold release. Latest CI/deployment pending.
+
+## Stage 34
+CI #268 success; Pages 4097b63 success; no activation flags true. 25de39f adds admin-only reviewer endpoint with GET readiness, gated POST challenge/verify, bounded body, generic boolean proof, no subject returned or enrollment writes. 2c270cb narrowly permits canonical gated POST in middleware; checkout hold unchanged. 864cb9e adds locked readiness panel in admin.html, no GIS script loaded or token submitted yet. 1af3b3d route/middleware tests; ab715ce CI. No production migration, flags enabled, customer writes or hold release. Actual browser and latest CI/deployment pending. Secret rotation still unconfirmed.
