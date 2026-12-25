@@ -27,10 +27,10 @@ test("admin challenge and signed proof are browser bound and single use",async()
  const input=b({alg:"RS256",kid:"test"})+"."+b({iss:"https://accounts.google.com",aud:challenge.clientId,sub:"synthetic-reviewer",email:"reviewer@example.com",email_verified:true,iat:now,exp:now+3600,nonce:challenge.nonce});
  const token=input+"."+sign("RSA-SHA256",Buffer.from(input),privateKey).toString("base64url");
  const body={action:"verify",credential:token,nonce:challenge.nonce};
- assert.equal((await send(base,body)).status,403);
+ const missing=await send(base,body);assert.equal(missing.status,403);assert.deepEqual(await missing.json(),{ok:false,reason:"BROWSER_COOKIE"});
  const bound=base+"; "+challenge.cookie.split(";")[0];
  const proof=await send(bound,body);assert.equal(proof.status,200);assert.deepEqual(await proof.json(),{ok:true});
- assert.equal((await send(bound,body)).status,403);
+ const replay=await send(bound,body);assert.equal(replay.status,403);assert.deepEqual(await replay.json(),{ok:false,reason:"NONCE_EXPIRED_OR_MISMATCH"});
  }finally{globalThis.fetch=original;sql.close();}
 });
 test("GIS adapter submits credential only once",async()=>{
