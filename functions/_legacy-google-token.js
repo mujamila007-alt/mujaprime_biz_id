@@ -1,12 +1,13 @@
 import {Buffer} from "node:buffer";
 let cachedKeys=null,expires=0;
-async function getKeys(kid){
- if(cachedKeys&&Date.now()<expires&&cachedKeys.some(k=>k.kid===kid))return cachedKeys;
+async function getKeys(kid,force=false,metrics=null,timeoutMs=8000){
+ if(!force&&cachedKeys&&Date.now()<expires&&cachedKeys.some(k=>k.kid===kid))return cachedKeys;
  let res,data,last="JWKS_NETWORK";
  for(const url of ["https://www.googleapis.com/oauth2/v3/certs","https://www.googleapis.com/oauth2/v3/certs"]){
- const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),8000);
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);
  try{
  res=await fetch(url,{redirect:"error",signal:controller.signal,headers:{Accept:"application/json"}});
+ if(metrics)metrics.upstreamStatus=res.status;
  if(!res.ok){last="JWKS_HTTP";continue;}
  try{data=await res.json();}catch{last=controller.signal.aborted?"JWKS_TIMEOUT":"JWKS_JSON";continue;}
  if(!Array.isArray(data?.keys)||!data.keys.length||data.keys.length>32||data.keys.some(k=>!k||typeof k!=="object")){last="JWKS_FORMAT";continue;}
@@ -37,4 +38,15 @@ export async function verifyGoogleIdentity(env,credential,now=Math.floor(Date.no
  if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,Buffer.from(s,"base64url"),new TextEncoder().encode(h+"."+p)))return fail("TOKEN_SIGNATURE");
  return {sub:claims.sub,email:claims.email.trim().toLowerCase(),email_verified:true};
  }catch(error){return fail(stage==="JWKS_UNAVAILABLE"&&["JWKS_NETWORK","JWKS_TIMEOUT","JWKS_HTTP","JWKS_JSON","JWKS_FORMAT"].includes(error?.message)?error.message:stage);}
+}
+
+export async function probeGoogleKeys(timeoutMs=8000){
+ const start=Date.now(),metrics={upstreamStatus:null};
+ try{
+ const keys=await getKeys(null,true,metrics,timeoutMs);
+ const candidates=keys.filter(k=>k.kty==="RSA"&&k.alg==="RS256"&&k.use==="sig"&&typeof k.kid==="string");
+ if(!candidates.length)return {ok:false,reason:"JWKS_KEY",...metrics,elapsedMs:Date.now()-start};
+ try{await crypto.subtle.importKey("jwk",candidates[0],{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);}catch{return {ok:false,reason:"SIGNATURE_RUNTIME",...metrics,elapsedMs:Date.now()-start};}
+ return {ok:true,reason:"JWKS_OK",...metrics,elapsedMs:Date.now()-start};
+ }catch(e){return {ok:false,reason:["JWKS_NETWORK","JWKS_TIMEOUT","JWKS_HTTP","JWKS_JSON","JWKS_FORMAT"].includes(e?.message)?e.message:"JWKS_UNAVAILABLE",...metrics,elapsedMs:Date.now()-start};}
 }
