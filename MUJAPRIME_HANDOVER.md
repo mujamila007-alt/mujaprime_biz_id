@@ -697,3 +697,6 @@ Operator screenshot reports identity Google verified, not account activation. Pr
 
 ## Stage 65
 CI #337 completed success (51766526682), Pages production e3c4f85 deployment 61f42f66-f4e7-43ca-a6d4-118dedb83860 success; no recovery gates enabled. D1 aggregate read-only query confirms 60 total, 60 active, zero rows written and changed_db false. Middleware retains RECOVERY_WRITE_HOLD with explicit existing exceptions. Operator Google identity proof is not reviewer authorization. No customer DML, flag changes or hold release. Reviewer authorization pending; no subject inferred from email or screenshot. Documentation commit CI/deployment pending.
+
+## Stage 66
+CI #338 success (51767025167), Pages d721f9e success, no recovery gates enabled. Reviewed reviewer enrollment and authorization separation. Hardened ownership reviewer verifier to reject shared customer OAuth audience and whitespace/control characters in subject allowlist (a8c75e3). Existing minimum two distinct subjects and signed token checks retained. No subjects enrolled or inferred; no customer DML, flag changes or hold release. New CI/deployment pending; actual reviewer authorization and browser-bound nonce consumption at authorization call sites require verification before activation.
