@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
-import {verifyGoogleIdentity} from '../functions/_legacy-google-token.js';
+import {verifyGoogleIdentity,probeGoogleKeys} from '../functions/_legacy-google-token.js';
 import {authenticateLegacyGoogle} from '../functions/_legacy-google-login.js';
 test('signed Google token claims and signature',async()=>{
  const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
@@ -24,5 +24,13 @@ test('signed Google token claims and signature',async()=>{
  for(const [reason,fetcher] of [['JWKS_NETWORK',async()=>{throw Error('private detail')}],['JWKS_HTTP',async()=>new Response('',{status:503})],['JWKS_JSON',async()=>new Response('not json')],['JWKS_FORMAT',async()=>Response.json({keys:[]})]]){
  globalThis.fetch=fetcher;const diagnostic={};assert.equal(await verifyGoogleIdentity(env,t,now,null,diagnostic),null);assert.deepEqual(diagnostic,{reason});
  }
+ }finally{globalThis.fetch=original;}
+});
+
+test('runtime probe aborts both timed-out attempts without token',async()=>{
+ const original=globalThis.fetch;let calls=0;
+ try{
+ globalThis.fetch=async(url,{signal})=>{calls++;return new Promise((resolve,reject)=>signal.addEventListener("abort",()=>reject(Error("aborted")),{once:true}));};
+ const result=await probeGoogleKeys(5);assert.equal(result.ok,false);assert.equal(result.reason,"JWKS_TIMEOUT");assert.equal(calls,2);
  }finally{globalThis.fetch=original;}
 });
