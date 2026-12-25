@@ -19,7 +19,9 @@ export async function authenticateLegacyGoogle(env,request,credential,nonce){
  if(!row||!pilotAllows(env,row.registration_id)||row.locked_until>Date.now())return deny("account_or_pilot");
  if(!await verifyRegistrationOwnership(env,row))return deny("turso_ownership");
  const binding=await readMigratedGoogleBinding(env,row);
- if(!matchesLegacyGoogleBinding(env,row,identity,binding))return deny("historical_binding");
+ if(!binding)return deny("historical_binding_missing_or_unavailable");
+ if(typeof env.AUTH_SECRET!=="string"||env.AUTH_SECRET.length<24)return deny("historical_binding_secret_configuration");
+ if(!matchesLegacyGoogleBinding(env,row,identity,binding))return deny("historical_binding_mismatch");
  if(!await clearLegacyFailures(env.DB,row.email,row.registration_id,row.session_version))return deny("session_version");
  const session=await createRecoverySession(env,row.registration_id,row.session_version);
  return session||deny("session_creation");
