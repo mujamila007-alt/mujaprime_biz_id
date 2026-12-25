@@ -67,3 +67,11 @@ test("reviewer authorization rejects unsafe configuration and replay",async()=>{
  assert.equal(await consumeReviewerNonce(DB,expired,browser,301000),false);
  }finally{globalThis.fetch=original;sql.close();}
 });
+
+ test("provenance is internal and generated only after verified proof",()=>{
+ const source=readFileSync(new URL("../functions/_reviewer-enrollment.js",import.meta.url),"utf8");
+ assert.ok(source.indexOf("const provenance=")>source.indexOf("if(!await consumeReviewerNonce"));
+ assert.match(source,/reviewer-subject-v1/);assert.match(source,/reviewer-proof-v1/);
+ const routeSource=readFileSync(new URL("../functions/api/reviewer-enrollment.js",import.meta.url),"utf8");
+ assert.match(routeSource,/proof\?\{ok:true\}/);
+ });
