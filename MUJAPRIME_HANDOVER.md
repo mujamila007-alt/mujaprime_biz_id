@@ -733,3 +733,6 @@ Created isolated mujaprime-reviewer-test, applied candidate nonce and provenance
 
 ## Customer authentication recovery — 2026-12-25
 Added gated customer session d000620, login 4d02187, middleware 678218f, account password UI 6cda866 and disabled recovery fallback/logout header fix f5df6fb. CI for 6cda866 completed success (51773957366). No flags enabled or customer data changes performed by these edits. Registration, legacy Google browser integration, authenticated dashboard and end-to-end runtime remain unverified. Keep transaction hold and recovery gates unchanged. Latest CI and deployment pending.
+
+## CI #371 follow-up
+Update synthetic password ownership and dashboard fixtures to Turso pipeline responses, including duplicate identity rejection. No production data, schema or flags changed. Unbound reconciliation remains fail-closed pending independent review; CI and runtime verification pending.

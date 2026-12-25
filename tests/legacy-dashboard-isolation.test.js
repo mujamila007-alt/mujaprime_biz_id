@@ -11,11 +11,10 @@ test('dashboard uses session ID only and rejects foreign Turso result',async()=>
  const original=globalThis.fetch;let returned='a',email='a@example.com',duplicate=false,offline=false;
  try{
  globalThis.fetch=async(url,options)=>{
- if(String(url)==='https://oauth2.googleapis.com/token')return Response.json({access_token:'synthetic'});
- if(String(url).includes('firestore.googleapis.com')&&offline)return new Response(null,{status:503});
- if(String(url).includes('firestore.googleapis.com'))return Response.json({name:'projects/shoppe-muja-prime/databases/(default)/documents/registrations/a',fields:{email:{stringValue:'a@example.com'}}});
+ if(offline)return new Response(null,{status:503});
  assert.equal(JSON.parse(options.body).requests[0].stmt.args[0].value,'a');
- return Response.json({results:[{response:{result:{rows:Array.from({length:duplicate?2:1},()=>[{value:returned},{value:'Synthetic'},{value:'10'},{value:email}])}}}]});
+ const ownership=JSON.parse(options.body).requests[0].stmt.sql.startsWith('SELECT id,email');
+ return Response.json({results:[{response:{result:{rows:Array.from({length:duplicate?2:1},()=>ownership?[{value:returned},{value:email}]:[{value:returned},{value:'Synthetic'},{value:'10'},{value:email}])}}}]});
  };
  const token=await createRecoverySession(env,'a',1);
  assert.deepEqual(await readRecoveryDashboard(env,token),{name:'Synthetic',historicalPoints:'10',readOnly:true,checkoutEnabled:false,redemptionEnabled:false});
