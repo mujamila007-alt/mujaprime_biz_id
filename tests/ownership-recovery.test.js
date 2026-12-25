@@ -41,6 +41,9 @@ test('recovery remains disabled and grants require distinct reviewers and exact 
  assert.throws(()=>sql.exec('DELETE FROM muja_ownership_audit'));
  assert.equal(await consumeOwnershipGrant(env,id,grant,'E'.repeat(43),identity,100),null);
  assert.equal(await consumeOwnershipGrant(env,id,grant,browser,identity,9000),null);
+ assert.equal(await consumeOwnershipGrant({...env,OWNERSHIP_REVIEWER_SUBJECTS:'["a","c"]'},id,grant,browser,identity,100),null);
+ assert.equal(await consumeOwnershipGrant({...env,OWNERSHIP_REVIEWER_SUBJECTS:'["b","c"]'},id,grant,browser,identity,100),null);
+ assert.equal(await consumeOwnershipGrant({...env,OWNERSHIP_REVIEWER_SUBJECTS:'[]'},id,grant,browser,identity,100),null);
  assert.equal(await consumeOwnershipGrant(env,id,grant,browser,identity,100),'reg');
  assert.equal(await consumeOwnershipGrant(env,id,grant,browser,identity,101),null);
  }finally{globalThis.fetch=original;sql.close();}
