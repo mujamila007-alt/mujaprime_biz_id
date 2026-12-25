@@ -607,3 +607,6 @@ CI #251 success; Pages fd57884 active; no reviewer/pilot/diagnostic environment 
 
 ## Stage 30
 CI #254 completed success; Pages 944f05f active. 7a67fa6 adds valid dual-token non-allowlisted pilot rejection with isolated rate budget. Reviewer OAuth operator checklist updated; no Google Console changes or real tokens. Historical binding and AUTH_SECRET parity remain unverified; no diagnostic route, migration, public login or transaction hold release. Latest CI and deployment pending.
+
+## Stage 31 reviewer OAuth configuration
+Operator created separate Web OAuth client in existing MUJAPRIME Google project, exact www JavaScript origin, Testing. Installed OWNERSHIP_REVIEWER_CLIENT_ID only in Pages production; API readback matches supplied ID, no existing env keys missing, customer client unchanged, all four recovery/pilot/diagnostic gates not true. CI #257 completed success; Pages 1148298 success. No secret copied; operator advised to rotate exposed new client secret. Reviewer subject allowlist, actual token proof and runtime deployment of new configuration remain unverified. No migration, customer writes or hold release.
