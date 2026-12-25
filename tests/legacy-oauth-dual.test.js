@@ -37,6 +37,10 @@ test('dual OAuth diagnostic verifies distinct audiences and consumes both nonces
  assert.equal(await inspectPilotGoogleBinding(env,req,customer,n,reviewer,r),false);
  const r2=await issueReviewerNonce(DB,reviewBrowser);
  assert.equal(await inspectPilotGoogleBinding(env,req,customer,n,token(env.OWNERSHIP_REVIEWER_CLIENT_ID,'reviewer',r2),r2),false);
+ sql.exec("DELETE FROM muja_reviewer_rate");
+ const n3=await issueGoogleNonce(DB,browser),r3=await issueReviewerNonce(DB,reviewBrowser);
+ env.LEGACY_PILOT_REGISTRATION_ID='different-id';
+ assert.equal(await inspectPilotGoogleBinding(env,req,token(env.GOOGLE_CLIENT_ID,'subject',n3),n3,token(env.OWNERSHIP_REVIEWER_CLIENT_ID,'reviewer',r3),r3),false);
  assert.equal(sql.prepare('SELECT session_version FROM muja_member_auth').get().session_version,1);
  }finally{globalThis.fetch=original;sql.close();}
 });
