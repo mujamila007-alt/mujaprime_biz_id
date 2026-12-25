@@ -796,3 +796,6 @@ User observed SCHEMA_UNAVAILABLE. Replaced parameterized table-valued pragma wit
 
 ### Historical balance and order history
 Admin runtime schema confirmed users.balance and orders.user_id/product/qty/amount/state/created. Added pilot-only read-only balance and latest 20 orders scoped to verified session ID, with independent history failure handling. No writes, no hold changes. CI and runtime pending; reset authorization remains pending.
+
+### CI #400 correction
+Canonical 62a30d53 deployed but CI failed dashboard isolation fixture. Updated synthetic fixtures for balance and distinct order query, asserted session-scoped SQL and history failure behavior. Existing foreign identity denial tests preserved. No production data or flags changed. Reset remains disabled.
