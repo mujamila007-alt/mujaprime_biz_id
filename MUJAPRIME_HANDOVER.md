@@ -725,3 +725,7 @@ CI for b1a9294 completed success (51769749199), Pages b1a9294 success, no recove
 
 ## Stage 71 atomic candidate
 Independent versioned HMAC candidate c783d79; atomic SQL trigger candidate 43e522e; isolated SQLite regression tests a533d60. CI #359 (51771266467) completed success. Cloudflare canonical production c783d79 success; reviewer enrollment flag false. Latest deployment not yet verified. No production DDL, secret rotation, route integration, customer writes or hold changes performed. Actual D1 runtime, retention/privacy review of nonce/browser hashes, trusted timestamp validation, key lifecycle and endpoint integration remain pending. Stage 71 NOT complete; do not enable recovery flags.
+
+
+### Stage 71 remote D1 verification
+Created isolated mujaprime-reviewer-test, applied candidate nonce and provenance v2 SQL only there. Remote D1 REST tests passed schema inspection, wrong browser rejection, expiry rejection, rollback (1 nonce/0 provenance), valid atomic insert (0 nonce/1 provenance), replay with different key ID rejection, update rejection and delete rejection. Final counts 0/1. Synthetic data only. Workers HMAC runtime and endpoint integration remain unverified; trusted timestamp and browser hash retention review pending. No production DDL, binding, flags, customer data or hold changes performed.
