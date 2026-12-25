@@ -4384,6 +4384,17 @@ document.addEventListener("DOMContentLoaded",()=>{
  button.onclick=async()=>{button.disabled=true;out.textContent="Menguji...";
  try{const res=await fetch("/api/recovery-scrypt-runtime",{method:"POST",credentials:"same-origin",headers:{"X-Muja-Diagnostic":"1"},cache:"no-store"});const d=await res.json();out.textContent=res.ok&&d.ok?"LULUS — "+Number(d.elapsedMs)+" ms":"BELUM LULUS — HTTP "+res.status+" — "+(d.diagnosticVersion===2&&typeof d.reason==="string"?d.reason:"DIAGNOSTIK BELUM TERSEDIA");}catch{out.textContent="Pengujian gagal atau runtime tidak tersedia.";}finally{setTimeout(()=>{button.disabled=false;},5000);}};
 });
+</script><script>
+document.addEventListener("DOMContentLoaded",()=>{
+ if(location.origin!=="https://www.mujaprime.biz.id")return;
+ const tab=document.getElementById("systemTab");if(!tab)return;
+ const panel=document.createElement("section"),h=document.createElement("h3"),status=document.createElement("p"),button=document.createElement("button"),mount=document.createElement("div");
+ h.textContent="Verifikasi Google admin";status.textContent="Terkunci — verifikasi belum diaktifkan.";status.setAttribute("role","status");button.type="button";button.className="btn btn-secondary";button.textContent="Periksa kesiapan";panel.append(h,status,button,mount);tab.append(panel);
+ button.onclick=async()=>{button.disabled=true;try{
+ const res=await fetch("/api/reviewer-enrollment",{credentials:"same-origin",cache:"no-store"}),d=await res.json();
+ status.textContent=res.ok&&d.enabled===true?"Konfigurasi aktif — pengujian Google memerlukan persetujuan operator.":"Terkunci — verifikasi belum diaktifkan.";
+ }catch{status.textContent="Verifikasi belum tersedia.";}finally{button.disabled=false;}};
+});
 </script></body>
 </html>
 
