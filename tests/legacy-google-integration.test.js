@@ -12,7 +12,7 @@ test('Google login requires signature, browser nonce and existing binding',async
  sql.exec("CREATE TABLE muja_member_auth(email TEXT,registration_id TEXT,password_hash TEXT,session_version INTEGER,status TEXT,locked_until INTEGER,failed_attempts INTEGER); CREATE TABLE muja_login_rate(ip_key TEXT PRIMARY KEY,window_id INTEGER,attempts INTEGER); CREATE TABLE muja_google_nonce(nonce_hash TEXT PRIMARY KEY,browser_hash TEXT,expires_at INTEGER)");
  const DB={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a)||null,run:async()=>sql.prepare(q).run(...a)})})};
  const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
- const env={DB,LEGACY_RECOVERY_ENABLED:'true',AUTH_SECRET:'synthetic-test-secret-not-production',GOOGLE_CLIENT_ID:'123-test.apps.googleusercontent.com',FIREBASE_PROJECT_ID:'shoppe-muja-prime',FIREBASE_CLIENT_EMAIL:'test@example.com',FIREBASE_PRIVATE_KEY:privateKey.export({type:'pkcs8',format:'pem'})};
+ const env={DB,LEGACY_RECOVERY_ENABLED:'true',LEGACY_PILOT_ENABLED:'true',LEGACY_PILOT_REGISTRATION_ID:'id',AUTH_SECRET:'synthetic-test-secret-not-production',GOOGLE_CLIENT_ID:'123-test.apps.googleusercontent.com',FIREBASE_PROJECT_ID:'shoppe-muja-prime',FIREBASE_CLIENT_EMAIL:'test@example.com',FIREBASE_PRIVATE_KEY:privateKey.export({type:'pkcs8',format:'pem'})};
  const row={email:'test@example.com',registration_id:'id',password_hash:'synthetic-hash'};
  sql.prepare("INSERT INTO muja_member_auth VALUES(?,?,?,1,'active',NULL,0)").run(row.email,row.registration_id,row.password_hash);
  let binding=legacyGoogleBinding(env,row,'subject');
