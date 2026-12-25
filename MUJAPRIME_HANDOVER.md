@@ -805,3 +805,6 @@ CI #401 passed, canonical 22aee759 succeeded. Added disabled-by-default internal
 
 ### Reset atomicity test
 CI #402 and deployment 9e864539 passed. Added isolated SQLite batch rollback, password verification, version increment and replay tests. No production migration or flag changes. Trusted grant issuance and admin integration still pending; tests do not establish actual D1 runtime atomicity.
+
+### Reset grant issuer foundation
+CI #403 and canonical e8f22b50 previously verified. Added internal issuer requiring signed Google credential, consumed browser nonce, rate limits, existing D1 subject binding, pilot and Turso ownership; conditional insert binds session version, five-minute expiry. Admin UI exposes authenticated read-only flag status only; no grant or password exposed to admin. No public reset route, production migration or flag changes. Isolated D1 runtime and issuer tests pending; do not activate.
