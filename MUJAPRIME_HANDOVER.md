@@ -685,3 +685,6 @@ CI #329 success (51765255361), Pages production 803c64a success, no recovery gat
 
 ## Stage 61
 Operator screenshot: standard/minimal TypeError REDIRECT; signal-only HTTP 200; redirect-only TypeError; bare HTTP 200. Evidence isolates redirect:error option. Changed verifier and diagnostic to redirect:manual; existing !res.ok rejects all 3xx, no redirect following in verifier. Regression includes HTTP 302 rejection. No changes to signature checks, customer data, flags or transaction hold. CI/deployment and authenticated live retest pending.
+
+## Stage 62
+CI #334 success (51765584485), Pages production 6089e4e success, no recovery gates enabled. Reviewed verifier: fixed Google v3 endpoint, redirect manual, !res.ok rejects 3xx before JSON, AbortSignal retained, RS256 signature verification retained. Synthetic 302 regression passed. Diagnostic-only bare/signal-only probes may still follow default redirects if invoked on failure; no keys consumed. Ready for authenticated operator JWKS retest; real runtime success not yet established. No customer writes, flag changes or hold release. Documentation commit CI/deployment pending.
