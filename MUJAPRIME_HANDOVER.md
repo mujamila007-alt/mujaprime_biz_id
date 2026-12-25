@@ -670,3 +670,6 @@ CI #315 success (51763879343), Pages production a60cf0b success, no recovery fla
 
 ## Stage 56
 Operator probe v2 TypeError, no HTTP, 0 ms. Per-attempt metrics isolated (1cd8703). Removed unverified v2 format fallback; retry same official v3 URL without Accept header, retaining abort timeout and redirect denial (6d9bd1c). Regression updated (b76387c). Different official hostname not verified, not added. No customer writes, flag changes or hold release. CI/deployment and live probe pending.
+
+## Stage 57
+CI #320 success (51764723337), Pages 8c10397 success, no recovery gates enabled. Added admin UI display of up to two allowlisted standard/minimal attempt results, HTTP and exception class, using textContent. No CI repair required. Actual runtime TypeError cause still unknown; minimal mode removes Accept header only, retains signal and redirect denial. New UI CI/deployment pending. No customer DML, flag changes or hold release.
