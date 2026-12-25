@@ -625,3 +625,6 @@ CI #274 success; Pages 0690273 success, no activation flags true. D1 sqlite_mast
 
 ## Stage 36
 CI #278 completed success; Pages 216d87e success. Reviewer SQL additive tables and indexes reviewed; global 5/min budget permits two complete flows. 87427f2 adds isolated SQLite repeatable migration/rollback test, 4758fa7 CI. docs/reviewer-d1-rollout.md documents backup, preflight and disable-first rollback. Actual browser popup, service worker behavior and secret rotation unverified. No production DDL, activation, customer writes or hold release. New CI pending.
+
+## Stage 37
+CI #280 success, Pages f8fc96f success, all gates off, production DB binding verified. D1 aggregate 60 total/active, rows_written=0, changed_db=false. 50c96c9 hardens SW cache, bumps version, bypasses external scripts and sensitive routes, rejects private/no-store/no-cache responses. 86910d3 VM regression; 4690b86 CI. 1ba1a87 preflight documents blocker: fresh encrypted D1 backup and isolated restore not verified. No hashes exported. Actual browser cache and secret rotation unverified. No migration, activation, customer writes or hold release.
