@@ -1,3 +1,4 @@
+import {pilotAllows} from "./_legacy-pilot.js";
 import {consumeGoogleNonce,readGoogleBrowserCookie} from "./_legacy-google-nonce.js";
 import {verifyGoogleIdentity} from "./_legacy-google-token.js";
 import {readLegacyGoogleBinding} from "./_legacy-ownership.js";
@@ -13,7 +14,7 @@ export async function authenticateLegacyGoogle(env,request,credential,nonce){
  const identity=await verifyGoogleIdentity(env,credential,Math.floor(Date.now()/1000),nonce);if(!identity)return null;
  if(!await consumeGoogleNonce(env.DB,nonce,readGoogleBrowserCookie(request)))return null;
  const row=await env.DB.prepare("SELECT email,registration_id,password_hash,session_version,status,locked_until FROM muja_member_auth WHERE email=? AND status='active'").bind(identity.email).first();
- if(!row||row.locked_until>Date.now())return null;
+ if(!row||!pilotAllows(env,row.registration_id)||row.locked_until>Date.now())return null;
  const binding=await readLegacyGoogleBinding(env,row);
  if(!matchesLegacyGoogleBinding(env,row,identity,binding))return null;
  if(!await clearLegacyFailures(env.DB,row.email,row.registration_id,row.session_version))return null;
