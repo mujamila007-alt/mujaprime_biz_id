@@ -16,3 +16,17 @@ test('private image requires admin and returns stored bytes without public cache
  const res=await run(cookie);assert.equal(res.status,200);assert.equal(res.headers.get('Cache-Control'),'private, no-store');assert.equal((await res.arrayBuffer()).byteLength,8);
  }finally{globalThis.fetch=original;}
 });
+
+import {onRequest as products} from '../functions/api/recovery-products-admin.js';
+test('read-only product detail flags are independent of create permissions',async()=>{
+ const env={AUTH_SECRET:'test-only-secret-at-least-24-characters',TURSO_DATABASE_URL:'libsql://mujaprime-production-mujamila.aws-ap-southeast-1.turso.io',TURSO_AUTH_TOKEN:'fake'};
+ const request=new Request('https://www.mujaprime.biz.id/api/recovery-products-admin',{headers:{Cookie:adminCookie(await createAdminToken(env,'admin')).split(';')[0]}});
+ const original=globalThis.fetch;
+ try{
+  globalThis.fetch=async()=>Response.json({results:[{response:{result:{rows:[]}}}]});
+  for(const [write,create] of [[false,false],[false,true],[true,false]]){
+   const r=await products({request,env:{...env,MP_ADMIN_PRODUCT_WRITE_ENABLED:String(write),MP_ADMIN_PRODUCT_CREATE_ENABLED:String(create)}});
+   const data=await r.json();assert.equal(data.writeEnabled,write);assert.equal(data.createEnabled,create);
+  }
+ }finally{globalThis.fetch=original;}
+});

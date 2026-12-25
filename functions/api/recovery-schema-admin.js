@@ -39,6 +39,13 @@ export async function onRequest({request,env}){
    audit[name]=Number(cell.value);
   }
  }catch{return reply({ok:true,schema,audit:null,code:"AUDIT_UNAVAILABLE"});}
- return reply({ok:true,schema,audit,readOnly:true,checkoutEnabled:false});
+ // Metadata only. An observed table name is never used as a query parameter.
+ let rewardTables=null;
+ try{
+  const result=await tursoExecute(env,[{sql:"SELECT name FROM sqlite_master WHERE type='table' AND (lower(name) LIKE '%poin%' OR lower(name) LIKE '%redeem%' OR lower(name) LIKE '%reward%' OR lower(name) LIKE '%redemption%') ORDER BY name LIMIT 30"}]);
+  const rows=result[0]?.response?.result?.rows;
+  if(Array.isArray(rows))rewardTables=rows.map(r=>r[0]?.value).filter(v=>typeof v==="string"&&/^[a-zA-Z0-9_]{1,80}$/.test(v));
+ }catch{}
+ return reply({ok:true,schema,audit,rewardTables,readOnly:true,checkoutEnabled:false});
  }catch{return reply({ok:false,code:"SCHEMA_UNAVAILABLE_"+stage},503);}
 }

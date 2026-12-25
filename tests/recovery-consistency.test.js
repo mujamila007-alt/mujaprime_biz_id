@@ -9,7 +9,7 @@ import {onRequest as gate} from '../functions/api/_middleware.js';
 test('aggregate diagnostic verifies admin, checks anomalies and discloses no rows',async()=>{
  const db=new DatabaseSync(':memory:'), original=globalThis.fetch;
  db.exec(`CREATE TABLE users(id TEXT,email TEXT,points INTEGER,balance INTEGER);
- CREATE TABLE identities(user_id TEXT);
+ CREATE TABLE identities(user_id TEXT); CREATE TABLE test_redemptions(id TEXT);
  CREATE TABLE orders(user_id TEXT,qty INTEGER,amount INTEGER,created INTEGER,state TEXT);
  INSERT INTO users VALUES('a','private@example.invalid',0,-1),('b',' Private@example.invalid ',NULL,0);
  INSERT INTO identities VALUES('missing');
@@ -33,6 +33,7 @@ test('aggregate diagnostic verifies admin, checks anomalies and discloses no row
   const cookie=adminCookie(await createAdminToken(env,'admin')).split(';')[0];
   const r=await run(cookie),data=await r.json();
   assert.equal(r.headers.get('Cache-Control'),'private, no-store');
+  assert.deepEqual(data.rewardTables,['test_redemptions']);
   assert.deepEqual(data.audit,{missingIdentity:0,duplicateEmailGroups:1,orphanIdentities:1,balancesToReview:1,pointsToReview:1,orphanOrders:1,ordersToReview:1});
   assert.doesNotMatch(JSON.stringify(data),/example.invalid/);
   db.exec('DROP TABLE identities');
