@@ -15,7 +15,7 @@ test('synthetic password login, wrong password, ownership mismatch and global ca
  sql.prepare("INSERT INTO muja_member_auth VALUES(?,?,?,1,'active',NULL,0)").run('test@example.com','id',hash);
  const DB={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a)||null})})};
  const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
- const env={DB,LEGACY_RECOVERY_ENABLED:'true',AUTH_SECRET:'synthetic-test-secret-not-production',FIREBASE_PROJECT_ID:'shoppe-muja-prime',FIREBASE_CLIENT_EMAIL:'test@example.com',FIREBASE_PRIVATE_KEY:privateKey.export({type:'pkcs8',format:'pem'})};
+ const env={DB,LEGACY_RECOVERY_ENABLED:'true',LEGACY_PILOT_ENABLED:'true',LEGACY_PILOT_REGISTRATION_ID:'id',AUTH_SECRET:'synthetic-test-secret-not-production',FIREBASE_PROJECT_ID:'shoppe-muja-prime',FIREBASE_CLIENT_EMAIL:'test@example.com',FIREBASE_PRIVATE_KEY:privateKey.export({type:'pkcs8',format:'pem'})};
  let email='test@example.com';
  globalThis.fetch=async(url)=>String(url)==='https://oauth2.googleapis.com/token'?Response.json({access_token:'synthetic'}):Response.json({name:'projects/shoppe-muja-prime/databases/(default)/documents/registrations/id',fields:{email:{stringValue:email}}});
  const login=(pw,i)=>authenticateLegacyPassword(env,new Request('https://example.com',{headers:{'CF-Connecting-IP':'192.0.2.'+i}}),'test@example.com',pw);
