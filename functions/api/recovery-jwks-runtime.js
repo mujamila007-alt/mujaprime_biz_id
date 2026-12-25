@@ -6,7 +6,7 @@ export async function isolateFetch(timeoutMs=3000){
  for(const mode of ["signal-only","redirect-only","bare"]){
  const controller=new AbortController();let timer;
  try{
- const options=mode==="signal-only"?{signal:controller.signal}:mode==="redirect-only"?{redirect:"error"}:{};
+ const options=mode==="signal-only"?{signal:controller.signal}:mode==="redirect-only"?{redirect:"manual"}:{};
  const response=await Promise.race([fetch("https://www.googleapis.com/oauth2/v3/certs",options),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Error("PROBE_TIMEOUT"));},timeoutMs);})]);
  results.push({mode,status:response.status,reason:"HTTP_RESPONSE"});
  if(response.body)await response.body.cancel().catch(()=>{});
