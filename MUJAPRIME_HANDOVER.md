@@ -769,3 +769,6 @@ Production f8b11c9 CI 51799817446 succeeded; D1 recorded historical_binding_mism
 
 ## Google rebind pilot (2026-12-25)
 Added opt-in D1 rebind path after verified Google token, consumed browser nonce, pilot and Turso ownership checks. Requires old D1 password for first binding, preserves historical binding. New flag LEGACY_GOOGLE_REBIND_ENABLED defaults off. SQL not applied; UI and runtime pilot pending. No transaction hold change. CI/deployment pending.
+
+### Rebind follow-up
+Pilot flag makes new binding authoritative, preventing historical fallback after rebinding. UI sends old password only when pilot rebind is enabled; password field cleared before request. Added isolated SQLite tests. Production schema and flag remain unchanged pending CI.

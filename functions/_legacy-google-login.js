@@ -21,9 +21,9 @@ export async function authenticateLegacyGoogle(env,request,credential,nonce,pass
  if(!row||!pilotAllows(env,row.registration_id)||row.locked_until>Date.now())return deny("account_or_pilot");
  if(!await verifyRegistrationOwnership(env,row))return deny("turso_ownership");
  const binding=await readMigratedGoogleBinding(env,row);
- if(!binding||!historicalGoogleSecret(env)||!matchesLegacyGoogleBinding(env,row,identity,binding)){
- if(!await verifyOrRebindGoogle(env,row,identity,password))return deny("historical_binding_mismatch");
- }
+ if(env.LEGACY_GOOGLE_REBIND_ENABLED==="true"){
+ if(!await verifyOrRebindGoogle(env,row,identity,password))return deny("google_rebind_denied");
+ }else if(!binding||!historicalGoogleSecret(env)||!matchesLegacyGoogleBinding(env,row,identity,binding))return deny("historical_binding_mismatch");
  if(!await clearLegacyFailures(env.DB,row.email,row.registration_id,row.session_version))return deny("session_version");
  const session=await createRecoverySession(env,row.registration_id,row.session_version);
  if(!session)return deny("session_creation");await recordGoogleStage(env.DB,"session_created");return session;

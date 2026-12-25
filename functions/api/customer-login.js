@@ -14,7 +14,7 @@ export async function onRequest({request,env}){
  const body=JSON.parse(raw+decoder.decode());
  if(body.action==="challenge"){
  const challenge=await prepareGoogleChallenge(env,request);
- return challenge?reply({ok:true,nonce:challenge.nonce,clientId:env.GOOGLE_CLIENT_ID},200,challenge.cookie):reply({ok:false},403);
+ return challenge?reply({ok:true,nonce:challenge.nonce,clientId:env.GOOGLE_CLIENT_ID,rebindEnabled:env.LEGACY_GOOGLE_REBIND_ENABLED==='true'},200,challenge.cookie):reply({ok:false},403);
  }
  if(body.action==="logout"){
  const cookies=(request.headers.get("Cookie")||"").split(";").map(s=>s.trim()).filter(s=>s.startsWith("__Host-muja_recovery="));

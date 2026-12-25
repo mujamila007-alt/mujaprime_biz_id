@@ -17,6 +17,7 @@ async function prepare(){
  }catch{status.textContent="Konfigurasi Google gagal dimuat. Muat ulang halaman.";}
 }
 prepare();
+button.disabled=false;
 // Use the nonce-bound Google OIDC path for legacy accounts, not a Firebase ID token.
 let gisLoad;
 function loadGoogleIdentity(){
@@ -40,14 +41,17 @@ button.addEventListener("click",async()=>{
  window.google.accounts.id.initialize({client_id:challenge.clientId,nonce:challenge.nonce,auto_select:false,callback:async result=>{
  holder.remove();button.disabled=true;
  try{
- await googlePost({action:"google",credential:result.credential,nonce:challenge.nonce});
+ const field=document.getElementById("loginPassword");
+ const password=challenge.rebindEnabled?field.value:undefined;
+ field.value="";
+ await googlePost({action:"google",credential:result.credential,nonce:challenge.nonce,password});
  const r=await fetch("/api/customer-session",{credentials:"same-origin",cache:"no-store"}),s=await r.json();
  if(!r.ok||!s.authenticated||!s.dashboard)throw Error("Dashboard unavailable");
  logout.hidden=false;status.textContent=`Selamat datang, ${s.dashboard.name||"Pelanggan"}. Poin historis: ${s.dashboard.historicalPoints??"belum tersedia"}. Transaksi masih ditahan.`;
  }catch{status.textContent="Login Google akun lama belum berhasil. Hubungi admin untuk pemeriksaan kepemilikan.";}finally{button.disabled=false;}
  }});
  window.google.accounts.id.renderButton(holder,{theme:"outline",size:"large",text:"signin_with"});
- status.textContent="Pilih akun melalui tombol Google di bawah.";
+ status.textContent=challenge.rebindEnabled?"Untuk pengaitan pertama, isi kata sandi lama pada kolom login, lalu pilih akun Google. Login berikutnya tidak memerlukan kata sandi lama.":"Pilih akun melalui tombol Google di bawah.";
  }catch{status.textContent="Login Google akun lama belum tersedia.";}finally{button.disabled=false;}
 });
 logout.addEventListener("click",async()=>{try{const r=await fetch("/api/customer-login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Muja-Logout":"1"},body:JSON.stringify({action:"logout"})});if(!r.ok&&r.status!==401&&r.status!==503)throw Error("logout");if(auth&&signOut)await signOut(auth);logout.hidden=true;status.textContent=r.ok?"Sesi ditutup.":"Sesi Firebase ditutup; sesi pemulihan tidak dapat dikonfirmasi.";}catch{status.textContent="Logout belum terkonfirmasi. Coba lagi.";}});
