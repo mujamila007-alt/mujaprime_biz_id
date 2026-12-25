@@ -20,6 +20,7 @@ async function googleToken(a){
 
 // Internal only: caller must independently verify D1 password or legacy Google binding.
 async function readRegistration(env,row,includeBinding=false){
+ const deny=stage=>{if(includeBinding)console.warn(JSON.stringify({event:"legacy_binding_read_denied",stage}));return false;};
  try{
  if(!row||row.status!=="active"||typeof row.registration_id!=="string"||!row.registration_id||row.registration_id.length>220||/[\/]/.test(row.registration_id)||[".",".."].includes(row.registration_id)||typeof row.email!=="string"||!row.email||row.email!==row.email.trim().toLowerCase())return false;
  const token=await googleToken(parseAccount(env));
@@ -29,11 +30,11 @@ async function readRegistration(env,row,includeBinding=false){
  url.searchParams.append("mask.fieldPaths","email");
  if(includeBinding)url.searchParams.append("mask.fieldPaths","googleBinding");
  const res=await fetch(url,{headers:{Authorization:"Bearer "+token},redirect:"error",signal:AbortSignal.timeout(12000)});
- if(!res.ok)return false;
+ if(!res.ok)return deny("firestore_http_"+res.status);
  const doc=await res.json(),email=doc.fields?.email?.stringValue;
  if(doc.name!==name||typeof email!=="string"||email.trim().toLowerCase()!==row.email)return false;
- return includeBinding?doc.fields?.googleBinding?.stringValue||false:true;
- }catch{return false;}
+ return includeBinding?doc.fields?.googleBinding?.stringValue||deny("binding_missing"):true;
+ }catch{return deny("firestore_or_credentials_runtime");}
 }
 
 // Diagnostic codes contain no account identifiers or credentials.
