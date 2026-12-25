@@ -1550,39 +1550,19 @@ async function checkIfDeleted(email, wa) {
 
 // Load
 async function loadPage(){
-    var hadLegacyLocalSession=ls('muja_user_registered','false')==='true',legacyEmail=ls('muja_user_email','');
+    // Only google-recovery.js may restore an authenticated pilot dashboard.
+    const legacy=ls('muja_user_registered','false')==='true';
     qs('loadingState').style.display='none';
-    try{
-        var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:session'})});
-        var data=await response.json().catch(function(){return {};});
-        if(!response.ok)throw new Error(data.error||'Layanan akun belum tersedia.');
-        if(data.authenticated&&data.user){
-            var user=data.user;
-            lss('muja_user_registered','true');lss('muja_user_name',user.name||'');lss('muja_user_email',user.email||'');lss('muja_user_whatsapp',user.whatsapp||'');lss('muja_user_poin',String(user.poin||0));
-            if(user.photo)lss('muja_user_photo',user.photo);else lsr('muja_user_photo');
-            if(user.registeredAt)lss('muja_user_registered_date',new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}));
-            const itemToBuy=new URLSearchParams(location.search).get('produk');
-            if(itemToBuy&&/^[a-zA-Z0-9_-]{1,160}$/.test(itemToBuy)){location.replace('/detail-produk.html?id='+encodeURIComponent(itemToBuy));return;}
-            qs('registeredState').style.display='block';setText('userPoin',Number(user.poin||0).toLocaleString('id-ID'));setAvatar(user.photo||null,user.name||'');
-            setText('profileName',user.name||'Pengguna');
-            setText('memberSinceText',user.registeredAt?'Sejak '+new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'Member aktif');
-            setText('infoName',user.name||'—');setText('infoWa',user.whatsapp||'—');setText('infoEmail',user.email||'—');
-            setText('infoDate',user.registeredAt?new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'—');
-            prepareHistory(user.registrationId);initAccountPrefs();return;
-        }
-        ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(lsr);
-        document.body.classList.add('account-entry'); qs('notRegisteredState').style.display='block';
-        if(hadLegacyLocalSession){
-            switchTab('login');setAccessStep('password',false);if(qs('loginEmail'))qs('loginEmail').value=legacyEmail;
-            if(qs('legacyAccountNotice')){qs('legacyAccountNotice').style.display='block';qs('legacyAccountNotice').textContent='Sesi lama di perangkat ini tidak lagi cukup untuk membuka akun. Login dengan email dan password. Jika akun lama belum memiliki password, hubungi admin untuk pengaturan password awal.';}
-        }
-    }catch(error){
-        ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(lsr);
-        document.body.classList.add('account-entry'); qs('notRegisteredState').style.display='block';
-        if(qs('legacyAccountNotice')){qs('legacyAccountNotice').style.display='block';qs('legacyAccountNotice').textContent=error.message||'Layanan akun sementara tidak tersedia. Silakan coba lagi.';}
+    qs('registeredState').style.display='none';
+    document.body.classList.add('account-entry');
+    qs('notRegisteredState').style.display='block';
+    ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(lsr);
+    if(legacy){
+        const notice=qs('legacyAccountNotice');
+        notice.style.display='block';
+        notice.textContent='Silakan masuk kembali. Jika akun lama belum terhubung, hubungi admin untuk pemeriksaan kepemilikan.';
     }
 }
-
 
     document.addEventListener('DOMContentLoaded',function(){
         initAccountPrefs();

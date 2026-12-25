@@ -25,3 +25,10 @@ test('account starts on login and does not invite new registrations during hold'
  assert.match(page,/switchTab\('login'\);\s*loadPage\(\)/);
  assert.match(page,/Pendaftaran baru belum dibuka/);
 });
+test('account entry does not issue the held legacy session POST or trust a saved identity',()=>{
+ const page=read('akun-saya/index.html');
+ const code=page.slice(page.indexOf('async function loadPage(){'),page.indexOf("document.addEventListener('DOMContentLoaded'",page.indexOf('async function loadPage(){')));
+ assert.match(code,/notRegisteredState/);
+ assert.doesNotMatch(code,/fetch\(|innerHTML|legacyEmail/);
+ assert.match(read('akun-saya/google-recovery.js'),/fetch\("\/api\/customer-session"/);
+});
