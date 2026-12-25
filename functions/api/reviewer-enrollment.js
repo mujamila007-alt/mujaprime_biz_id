@@ -16,7 +16,7 @@ export async function onRequest({request,env}){
  const bytes=new Uint8Array(size);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.length;}
  const body=JSON.parse(new TextDecoder().decode(bytes));
  if(body.action==="challenge"){const c=await prepareReviewerEnrollment(env,request);return c?reply({ok:true,clientId:c.clientId,nonce:c.nonce},200,{"Set-Cookie":c.cookie}):reply({ok:false},403);}
- if(body.action==="verify"){const proof=await verifyReviewerEnrollmentProof(env,request,body.credential,body.nonce);return reply({ok:!!proof},proof?200:403,{"Set-Cookie":"__Host-muja_reviewer_nonce=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0"});}
+ if(body.action==="verify"){const diagnostic={};const proof=await verifyReviewerEnrollmentProof(env,request,body.credential,body.nonce,diagnostic);return reply(proof?{ok:true}:{ok:false,reason:diagnostic.reason||"VERIFICATION_FAILED"},proof?200:403,{"Set-Cookie":"__Host-muja_reviewer_nonce=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0"});}
  return reply({ok:false},400);
  }catch{return reply({ok:false},400);}
 }
