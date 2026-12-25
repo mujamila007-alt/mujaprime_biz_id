@@ -580,3 +580,6 @@ Operator screenshot confirms storefront and product images visible at apex, with
 
 ## Stage 22
 b85d9b1, f9a7b62, d59d81b extend synthetic admin diagnostic to exact canonical www origin while retaining pages.dev, same-origin header and admin session checks. f797ae4 adds negative origin, unauthenticated and checkout hold regression; b2e049b adds CI invocation. CI not yet observed. Public web fetch for apex and both legal URLs unavailable; authenticated browser test outstanding. Admin cookie remains host-only Secure HttpOnly SameSite=Lax; separate login needed on www. No public customer login, database migration or transaction release.
+
+### Stage 22 operator verification
+2026-12-25: operator screenshot at https://www.mujaprime.biz.id/admin shows authenticated admin UI and synthetic scrypt diagnostic LULUS — 0 ms. This is operator evidence, not independent runtime measurement or customer login verification. Operator checklist marks both legal pages checked; HTTP status not independently verified. CI #219 (51746159213) completed success; Cloudflare deployment 9b6bb45a-db5c-4702-b7bd-4e225dd77582 active at f5ee635. Firebase backup panel still checking; no failover or sync authorized by this observation. Keep customer login disabled and transaction hold. Next: legacy OAuth branding and controlled identity verification.
