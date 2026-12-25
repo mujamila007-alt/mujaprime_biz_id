@@ -1,3 +1,4 @@
+import {pilotAllows} from "./_legacy-pilot.js";
 import {verifyRecoverySession} from "./_legacy-session.js";
 import {verifyRegistrationOwnership} from "./_legacy-ownership.js";
 import {tursoExecute} from "./_turso.js";
@@ -5,7 +6,7 @@ import {tursoExecute} from "./_turso.js";
 export async function readRecoveryDashboard(env,token){
  try{
  if(env.LEGACY_RECOVERY_ENABLED!=="true"||!env.DB)return null;
- const session=await verifyRecoverySession(env,env.DB,token);if(!session)return null;
+ const session=await verifyRecoverySession(env,env.DB,token);if(!session||!pilotAllows(env,session.id))return null;
  const row=await env.DB.prepare("SELECT registration_id,email,status FROM muja_member_auth WHERE registration_id=? AND status='active'").bind(session.id).first();
  if(!await verifyRegistrationOwnership(env,row))return null;
  const u=new URL(env.TURSO_DATABASE_URL);
