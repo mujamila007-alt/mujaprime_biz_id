@@ -752,3 +752,6 @@ D1-only binding lookup and Turso ownership check prepared; no Firestore fallback
 
 ### Google login follow-up (2026-12-25)
 D1 read-only check of the migrated binding account: active, zero failed attempts, not locked, binding present. Commit 5c6602d distinguishes missing binding, invalid secret configuration and HMAC mismatch in server-only logs. Existing Turso ownership and signed read-only session checks retained. Historical HMAC depends on password hash and AUTH_SECRET; do not reset or bypass binding until ownership recovery and session revocation are tested. Admin reset UI/write flow not restored yet. No customer data or transaction hold changes in this follow-up. CI/deployment and real Google login require verification.
+
+### Pilot admin diagnostic
+Added authenticated, same-origin read-only pilot status endpoint and customer panel. Reports D1 lock, binding presence, session version and live Turso ownership code without exposing identifiers or secrets. Reset remains disabled; HMAC mismatch not proven. No database writes or hold changes. CI and runtime pending.
