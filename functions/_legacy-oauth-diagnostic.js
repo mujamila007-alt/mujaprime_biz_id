@@ -1,3 +1,4 @@
+import {consumeGoogleNonce,readGoogleBrowserCookie} from "./_legacy-google-nonce.js";
 import {verifyGoogleIdentity} from "./_legacy-google-token.js";
 import {readLegacyGoogleBinding} from "./_legacy-ownership.js";
 import {matchesLegacyGoogleBinding} from "./_legacy-google-binding.js";
@@ -14,7 +15,7 @@ export async function inspectPilotGoogleBinding(env,request,credential,nonce,rev
  if(!await consumeReviewerAttempt(env.DB,env,request)||!await consumeGlobalReviewerAttempt(env.DB))return false;
  if(!await verifyOwnershipReviewer(env,reviewerCredential,reviewerNonce)||!await consumeReviewerNonce(env.DB,reviewerNonce,readReviewerBrowserCookie(request)))return false;
  const identity=await verifyGoogleIdentity(env,credential,Math.floor(Date.now()/1000),nonce);
- if(!identity)return false;
+ if(!identity||!await consumeGoogleNonce(env.DB,nonce,readGoogleBrowserCookie(request)))return false;
  const row=await env.DB.prepare("SELECT email,registration_id,password_hash,status FROM muja_member_auth WHERE email=? AND status='active'").bind(identity.email).first();
  if(!row||!pilotAllows(env,row.registration_id))return false;
  return matchesLegacyGoogleBinding(env,row,identity,await readLegacyGoogleBinding(env,row));
