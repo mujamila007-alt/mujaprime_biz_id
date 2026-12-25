@@ -658,3 +658,6 @@ CI #301 passed; operator screenshot live proof failed JWKS_UNAVAILABLE. Enrollme
 
 ## Stage 50
 CI #305 success (51763061681), Pages production commit 10e719e success, compatibility date 2026-06-01 and nodejs_compat, no recovery gates enabled. Reviewed regression tests: retry after network error, HTTP 503, malformed JSON, empty JWKS, invalid signature/audience/expiry/algorithm rejected. Explicit timeout regression absent; real Cloudflare-to-Google fetch and live proof not verified. No code repair required by CI. No customer DML, configuration change or hold release. Documentation commit CI/deployment pending. Recommend authenticated read-only runtime JWKS probe before another enrollment activation.
+
+## Stage 51
+Added GET /api/recovery-jwks-runtime requiring canonical www origin, diagnostic header and existing admin session, no database access or user Google token. Shared verifier fetch forced fresh at fixed Google URL, RSA key import, fixed reason/status/elapsed only, no-store. Admin System button with cooldown; explicit two-attempt abort regression added to existing CI test. No recovery flags changed, no customer DML or hold release. Probe does not verify actual Google user signature; live authenticated browser test pending. CI and deployment pending.
