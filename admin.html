@@ -4407,7 +4407,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  }catch(error){status.textContent="Verifikasi belum tersedia — "+error.message;}finally{button.disabled=false;}};
 });
 </script><script>
-document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("mp-pilot-auth-check"),o=document.getElementById("mp-pilot-auth-result");if(!b||!o)return;b.onclick=async()=>{b.disabled=true;try{const r=await fetch("/api/recovery-pilot-auth-status",{method:"POST",credentials:"same-origin",headers:{"X-Muja-Diagnostic":"1"},cache:"no-store"}),d=await r.json();o.textContent=r.ok&&d.ok?"Status: "+d.status+" | Terkunci: "+d.locked+" | Binding: "+d.bindingPresent+" | Versi sesi valid: "+d.sessionVersionValid+" | Turso: "+d.ownership:"Diagnostik gagal: HTTP "+r.status;}catch{o.textContent="Diagnostik tidak tersedia.";}finally{b.disabled=false;}};});
+document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("mp-pilot-auth-check"),o=document.getElementById("mp-pilot-auth-result");if(!b||!o)return;b.onclick=async()=>{b.disabled=true;try{const r=await fetch("/api/recovery-pilot-auth-status",{method:"POST",credentials:"same-origin",headers:{"X-Muja-Diagnostic":"1"},cache:"no-store"}),d=await r.json();o.textContent=r.ok&&d.ok?"Status: "+d.status+" | Terkunci: "+d.locked+" | Binding: "+d.bindingPresent+" | Versi sesi valid: "+d.sessionVersionValid+" | Turso: "+d.ownership:"Diagnostik gagal: HTTP "+r.status+" | "+(d.code||"UNKNOWN");}catch{o.textContent="Diagnostik tidak tersedia.";}finally{b.disabled=false;}};});
 </script></body>
 </html>
 
