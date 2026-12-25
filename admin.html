@@ -1405,7 +1405,7 @@ body { background-attachment: fixed !important; }
         </div>
         
         <!-- REGISTRATIONS TAB - DENGAN POIN -->
-        <div id="registrationsTab" class="section-container" style="display:none;"><div id="mp-customers"><div class="section-header"><h2>Pelanggan Turso</h2><button class="btn btn-secondary" onclick="mpOverview('customers',0)">Muat ulang</button></div><p>Data migrasi; transaksi dan perubahan ditahan.</p><div id="mp-customers-data" role="status"></div><section style="margin:16px 0"><h3>Autentikasi pelanggan lama</h3><p>Diagnostik akun pilot. Reset kata sandi belum diaktifkan selama pemulihan.</p><button type="button" class="btn btn-secondary" id="mp-pilot-auth-check">Periksa autentikasi pilot</button><p id="mp-pilot-auth-result" role="status"></p></section></div>
+        <div id="registrationsTab" class="section-container" style="display:none;"><div id="mp-customers"><div class="section-header"><h2>Pelanggan Turso</h2><button class="btn btn-secondary" onclick="mpOverview('customers',0)">Muat ulang</button></div><p>Data migrasi; transaksi dan perubahan ditahan.</p><div id="mp-customers-data" role="status"></div><section style="margin:16px 0"><h3>Autentikasi pelanggan lama</h3><p>Diagnostik akun pilot. Reset kata sandi belum diaktifkan selama pemulihan.</p><button type="button" class="btn btn-secondary" id="mp-pilot-auth-check">Periksa autentikasi pilot</button><p id="mp-pilot-auth-result" role="status"></p><button type="button" class="btn btn-secondary" id="mp-schema-check">Periksa skema Turso</button><pre id="mp-schema-result" role="status" style="white-space:pre-wrap"></pre></section></div>
             <div class="section-header">
                 <h2>Data Pendaftar</h2>
                 <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -4408,6 +4408,8 @@ document.addEventListener("DOMContentLoaded",()=>{
 });
 </script><script>
 document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("mp-pilot-auth-check"),o=document.getElementById("mp-pilot-auth-result");if(!b||!o)return;b.onclick=async()=>{b.disabled=true;try{const r=await fetch("/api/recovery-pilot-auth-status",{method:"GET",credentials:"same-origin",headers:{"X-Muja-Diagnostic":"1"},cache:"no-store"}),d=await r.json();o.textContent=r.ok&&d.ok?"Status: "+d.status+" | Terkunci: "+d.locked+" | Binding: "+d.bindingPresent+" | Versi sesi valid: "+d.sessionVersionValid+" | Turso: "+d.ownership+" | Google runtime: "+(d.runtime?d.runtime.stage+" ("+new Date(d.runtime.observed_at).toLocaleString("id-ID")+")":"belum tercatat") :"Diagnostik gagal: HTTP "+r.status+" | "+(d.code||"UNKNOWN");}catch{o.textContent="Diagnostik tidak tersedia.";}finally{b.disabled=false;}};});
+</script><script>
+document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("mp-schema-check"),o=document.getElementById("mp-schema-result");if(!b||!o)return;b.onclick=async()=>{b.disabled=true;o.textContent="Memeriksa...";try{const r=await fetch("/api/recovery-schema-admin",{credentials:"same-origin",cache:"no-store",headers:{"X-Muja-Diagnostic":"1"}}),d=await r.json();o.textContent=r.ok&&d.ok?JSON.stringify(d.schema,null,2):"HTTP "+r.status+" — "+(d.code||"Gagal");}catch{o.textContent="Pemeriksaan gagal.";}finally{b.disabled=false;}};});
 </script></body>
 </html>
 

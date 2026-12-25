@@ -787,3 +787,6 @@ Added read-only customer dashboard panel, server session restoration on reload, 
 
 ### Read-only schema preflight
 Added authenticated admin GET /api/recovery-schema-admin returning column names/types only for users, orders, order_items. No customer rows or writes. Existing ownership grants explicitly exclude existing D1 accounts and issuance is stubbed; do not reuse for password reset without separate purpose-bound implementation. CI/deployment and schema verification pending.
+
+### Admin schema UI
+CI #397 passed and canonical 34a85c7 succeeded. Added admin schema inspection button with safe text rendering. Actual Turso schema requires authenticated admin request; no production data changes. Reset authorization and balance/order integration pending.
