@@ -628,3 +628,6 @@ CI #278 completed success; Pages 216d87e success. Reviewer SQL additive tables a
 
 ## Stage 37
 CI #280 success, Pages f8fc96f success, all gates off, production DB binding verified. D1 aggregate 60 total/active, rows_written=0, changed_db=false. 50c96c9 hardens SW cache, bumps version, bypasses external scripts and sensitive routes, rejects private/no-store/no-cache responses. 86910d3 VM regression; 4690b86 CI. 1ba1a87 preflight documents blocker: fresh encrypted D1 backup and isolated restore not verified. No hashes exported. Actual browser cache and secret rotation unverified. No migration, activation, customer writes or hold release.
+
+## Stage 38
+CI #285 success, Pages 39d19ee active, gates off. D1 production version confirmed; GET time_travel/bookmark succeeded without returning bookmark value to chat. Time Travel Free 7 days; restore overwrites source. Independent encrypted backup and isolated restore not executed: no verified private export transfer path. docs/reviewer-d1-backup.md records offline procedure and evidence requirements. No migration, restore, customer writes, activation or hold release.
