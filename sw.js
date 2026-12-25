@@ -1,6 +1,6 @@
 // MujaPrime service worker - performance safe mode
-// Build: 20261224-restored-metadata-v2
-const MUJA_BUILD_VERSION = '20261224-restored-metadata-v2';
+// Build: 20261225-auth-cache-v3
+const MUJA_BUILD_VERSION = '20261225-auth-cache-v3';
 const STATIC_CACHE = 'muja-static-' + MUJA_BUILD_VERSION;
 const PAGE_CACHE = 'muja-pages-' + MUJA_BUILD_VERSION;
 const CACHE_PREFIX = 'muja-';
@@ -40,7 +40,7 @@ async function staleWhileRevalidate(request) {
   const cache = await caches.open(STATIC_CACHE);
   const cached = await cache.match(request);
   const networkPromise = fetch(request).then(response => {
-    if (response && (response.ok || response.type === 'opaque')) cache.put(request, response.clone()).catch(()=>{});
+    if (response && response.ok && !/\b(?:private|no-store|no-cache)\b/i.test(response.headers.get('Cache-Control') || '')) cache.put(request, response.clone()).catch(()=>{});
     return response;
   }).catch(() => null);
   return cached || (await networkPromise) || Response.error();
@@ -50,7 +50,7 @@ async function networkFirstPage(request) {
   const cache = await caches.open(PAGE_CACHE);
   try {
     const response = await fetch(request);
-    if (response && response.ok) cache.put(request, response.clone()).catch(()=>{});
+    if (response && response.ok && !/\b(?:private|no-store|no-cache)\b/i.test(response.headers.get('Cache-Control') || '')) cache.put(request, response.clone()).catch(()=>{});
     return response;
   } catch (_) {
     return (await cache.match(request)) || Response.error();
@@ -62,7 +62,8 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
 
-  if (isApi(url)) {
+  if (url.origin !== self.location.origin) return;
+  if (isApi(url) || /^\/(?:admin|status-|payment|akun-saya|login|daftar|register|checkout|keranjang|riwayat|tukar-poin|auth)/i.test(url.pathname) || url.searchParams.has('token') || url.searchParams.has('code')) {
     event.respondWith(fetch(request, { cache: 'no-store' }));
     return;
   }
