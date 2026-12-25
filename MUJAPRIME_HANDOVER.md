@@ -649,3 +649,6 @@ CI #293 success (51761428828), Pages 70c9480 success, recovery flags off, distin
 
 ## Stages 45–46
 Operator live Google proof failed after deployment 9199d31 success; D1 aggregate showed 3 nonce rows, 2 rate rows, max attempts 3, 60 accounts. Exact cause unknown. Enrollment flag set false and redeployment 884aefc2 verified success. Added bounded diagnostic reason codes to authenticated reviewer proof, UI reporting, JWKS refresh for unknown kid, and regression assertions for missing cookie/replay. No validation bypass, no customer DML or flag activation. CI and latest deployment pending; live proof not passed.
+
+## Stage 47
+CI #300 completed success (51762410709), Pages c4146d1 success, enrollment false and no recovery gates enabled. Reviewed actual verifier, route and admin UI: admin session, exact origin, gate, nonce, signature and rate checks retained; proof response exposes fixed reason codes only, no subject/token. UI uses textContent; challenge failures remain generic HTTP codes, and browser exception messages are not fully normalized. Unknown-kid refresh can increase JWKS fetches; reviewer rate limits mitigate but shared verifier needs separate review before public activation. No live Google proof yet. No customer DML or configuration changes; hold not released. Latest documentation commit CI/deployment not yet verified.
