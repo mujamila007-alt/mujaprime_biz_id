@@ -8,7 +8,7 @@ export async function onRequest({request,env}){
  if(!await readAdminToken(request,env))return reply({ok:false},401);
  try{return reply({ok:true,...await audit(env,url.searchParams.get('kind'))})}
  catch(e){
-  const code=/^FIRESTORE_\d{3}$/.test(e.message)?e.message:/^Google OAuth HTTP \d{3}$/.test(e.message)?'OAUTH_'+e.message.slice(-3):e.message==='kind'?'INVALID_GROUP':'AUDIT_UNAVAILABLE';
+  const code=['ARCHIVE_TURSO','ARCHIVE_CONFIG','ARCHIVE_PROJECT','ARCHIVE_SIGN_OR_NETWORK','ARCHIVE_FETCH','ARCHIVE_JSON','ARCHIVE_FORMAT','ARCHIVE_PATH','FIRESTORE_AUTH'].includes(e.message)?e.message:/^FIRESTORE_\d{3}$/.test(e.message)?e.message:/^Google OAuth HTTP \d{3}$/.test(e.message)?'OAUTH_'+e.message.slice(-3):e.message==='kind'?'INVALID_GROUP':'AUDIT_UNAVAILABLE';
   return reply({ok:false,code},code==='INVALID_GROUP'?400:503);
  }
 }

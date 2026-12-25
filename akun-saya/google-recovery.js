@@ -16,7 +16,11 @@ function renderRecoveryDashboard(session){
  for(const [tag,value] of [["h3","Dashboard akun"],["p","Nama: "+(data.name||"Pelanggan")],["p","Poin historis: "+(data.historicalPoints??"Belum tersedia")],["p","Mode baca saja — transaksi dan penukaran poin ditahan."]]){
  const el=document.createElement(tag);el.textContent=value;dashboard.append(el);
  }
- const balance=document.createElement("p");balance.textContent="Saldo arsip (belum diverifikasi): "+(data.historicalBalance==null?"Belum tersedia":"Rp "+String(data.historicalBalance));dashboard.append(balance);
+ const accountState=document.createElement("p");
+ accountState.textContent=data.accountStatus==="active"?"Status akun: aktif (pilot, hanya baca)":"Status akun belum terverifikasi.";
+ const balance=document.createElement("p");
+ balance.textContent=data.balanceStatus==="missing"?"Saldo: data belum tersedia.":"Saldo belum terverifikasi. Nilai arsip belum dapat digunakan.";
+ dashboard.append(accountState,balance);
  const redemptions=document.createElement("p");
  redemptions.textContent="Riwayat penukaran poin belum dapat diverifikasi.";
  dashboard.append(redemptions);

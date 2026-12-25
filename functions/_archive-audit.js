@@ -29,13 +29,13 @@ async function source(env,collection){
   url.searchParams.set('pageSize','300');url.searchParams.set('readTime',time);
   if(page)url.searchParams.set('pageToken',page);
   for(const k of fields[collection].split(' '))url.searchParams.append('mask.fieldPaths',k);
-  const res=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(18000),redirect:'error'});
+  const res=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(18000),redirect:'manual'}).catch(()=>{throw Error('ARCHIVE_FETCH')});
   if(!res.ok)throw Error('FIRESTORE_'+res.status);
-  const data=await res.json();
-  if(data.documents!==undefined&&!Array.isArray(data.documents))throw Error('format');
+  const data=await res.json().catch(()=>{throw Error('ARCHIVE_JSON')});
+  if(data.documents!==undefined&&!Array.isArray(data.documents))throw Error('ARCHIVE_FORMAT');
   for(const doc of data.documents||[]){
    const id=doc.name?.slice(prefix.length);
-   if(!doc.name.startsWith(prefix)||!id||id.includes('/')||seen.has(id))throw Error('source');
+   if(!doc.name.startsWith(prefix)||!id||id.includes('/')||seen.has(id))throw Error('ARCHIVE_PATH');
    seen.add(id);
    const row={id};
    for(const k of fields[collection].split(' '))row[k]=scalar(doc.fields?.[k]);
@@ -92,9 +92,10 @@ export function analyse({users,orders=[],products=[],history=[],auth=[]},kind,sr
   stats.points=users.every(x=>num(x.points)!=null)?users.reduce((n,x)=>n+num(x.points),0):null;
   stats.nonzeroBalances=count(users,x=>num(x.balance)!=null&&num(x.balance)!==0);
   const sourceIds=keyed(src);
+  stats.missingEmail=count(users,u=>!mail(u.email));stats.noValidPhone=count(users,u=>!phone(u.whatsapp));stats.sharedPhoneRows=count(users,u=>wa.get(phone(u.whatsapp))?.length>1);
   for(const r of users){
    const reasons=[];
-   if(!mail(r.email)||!clean(r.id))reasons.push('incomplete');
+   if(!mail(r.email)||!clean(r.id))reasons.push('incomplete',!mail(r.email)?'no_email':'no_id',!phone(r.whatsapp)?'no_valid_phone':'has_phone');
    if(em.get(mail(r.email))?.length>1)reasons.push('duplicate_email',wa.get(phone(r.whatsapp))?.length===1?'distinct_phone':'phone_not_unique');
    if(kind==='registrations'){
     const d=sourceIds.get(r.id);
@@ -178,7 +179,7 @@ export function analyse({users,orders=[],products=[],history=[],auth=[]},kind,sr
 export async function audit(env,kind){
  if(!['local',...Object.keys(fields)].includes(kind))throw Error('kind');
  const keys={local:Object.keys(queries),orders:['users','orders','products'],registrations:['users'],user_poins:['users','orders','history'],poin_redeems:['users']}[kind];
- const data=await load(env,keys);
+ const data=await load(env,keys).catch(()=>{throw Error('ARCHIVE_TURSO')});
  if(kind==='local'||kind==='registrations'){
   const auth=await env.DB.prepare("SELECT registration_id,email,whatsapp FROM muja_member_auth WHERE status='active' LIMIT 3001").all();
   if(!auth.success||auth.results.length>3000)throw Error('auth');
