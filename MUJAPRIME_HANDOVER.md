@@ -736,3 +736,6 @@ Added gated customer session d000620, login 4d02187, middleware 678218f, account
 
 ## CI #371 follow-up
 Update synthetic password ownership and dashboard fixtures to Turso pipeline responses, including duplicate identity rejection. No production data, schema or flags changed. Unbound reconciliation remains fail-closed pending independent review; CI and runtime verification pending.
+
+## Stage 71 storage continuation
+CI #352 verified success. Five enabled production flags set false and readback confirmed no ENABLED=true. Added internal V2 atomic storage helper and isolated SQLite integration tests. Route integration remains pending review; no production DDL, customer DML or hold release. CI and deployment pending.
