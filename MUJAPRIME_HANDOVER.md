@@ -781,3 +781,6 @@ User screenshot shows authenticated welcome and 270 historical points, transacti
 
 ### Repeat Google-only pilot login PASS
 User screenshot after repeat Google login shows welcome and 270 historical points. D1 runtime session_created advanced to 1798215471840 from 1798215297014; new binding count remains 1 and historical binding count remains 1. Production deployment success. Pilot Google recovery and repeat login verified; no public expansion or transaction hold changes. Broader recovery requires separate ownership and rollout checks.
+
+### Recovery dashboard UI follow-up
+Added read-only customer dashboard panel, server session restoration on reload, safe text rendering and clearing on logout. Existing pilot gates and transaction hold unchanged. No customer database changes. Admin password reset and cohort expansion remain pending; CI and deployment pending.
