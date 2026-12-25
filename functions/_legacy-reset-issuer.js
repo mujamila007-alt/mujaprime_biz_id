@@ -1,6 +1,6 @@
 import {randomBytes,createHash} from "node:crypto";
 import {verifyGoogleIdentity} from "./_legacy-google-token.js";
-import {consumeGoogleNonce,readGoogleBrowserCookie} from "./_legacy-google-nonce.js";
+import {consumeResetNonce} from "./_legacy-reset-nonce.js";
 import {verifyRegistrationOwnership} from "./_legacy-ownership.js";
 import {pilotAllows} from "./_legacy-pilot.js";
 import {consumeLoginAttempt,consumeGlobalLoginAttempt} from "./_legacy-rate-limit.js";
@@ -10,7 +10,7 @@ export async function issuePasswordReset(env,request,credential,nonce){
  try{
  if(!await consumeLoginAttempt(env.DB,env,request)||!await consumeGlobalLoginAttempt(env.DB))return null;
  const identity=await verifyGoogleIdentity(env,credential,Math.floor(Date.now()/1000),nonce);
- if(!identity||!await consumeGoogleNonce(env.DB,nonce,readGoogleBrowserCookie(request)))return null;
+ if(!identity||!await consumeResetNonce(env.DB,nonce,request))return null;
  const row=await env.DB.prepare("SELECT a.registration_id,a.email,a.status,a.session_version FROM muja_member_auth a JOIN muja_google_rebind g ON g.registration_id=a.registration_id WHERE a.email=? AND g.google_sub=? AND a.status='active'").bind(identity.email,identity.sub).first();
  if(!row||!pilotAllows(env,row.registration_id)||!await verifyRegistrationOwnership(env,row))return null;
  const token=randomBytes(32).toString("base64url"),digest=createHash("sha256").update("muja-password-reset-v1:"+token).digest("hex");

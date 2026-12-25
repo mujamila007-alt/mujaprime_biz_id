@@ -811,3 +811,6 @@ CI #403 and canonical e8f22b50 previously verified. Added internal issuer requir
 
 ### Reset test follow-up
 CI #404 and canonical b7cff915 verified success; reset flag OFF. Added issuer denial gate tests and expired-grant SQLite regression. Actual D1 runtime and successful signed Google issuance tests remain pending. No production database or hold changes.
+
+### Reset atomic trigger and dedicated nonce
+Replaced cross-statement changes() dependency with single grant UPDATE and aborting SQLite trigger; separate reset nonce table and cookie. Updated isolated SQLite regression to use actual unapplied schema. CI and actual D1 runtime pending. No production migration, flags or transaction hold changes. Do not activate.
