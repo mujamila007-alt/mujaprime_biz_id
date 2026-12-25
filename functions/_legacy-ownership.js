@@ -1,3 +1,5 @@
+import {tursoExecute} from "./_turso.js";
+import {pilotAllows} from "./_legacy-pilot.js";
 const b64url=bytes=>{let s="";for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");};
 function parseAccount(env){
   if(env.FIREBASE_SERVICE_ACCOUNT_JSON){const a=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);return {projectId:a.project_id,clientEmail:a.client_email,privateKey:a.private_key,tokenUri:a.token_uri||"https://oauth2.googleapis.com/token"};}
@@ -34,5 +36,16 @@ async function readRegistration(env,row,includeBinding=false){
  }catch{return false;}
 }
 
-export async function verifyRegistrationOwnership(env,row){return (await readRegistration(env,row))===true;}
+export async function verifyRegistrationOwnership(env,row){
+ try{
+ if(!row||row.status!=="active"||!pilotAllows(env,row.registration_id)||typeof row.email!=="string"||!row.email||row.email!==row.email.trim().toLowerCase())return false;
+ const u=new URL(env.TURSO_DATABASE_URL);
+ if(u.protocol!=="libsql:"||u.hostname!=="mujaprime-production-mujamila.aws-ap-southeast-1.turso.io"||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))return false;
+ const result=await tursoExecute(env,[{sql:"SELECT id,email FROM users WHERE id=? OR lower(trim(email))=? LIMIT 2",args:[row.registration_id,row.email]}]);
+ const rows=result[0]?.response?.result?.rows;
+ const ok=Array.isArray(rows)&&rows.length===1&&rows[0][0]?.value===row.registration_id&&typeof rows[0][1]?.value==="string"&&rows[0][1].value.trim().toLowerCase()===row.email;
+ if(!ok)console.warn(JSON.stringify({event:"legacy_ownership_denied",stage:"identity_conflict"}));
+ return ok;
+ }catch{console.warn(JSON.stringify({event:"legacy_ownership_denied",stage:"database_unavailable"}));return false;}
+}
 export async function readLegacyGoogleBinding(env,row){const v=await readRegistration(env,row,true);return typeof v==="string"&&/^[a-f0-9]{64}$/.test(v)?v:null;}
