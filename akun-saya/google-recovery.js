@@ -17,14 +17,38 @@ async function prepare(){
  }catch{status.textContent="Konfigurasi Google gagal dimuat. Muat ulang halaman.";}
 }
 prepare();
+// Use the nonce-bound Google OIDC path for legacy accounts, not a Firebase ID token.
+let gisLoad;
+function loadGoogleIdentity(){
+ if(window.google?.accounts?.id)return Promise.resolve();
+ if(!gisLoad)gisLoad=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.async=true;script.onload=resolve;script.onerror=()=>{gisLoad=null;reject(Error("Google SDK"));};document.head.append(script);});
+ return gisLoad;
+}
+async function googlePost(body){
+ const r=await fetch("/api/customer-login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Muja-Google":"1"},body:JSON.stringify(body)});
+ const data=await r.json();if(!r.ok||!data.ok)throw Error("Google recovery denied");return data;
+}
 button.addEventListener("click",async()=>{
- if(!auth)return;
  button.disabled=true;
  try{
- const result=await signIn(auth,provider);
- await verifySession(result.user);
- }catch(e){showError(e);}
- finally{button.disabled=false;}
+ await loadGoogleIdentity();
+ const challenge=await googlePost({action:"challenge"});
+ const holder=document.createElement("div");
+ holder.style.margin="8px auto";
+ const old=panel.querySelector("[data-google-legacy]");if(old)old.remove();
+ holder.dataset.googleLegacy="1";button.after(holder);
+ window.google.accounts.id.initialize({client_id:challenge.clientId,nonce:challenge.nonce,auto_select:false,callback:async result=>{
+ holder.remove();button.disabled=true;
+ try{
+ await googlePost({action:"google",credential:result.credential,nonce:challenge.nonce});
+ const r=await fetch("/api/customer-session",{credentials:"same-origin",cache:"no-store"}),s=await r.json();
+ if(!r.ok||!s.authenticated||!s.dashboard)throw Error("Dashboard unavailable");
+ logout.hidden=false;status.textContent=`Selamat datang, ${s.dashboard.name||"Pelanggan"}. Poin historis: ${s.dashboard.historicalPoints??"belum tersedia"}. Transaksi masih ditahan.`;
+ }catch{status.textContent="Login Google akun lama belum berhasil. Hubungi admin untuk pemeriksaan kepemilikan.";}finally{button.disabled=false;}
+ }});
+ window.google.accounts.id.renderButton(holder,{theme:"outline",size:"large",text:"signin_with"});
+ status.textContent="Pilih akun melalui tombol Google di bawah.";
+ }catch{status.textContent="Login Google akun lama belum tersedia.";}finally{button.disabled=false;}
 });
 logout.addEventListener("click",async()=>{try{const r=await fetch("/api/customer-login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Muja-Logout":"1"},body:JSON.stringify({action:"logout"})});if(!r.ok&&r.status!==401&&r.status!==503)throw Error("logout");if(auth&&signOut)await signOut(auth);logout.hidden=true;status.textContent=r.ok?"Sesi ditutup.":"Sesi Firebase ditutup; sesi pemulihan tidak dapat dikonfirmasi.";}catch{status.textContent="Logout belum terkonfirmasi. Coba lagi.";}});
 
