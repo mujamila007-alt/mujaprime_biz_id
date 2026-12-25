@@ -7,7 +7,7 @@ import {readGoogleBrowserCookie} from '../functions/_legacy-google-nonce.js';
 test('dashboard uses session ID only and rejects foreign Turso result',async()=>{
  const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
  const DB={prepare:q=>({bind:(id)=>({first:async()=>id==='a'?{registration_id:'a',session_version:1,email:'a@example.com',status:'active'}:null})})};
- const env={DB,LEGACY_RECOVERY_ENABLED:'true',AUTH_SECRET:'synthetic-test-secret-not-production',FIREBASE_PROJECT_ID:'shoppe-muja-prime',FIREBASE_CLIENT_EMAIL:'test@example.com',FIREBASE_PRIVATE_KEY:privateKey.export({type:'pkcs8',format:'pem'}),TURSO_DATABASE_URL:'libsql://mujaprime-production-mujamila.aws-ap-southeast-1.turso.io',TURSO_AUTH_TOKEN:'synthetic'};
+ const env={DB,LEGACY_RECOVERY_ENABLED:'true',LEGACY_PILOT_ENABLED:'true',LEGACY_PILOT_REGISTRATION_ID:'a',AUTH_SECRET:'synthetic-test-secret-not-production',FIREBASE_PROJECT_ID:'shoppe-muja-prime',FIREBASE_CLIENT_EMAIL:'test@example.com',FIREBASE_PRIVATE_KEY:privateKey.export({type:'pkcs8',format:'pem'}),TURSO_DATABASE_URL:'libsql://mujaprime-production-mujamila.aws-ap-southeast-1.turso.io',TURSO_AUTH_TOKEN:'synthetic'};
  const original=globalThis.fetch;let returned='a',email='a@example.com',duplicate=false,offline=false;
  try{
  globalThis.fetch=async(url,options)=>{
@@ -19,6 +19,7 @@ test('dashboard uses session ID only and rejects foreign Turso result',async()=>
  };
  const token=await createRecoverySession(env,'a',1);
  assert.deepEqual(await readRecoveryDashboard(env,token),{name:'Synthetic',historicalPoints:'10',readOnly:true,checkoutEnabled:false,redemptionEnabled:false});
+ env.LEGACY_PILOT_ENABLED='false';assert.equal(await readRecoveryDashboard(env,token),null);env.LEGACY_PILOT_ENABLED='true';
  duplicate=true;assert.equal(await readRecoveryDashboard(env,token),null);duplicate=false;
  offline=true;assert.equal(await readRecoveryDashboard(env,token),null);offline=false;
  email='b@example.com';assert.equal(await readRecoveryDashboard(env,token),null);email='a@example.com';returned='b';assert.equal(await readRecoveryDashboard(env,token),null);
