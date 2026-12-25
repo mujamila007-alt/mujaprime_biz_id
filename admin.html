@@ -4380,6 +4380,11 @@ document.addEventListener("DOMContentLoaded",()=>{
  const panel=document.getElementById("systemTab");if(!panel)return;
  const button=document.createElement("button"),out=document.createElement("p");
  button.type="button";button.className="btn btn-secondary";button.textContent="Uji runtime scrypt (sintetis)";
+ const jw=document.createElement("button"),jwOut=document.createElement("p");
+ jw.type="button";jw.className="btn btn-secondary";jw.textContent="Uji koneksi JWKS Google";jwOut.setAttribute("role","status");
+ if(location.origin==="https://www.mujaprime.biz.id"){panel.append(jw,jwOut);jw.onclick=async()=>{jw.disabled=true;jwOut.textContent="Menguji koneksi Google...";
+ try{const res=await fetch("/api/recovery-jwks-runtime",{credentials:"same-origin",headers:{"X-Muja-Diagnostic":"1"},cache:"no-store"});const d=await res.json();const reason=/^(JWKS_OK|JWKS_NETWORK|JWKS_TIMEOUT|JWKS_HTTP|JWKS_JSON|JWKS_FORMAT|JWKS_KEY|JWKS_UNAVAILABLE|SIGNATURE_RUNTIME)$/.test(d.reason)?d.reason:"HTTP "+res.status;jwOut.textContent=(res.ok&&d.ok?"LULUS":"GAGAL")+" — "+reason+" — Google HTTP "+(Number.isInteger(d.upstreamStatus)?d.upstreamStatus:"-")+" — "+(Number.isFinite(d.elapsedMs)?d.elapsedMs+" ms":"-");}catch{jwOut.textContent="Diagnostik tidak tersedia.";}finally{setTimeout(()=>{jw.disabled=false;},5000);}};}
+
  out.setAttribute("role","status");panel.append(button,out);
  button.onclick=async()=>{button.disabled=true;out.textContent="Menguji...";
  try{const res=await fetch("/api/recovery-scrypt-runtime",{method:"POST",credentials:"same-origin",headers:{"X-Muja-Diagnostic":"1"},cache:"no-store"});const d=await res.json();out.textContent=res.ok&&d.ok?"LULUS — "+Number(d.elapsedMs)+" ms":"BELUM LULUS — HTTP "+res.status+" — "+(d.diagnosticVersion===2&&typeof d.reason==="string"?d.reason:"DIAGNOSTIK BELUM TERSEDIA");}catch{out.textContent="Pengujian gagal atau runtime tidak tersedia.";}finally{setTimeout(()=>{button.disabled=false;},5000);}};
