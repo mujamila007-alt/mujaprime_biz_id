@@ -3,16 +3,19 @@ let cachedKeys=null,expires=0;
 async function getKeys(kid,force=false,metrics=null,timeoutMs=8000){
  if(!force&&cachedKeys&&Date.now()<expires&&cachedKeys.some(k=>k.kid===kid))return cachedKeys;
  let res,data,last="JWKS_NETWORK";
+ if(metrics)metrics.attempts=[];
  for(const url of ["https://www.googleapis.com/oauth2/v3/certs","https://www.googleapis.com/oauth2/v2/certs"]){
+ const attempt={endpoint:url.endsWith("/v2/certs")?"v2":"v3",upstreamStatus:null,exception:null};
+ if(metrics){metrics.attempts.push(attempt);Object.assign(metrics,attempt);}
  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);
  try{
  res=await fetch(url,{redirect:"error",signal:controller.signal,headers:{Accept:"application/json"}});
- if(metrics){metrics.upstreamStatus=res.status;metrics.endpoint=url.endsWith("/v2/certs")?"v2":"v3";}
+ attempt.upstreamStatus=res.status;if(metrics)Object.assign(metrics,attempt);
  if(!res.ok){last="JWKS_HTTP";continue;}
  try{data=await res.json();}catch{last=controller.signal.aborted?"JWKS_TIMEOUT":"JWKS_JSON";continue;}
  if(!Array.isArray(data?.keys)||!data.keys.length||data.keys.length>32||data.keys.some(k=>!k||typeof k!=="object")){last="JWKS_FORMAT";continue;}
  last=null;break;
- }catch(error){last=controller.signal.aborted?"JWKS_TIMEOUT":"JWKS_NETWORK";if(metrics){metrics.endpoint=url.endsWith("/v2/certs")?"v2":"v3";metrics.exception=["TypeError","AbortError","NetworkError","Error","NotSupportedError"].includes(error?.name)?error.name:"Other";}}finally{clearTimeout(timer);}
+ }catch(error){last=controller.signal.aborted?"JWKS_TIMEOUT":"JWKS_NETWORK";attempt.exception=["TypeError","AbortError","NetworkError","Error","NotSupportedError"].includes(error?.name)?error.name:"Other";if(metrics)Object.assign(metrics,attempt);}finally{attempt.reason=last||"JWKS_OK";clearTimeout(timer);}
  }
  if(last)throw new Error(last);
  const age=Number(/(?:^|,)\s*max-age=(\d+)/i.exec(res.headers.get("Cache-Control")||"")?.[1]||0);
