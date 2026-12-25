@@ -676,3 +676,6 @@ CI #320 success (51764723337), Pages 8c10397 success, no recovery gates enabled.
 
 ## Stage 58
 CI #322 success (51764870707), Pages 183dc15 success, no recovery gates enabled. Added fixed heuristic TypeError categories SIGNAL, REDIRECT, TRANSPORT, OTHER to per-attempt diagnostics and admin UI; no raw exception messages. This is classification only, not isolation by removing signal/redirect. Both security options retained. New CI/deployment and live probe pending. No customer DML, flag changes or hold release.
+
+## Stage 59
+CI #325 success (51765032616), Pages 9038c53 success, no recovery flags enabled. Admin-only diagnostic on failure now tests signal-only, redirect-only and bare options independently against fixed Google URL; status only, no key consumption, no credentials. Three-second wait per probe; requests without signal may continue after timeout. Authentication verifier unchanged. Added synthetic isolation regression and bounded UI output. New CI/deployment and real probe pending. No customer DML, flag changes or hold release.
