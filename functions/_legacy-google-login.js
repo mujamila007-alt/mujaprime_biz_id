@@ -4,7 +4,7 @@ import {consumeGoogleNonce,readGoogleBrowserCookie} from "./_legacy-google-nonce
 import {verifyGoogleIdentity} from "./_legacy-google-token.js";
 import {verifyRegistrationOwnership} from "./_legacy-ownership.js";
 import {readMigratedGoogleBinding} from "./_legacy-google-binding-store.js";
-import {matchesLegacyGoogleBinding} from "./_legacy-google-binding.js";
+import {matchesLegacyGoogleBinding,historicalGoogleSecret} from "./_legacy-google-binding.js";
 import {consumeLoginAttempt,consumeGlobalLoginAttempt} from "./_legacy-rate-limit.js";
 import {clearLegacyFailures} from "./_legacy-lockout.js";
 import {createRecoverySession} from "./_legacy-session.js";
@@ -21,7 +21,7 @@ export async function authenticateLegacyGoogle(env,request,credential,nonce){
  if(!await verifyRegistrationOwnership(env,row))return deny("turso_ownership");
  const binding=await readMigratedGoogleBinding(env,row);
  if(!binding)return deny("historical_binding_missing_or_unavailable");
- if(typeof env.AUTH_SECRET!=="string"||env.AUTH_SECRET.length<24)return deny("historical_binding_secret_configuration");
+ if(!historicalGoogleSecret(env))return deny("historical_binding_secret_configuration");
  if(!matchesLegacyGoogleBinding(env,row,identity,binding))return deny("historical_binding_mismatch");
  if(!await clearLegacyFailures(env.DB,row.email,row.registration_id,row.session_version))return deny("session_version");
  const session=await createRecoverySession(env,row.registration_id,row.session_version);
