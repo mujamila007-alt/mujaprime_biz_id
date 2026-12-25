@@ -775,3 +775,6 @@ Pilot flag makes new binding authoritative, preventing historical fallback after
 
 ### Google rebind production pilot activation
 CI #392 (51811633181) passed. Cloudflare canonical deployment b28d6373-cdf9-459c-bf24-1b16b93fa703 for 57d84ac2 succeeded. Rebind, recovery and pilot flags true; pilot ID configured. D1 muja_google_rebind verified empty (0 rows). Historical binding preserved; no transaction hold change. Real pilot login and runtime password verification remain pending; do not expand access until verified. Rollback: disable LEGACY_GOOGLE_REBIND_ENABLED and redeploy; preserve both binding tables.
+
+### Pilot Google rebind verified (2026-12-25)
+User screenshot shows authenticated welcome and 270 historical points, transaction hold notice. Production D1 read-only checks: runtime stage session_created at 1798215297014; new rebind count 1; active configured pilot match 1; historical binding count 1. First rebind successful without historical Vercel secret. Repeat Google-only login after logout remains pending. Keep pilot restriction and transaction hold; do not expand public access yet.
