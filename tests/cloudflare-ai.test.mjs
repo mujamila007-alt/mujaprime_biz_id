@@ -14,7 +14,7 @@ test("Cloudflare AI endpoint reports missing Groq secret without calling upstrea
   const response = await onRequest({
     request: new Request("https://example.pages.dev/api/ai", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Origin: "https://example.pages.dev" },
       body: JSON.stringify({ messages: [{ role: "user", content: "test" }] })
     }),
     env: {}

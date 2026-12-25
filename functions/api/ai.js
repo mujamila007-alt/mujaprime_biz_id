@@ -1,8 +1,12 @@
+import { throttle } from "../_throttle.js";
 const noStore = { "Cache-Control": "no-store, max-age=0" };
 const json = (body, status = 200) => Response.json(body, { status, headers: noStore });
 
 export async function onRequest({ request, env }) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  if (request.headers.get("Origin") !== new URL(request.url).origin) return json({ error: "ORIGIN_DENIED" }, 403);
+  if (!await throttle(env, request, "ai")) return json({ error: "RATE_LIMIT", message: "Terlalu banyak permintaan. Coba lagi sebentar.", retryAfter: 60 }, 429);
 
   const key = env.GROQ_API_KEY;
   if (typeof key !== "string" || !key.trim()) {

@@ -1,4 +1,5 @@
 import { adminCookie, createAdminToken, verifyAdminCredentials } from "../../_admin-auth.js";
+import { throttle } from "../../_throttle.js";
 const json = (body, status = 200, headers = {}) => Response.json(body, {
   status, headers: { "Cache-Control": "no-store, max-age=0", ...headers }
 });
@@ -7,6 +8,7 @@ export async function onRequest({ request, env }) {
   if (!env.ADMIN_PASSWORD || !env.AUTH_SECRET) {
     return json({ error: "ADMIN_AUTH_NOT_CONFIGURED", message: "Konfigurasi login admin belum lengkap di Cloudflare." }, 503);
   }
+  if (!await throttle(env, request, "admin")) return json({ error: "Terlalu banyak percobaan. Tunggu satu menit." }, 429, { "Retry-After": "60" });
   try {
     const raw = await request.text();
     if (raw.length > 8000) return json({ error: "Payload too large" }, 413);
