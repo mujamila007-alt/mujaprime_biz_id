@@ -16,7 +16,7 @@ async function getKeys(kid,force=false,metrics=null,timeoutMs=8000){
  try{data=await res.json();}catch{last=controller.signal.aborted?"JWKS_TIMEOUT":"JWKS_JSON";continue;}
  if(!Array.isArray(data?.keys)||!data.keys.length||data.keys.length>32||data.keys.some(k=>!k||typeof k!=="object")){last="JWKS_FORMAT";continue;}
  last=null;break;
- }catch(error){last=controller.signal.aborted?"JWKS_TIMEOUT":"JWKS_NETWORK";attempt.exception=["TypeError","AbortError","NetworkError","Error","NotSupportedError"].includes(error?.name)?error.name:"Other";if(metrics)Object.assign(metrics,attempt);}finally{attempt.reason=last||"JWKS_OK";clearTimeout(timer);}
+ }catch(error){last=controller.signal.aborted?"JWKS_TIMEOUT":"JWKS_NETWORK";attempt.category=error?.name==="TypeError"?(/abort|signal/i.test(error.message||"")?"SIGNAL":/redirect/i.test(error.message||"")?"REDIRECT":/fetch|network|connect|dns|tls/i.test(error.message||"")?"TRANSPORT":"OTHER"):"OTHER";attempt.exception=["TypeError","AbortError","NetworkError","Error","NotSupportedError"].includes(error?.name)?error.name:"Other";if(metrics)Object.assign(metrics,attempt);}finally{attempt.reason=last||"JWKS_OK";clearTimeout(timer);}
  }
  if(last)throw new Error(last);
  const age=Number(/(?:^|,)\s*max-age=(\d+)/i.exec(res.headers.get("Cache-Control")||"")?.[1]||0);
