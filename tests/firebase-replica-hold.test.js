@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createAdminToken,adminCookie} from "../functions/_admin-auth.js";
+import {onRequest} from "../functions/api/firebase-replica.js";
+import {onRequest as middleware} from "../functions/api/_middleware.js";
+test("replica status is admin only and never claims backup readiness",async()=>{
+ const env={AUTH_SECRET:"synthetic-test-secret-not-production"};
+ const url="https://www.mujaprime.biz.id/api/firebase-replica";
+ assert.equal((await onRequest({request:new Request(url),env})).status,401);
+ const cookie=adminCookie(await createAdminToken(env,"test@example.com")).split(";")[0];
+ const request=new Request(url,{headers:{Cookie:cookie}});
+ const res=await onRequest({request,env});
+ assert.equal(res.status,200);
+ const body=await res.json();
+ assert.equal(body.temporaryReady,null);
+ assert.equal(body.activeBackend,null);
+ assert.equal(body.controlAvailable,false);
+ assert.equal(body.readOnly,true);
+ const post=new Request(url,{method:"POST",headers:{Cookie:cookie}});
+ assert.equal((await onRequest({request:post,env})).status,405);
+ assert.equal((await middleware({request:post,env,next:()=>{throw Error("write");}})).status,503);
+});
