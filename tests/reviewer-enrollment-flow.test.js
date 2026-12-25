@@ -75,3 +75,24 @@ test("reviewer authorization rejects unsafe configuration and replay",async()=>{
  const routeSource=readFileSync(new URL("../functions/api/reviewer-enrollment.js",import.meta.url),"utf8");
  assert.match(routeSource,/proof\?\{ok:true\}/);
  });
+
+test("runtime provenance storage is gated, append-only and replay resistant",async()=>{
+ const {storeReviewerProvenance}=await import("../functions/_reviewer-provenance.js");
+ const sql=new DatabaseSync(":memory:");
+ try{
+ const DB={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a)||null})})};
+ const env={DB,OWNERSHIP_REVIEWER_ENROLLMENT_ENABLED:"true"};
+ const proof={subject:"synthetic-only",provenance:{version:1,source:"google-oidc",subjectDigest:"a".repeat(64),nonceDigest:"b".repeat(64),verifiedAt:Date.now()}};
+ assert.equal(await storeReviewerProvenance(env,proof),false);
+ sql.exec(readFileSync(new URL("../scripts/reviewer-provenance.sql",import.meta.url),"utf8"));
+ assert.equal(await storeReviewerProvenance({...env,OWNERSHIP_REVIEWER_ENROLLMENT_ENABLED:"false"},proof),false);
+ assert.equal(await storeReviewerProvenance(env,{provenance:{...proof.provenance,subjectDigest:"raw-subject"}}),false);
+ assert.equal(await storeReviewerProvenance(env,proof),true);
+ assert.equal(await storeReviewerProvenance(env,proof),false);
+ const row=sql.prepare("SELECT * FROM muja_reviewer_provenance").get();
+ assert.equal(row.subject_digest,proof.provenance.subjectDigest);
+ assert.equal(Object.keys(row).length,5);
+ assert.throws(()=>sql.exec("DELETE FROM muja_reviewer_provenance"));
+ assert.throws(()=>sql.exec("UPDATE muja_reviewer_provenance SET verified_at=1"));
+ }finally{sql.close();}
+});
