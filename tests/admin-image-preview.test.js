@@ -5,10 +5,14 @@ import {createAdminToken,adminCookie} from '../functions/_admin-auth.js';
 test('private image requires admin and returns stored bytes without public cache',async()=>{
  const origin='https://mujaprime-biz-id.pages.dev',env={AUTH_SECRET:'test-only-secret-at-least-24-characters',TURSO_DATABASE_URL:'libsql://mujaprime-production-mujamila.aws-ap-southeast-1.turso.io',TURSO_AUTH_TOKEN:'fake'};
  const cookie=adminCookie(await createAdminToken(env,'admin')).split(';')[0];
- const run=(c)=>onRequest({request:new Request(origin+'/api/recovery-image-admin?id=p1',{headers:{Cookie:c}}),env});
+ const run=(c,host=origin)=>onRequest({request:new Request(host+'/api/recovery-image-admin?id=p1',{headers:{Cookie:c}}),env});
  const original=globalThis.fetch;let calls=0;
  try{globalThis.fetch=async()=>{calls++;return Response.json({results:[{type:'ok',response:{result:{rows:[[{type:'text',value:'data:image/png;base64,iVBORw0KGgo='},{type:'null'}]]}}},{type:'ok'}]});};
  assert.equal((await run('')).status,404);assert.equal(calls,0);
+ assert.equal((await run(cookie,'https://other.invalid')).status,404);
+ assert.equal((await run('','https://www.mujaprime.biz.id')).status,404);
+ assert.equal(calls,0);
+ assert.equal((await run(cookie,'https://www.mujaprime.biz.id')).status,200);
  const res=await run(cookie);assert.equal(res.status,200);assert.equal(res.headers.get('Cache-Control'),'private, no-store');assert.equal((await res.arrayBuffer()).byteLength,8);
  }finally{globalThis.fetch=original;}
 });

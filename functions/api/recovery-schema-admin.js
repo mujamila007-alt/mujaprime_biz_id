@@ -18,6 +18,27 @@ export async function onRequest({request,env}){
  if(!Array.isArray(rows))throw Error("shape");
  schema[t]=rows.map(r=>({name:r[1]?.value,type:r[2]?.value}));
  }
- return reply({ok:true,schema});
+ if(new URL(request.url).searchParams.get("audit")!=="1")return reply({ok:true,schema});
+ if(request.headers.get("X-Muja-Diagnostic")!=="1")return reply({ok:false},403);
+ // Counts only. Negative balances are review signals, not proof of corruption.
+ const checks={
+  missingIdentity:"SELECT count(*) FROM users WHERE id IS NULL OR trim(id)='' OR email IS NULL OR trim(email)=''",
+  duplicateEmailGroups:"SELECT count(*) FROM (SELECT lower(trim(email)) FROM users WHERE trim(email)<>'' GROUP BY lower(trim(email)) HAVING count(*)>1)",
+  orphanIdentities:"SELECT count(*) FROM identities i LEFT JOIN users u ON i.user_id=u.id WHERE u.id IS NULL",
+  balancesToReview:"SELECT count(*) FROM users WHERE typeof(balance) NOT IN ('integer','real') OR balance<0",
+  pointsToReview:"SELECT count(*) FROM users WHERE typeof(points) NOT IN ('integer','real') OR points<0",
+  orphanOrders:"SELECT count(*) FROM orders o LEFT JOIN users u ON o.user_id=u.id WHERE u.id IS NULL",
+  ordersToReview:"SELECT count(*) FROM orders WHERE qty IS NULL OR qty<=0 OR amount IS NULL OR amount<0 OR created IS NULL OR state IS NULL"
+ };
+ const audit={};
+ try{
+  const results=await tursoExecute(env,Object.values(checks).map(sql=>({sql})));
+  for(const [i,name] of Object.keys(checks).entries()){
+   const cell=results[i]?.response?.result?.rows?.[0]?.[0];
+   if(cell?.type!=="integer"||!/^\d+$/.test(cell.value)||!Number.isSafeInteger(Number(cell.value)))throw Error("count");
+   audit[name]=Number(cell.value);
+  }
+ }catch{return reply({ok:true,schema,audit:null,code:"AUDIT_UNAVAILABLE"});}
+ return reply({ok:true,schema,audit,readOnly:true,checkoutEnabled:false});
  }catch{return reply({ok:false,code:"SCHEMA_UNAVAILABLE_"+stage},503);}
 }

@@ -1154,194 +1154,7 @@ function showBackupCatalog(container) {
     `);
 }
 
-// Public first-visit snapshot. Live results always replace it, including an empty list.
-const initialCatalog = [
-  {
-    "id": "2ks9lkXEKmovi6lrDsi2",
-    "name": "PORTOFOLIO JURNAL",
-    "groupName": "LIST PORTOFOLIO DIGITAL",
-    "productType": "collection",
-    "order": 7625,
-    "price": 20000,
-    "discount": 0,
-    "sold": 0,
-    "stock": 12132,
-    "poinReward": 0
-  },
-  {
-    "id": "5e1f89a2084e48789f26ba284a9b15a4",
-    "name": "CAPCUT PRO 2 BULAN",
-    "groupName": "CANVA PRO & CAPCUT PRO",
-    "productType": "direct",
-    "order": 6134.765625,
-    "price": 39000,
-    "oldPrice": 188000,
-    "discount": 0,
-    "sold": 876,
-    "stock": 1217,
-    "poinReward": 45
-  },
-  {
-    "id": "DYAxEjeW2wTOFtSbG3GE",
-    "name": "PAKET CANVA PRO TIM",
-    "groupName": "CANVA PRO & CAPCUT PRO",
-    "productType": "collection",
-    "order": 4125,
-    "price": 50000,
-    "oldPrice": 10000,
-    "discount": 0,
-    "sold": 20128,
-    "stock": 6233,
-    "poinReward": 100
-  },
-  {
-    "id": "HtCG21po1hYVc2moevWE",
-    "name": "BACKUP & RESTORE WA MOD KHUSUS (com.regionmod)",
-    "groupName": "BACKUP RESTORE WA MOD",
-    "productType": "collection2",
-    "order": 6136.71875,
-    "price": 100000,
-    "oldPrice": 349000,
-    "discount": 0,
-    "sold": 211,
-    "stock": 19,
-    "poinReward": 100
-  },
-  {
-    "id": "MiaQ8Sq3KFwgc3cza2nl",
-    "name": "BACKUP & RESTORE WA MOD BEBAS (com.Apa Saja)",
-    "groupName": "BACKUP RESTORE WA MOD",
-    "productType": "collection2",
-    "order": 6140.625,
-    "price": 100000,
-    "oldPrice": 310000,
-    "discount": 0,
-    "sold": 0,
-    "stock": 1,
-    "poinReward": 100
-  },
-  {
-    "id": "P9akIj9O0qOn8jiG4ky1",
-    "name": "PORTOFOLIO MAHASISWA",
-    "groupName": "LIST PORTOFOLIO DIGITAL",
-    "productType": "collection",
-    "order": 6250,
-    "price": 30000,
-    "discount": 0,
-    "sold": 0,
-    "stock": 1,
-    "poinReward": 0
-  },
-  {
-    "id": "Up4eH5vEVY5eMEq5liWv",
-    "name": "PORTOFOLIO UMUM PREMIUM",
-    "groupName": "LIST PORTOFOLIO DIGITAL",
-    "productType": "collection",
-    "order": 11625,
-    "price": 30000,
-    "discount": 0,
-    "sold": 0,
-    "stock": 12323,
-    "poinReward": 0
-  },
-  {
-    "id": "UqZnkPsfxD87oP6VR1JP",
-    "name": "PORTOFOLIO LIQUID PREMIUM",
-    "groupName": "LIST PORTOFOLIO DIGITAL",
-    "productType": "collection",
-    "order": 10625,
-    "price": 30000,
-    "discount": 0,
-    "sold": 0,
-    "stock": 1,
-    "poinReward": 0
-  },
-  {
-    "id": "WMUtmwuhKGnJHCsbc0tY",
-    "name": "PORTOFOLIO GAMERS",
-    "groupName": "LIST PORTOFOLIO DIGITAL",
-    "productType": "collection",
-    "order": 6437.5,
-    "price": 25000,
-    "oldPrice": 120000,
-    "discount": 0,
-    "sold": 0,
-    "stock": 2,
-    "poinReward": 0
-  },
-  {
-    "id": "Y60p9YhbTzfLmgJBxC0R",
-    "name": "PAKET CAPCUT PRO",
-    "groupName": "CANVA PRO & CAPCUT PRO",
-    "productType": "direct",
-    "order": 6132.8125,
-    "price": 20000,
-    "oldPrice": 40000,
-    "discount": 0,
-    "sold": 3211,
-    "stock": 224,
-    "poinReward": 20
-  },
-  {
-    "id": "iE92Udr2xJxykTWzwNav",
-    "name": "PORTOFOLIO LABORATORIUM",
-    "groupName": "LIST PORTOFOLIO DIGITAL",
-    "productType": "collection",
-    "order": 6625,
-    "price": 20000,
-    "discount": 0,
-    "sold": 0,
-    "stock": 1,
-    "poinReward": 0
-  },
-  {
-    "id": "mECOUJbX4uV44RrpG7Bu",
-    "name": "PAKET CANVA PRO PRIVATE",
-    "groupName": "CANVA PRO & CAPCUT PRO",
-    "productType": "collection",
-    "order": 5125,
-    "price": 100000,
-    "discount": 0,
-    "sold": 15342,
-    "stock": 2342,
-    "poinReward": 200
-  },
-  {
-    "id": "rSiw9j3I4wWsRnPzv81q",
-    "name": "PORTOFOLIO DESAINER",
-    "groupName": "LIST PORTOFOLIO DIGITAL",
-    "productType": "collection",
-    "order": 9625,
-    "price": 20000,
-    "discount": 0,
-    "sold": 0,
-    "stock": 320,
-    "poinReward": 0
-  },
-  {
-    "id": "vSBY3jodHGQjvHTbPcf9",
-    "name": "PORTOFOLIO ANIME",
-    "groupName": "LIST PORTOFOLIO DIGITAL",
-    "productType": "collection",
-    "order": 8625,
-    "price": 20000,
-    "discount": 0,
-    "sold": 0,
-    "stock": 2316,
-    "poinReward": 0
-  }
-];
-const catalogKey = 'muja_home_catalog_v1';
 let refreshingCatalog = false;
-
-function showInitialCatalog() {
-    let products = initialCatalog;
-    try {
-        const saved = JSON.parse(localStorage.getItem(catalogKey));
-        if (Array.isArray(saved)) products = saved;
-    } catch {}
-    renderCatalog(products);
-}
 
 async function loadAllProducts() {
  if(refreshingCatalog)return;
@@ -1353,8 +1166,14 @@ async function loadAllProducts() {
  const data=await res.json();
  if(!res.ok||data.ok!==true||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error();
  const ids=new Set(data.products.map(p=>p.id));
+ const variants=new Map();
+ for(const item of data.products){
+  if(!item.parent)continue;
+  if(!variants.has(item.parent))variants.set(item.parent,[]);
+  variants.get(item.parent).push(item);
+ }
  const products=data.products.filter(p=>!p.parent||!ids.has(p.parent)).map(p=>{
- const children=data.products.filter(c=>c.parent===p.id);
+ const children=variants.get(p.id)||[];
  return {id:String(p.id),name:String(p.name),groupName:String(p.groupName||p.category||'Umum'),productType:p.productType||p.kind||'direct',imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),price:children.length?Math.min(...children.map(c=>Number(c.price))):Number(p.price),stock:children.length?null:Number(p.stock),hasVariants:children.length>0,rating:p.rating,sold:p.sold,poinReward:p.poinReward,oldPrice:p.oldPrice,discount:p.discount,order:p.order};
  });
  renderCatalog(products);
@@ -1439,7 +1258,7 @@ function renderProductCardsHTML(products) {
             <article class="product-card">
                 <a href="${(p.productType === 'collection2') ? '/list-produk-2.html?group=' + encodeURIComponent(p.id) : ((p.productType === 'collection') ? '/list-produk.html?group=' + encodeURIComponent(p.id) : '/detail-produk.html?id=' + encodeURIComponent(p.id))}">
                     <div class="product-image-wrapper">
-                        <img class="product-image" alt="${escapeHtml(p.name)}" src="${escapeHtml(p.imageUrl) || '/muja-mark.webp'}" loading="lazy">
+                        <img class="product-image" alt="${escapeHtml(p.name)}" src="${escapeHtml(p.imageUrl) || '/muja-mark.webp'}" loading="lazy" decoding="async">
                         
                         ${p.discount ? '<div class="product-badges"><span class="badge-sale">-' + p.discount + '%</span></div>' : ''}
                     </div>

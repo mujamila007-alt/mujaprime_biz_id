@@ -8,8 +8,12 @@ export async function onRequest({request,env}){
  if(env.LEGACY_RECOVERY_ENABLED!=="true"||env.LEGACY_PILOT_ENABLED!=="true"||!env.DB)return reply({ok:false,code:"RECOVERY_DISABLED"},503);
  const cookies=(request.headers.get("Cookie")||"").split(";").map(s=>s.trim()).filter(s=>s.startsWith("__Host-muja_recovery="));
  if(cookies.length!==1)return reply({ok:false,code:"AUTH_REQUIRED"},401);
- const session=await verifyRecoverySession(env,env.DB,cookies[0].slice("__Host-muja_recovery=".length));
- if(!session||!pilotAllows(env,session.id))return reply({ok:false,code:"AUTH_REQUIRED"},401);
- const dashboard=await readRecoveryDashboard(env,cookies[0].slice("__Host-muja_recovery=".length));
+ const token=cookies[0].slice("__Host-muja_recovery=".length);
+ // Dashboard verifies the session before reading and again after Turso returns.
+ const dashboard=await readRecoveryDashboard(env,token);
+ if(!dashboard){
+  const session=await verifyRecoverySession(env,env.DB,token);
+  if(!session||!pilotAllows(env,session.id))return reply({ok:false,code:"AUTH_REQUIRED"},401);
+ }
  return reply({ok:true,authenticated:true,scope:"read-only",dashboard:dashboard||null},200);
 }

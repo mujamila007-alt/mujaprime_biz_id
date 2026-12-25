@@ -4,7 +4,7 @@ export async function onRequest({request,env}){
  const fail=()=>new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
  if(request.method!=="GET")return new Response(null,{status:405});
  try{
- if(new URL(request.url).origin!=="https://mujaprime-biz-id.pages.dev"||!await readAdminToken(request,env))return fail();
+ if(!["https://www.mujaprime.biz.id","https://mujaprime-biz-id.pages.dev"].includes(new URL(request.url).origin)||!await readAdminToken(request,env))return fail();
  const u=new URL(env.TURSO_DATABASE_URL);
  if(u.protocol!=="libsql:"||u.hostname!=="mujaprime-production-mujamila.aws-ap-southeast-1.turso.io"||u.username||u.password||u.port||u.search||u.hash||!["","/"].includes(u.pathname))return fail();
  const id=new URL(request.url).searchParams.get("id");

@@ -18,9 +18,9 @@ export async function readRecoveryDashboard(env,token){
  if(typeof rows[0][3]?.value!=="string"||rows[0][3].value.trim().toLowerCase()!==row.email)return deny("email_mismatch");
  let orders=null;
  try{
- const history=await tursoExecute(env,[{sql:"SELECT product,qty,amount,state,created FROM orders WHERE user_id=? ORDER BY created DESC,id DESC LIMIT 20",args:[session.id]}]);
+ const history=await tursoExecute(env,[{sql:"SELECT product,qty,amount,state,created,user_id FROM orders WHERE user_id=? ORDER BY created DESC,id DESC LIMIT 20",args:[session.id]}]);
  const items=history[0]?.response?.result?.rows;
- if(Array.isArray(items))orders=items.map(r=>({product:r[0]?.value??null,quantity:r[1]?.value??null,amount:r[2]?.value??null,state:r[3]?.value??null,created:r[4]?.value??null}));
+ if(Array.isArray(items)&&items.length<=20&&items.every(r=>r[5]?.value===session.id))orders=items.map(r=>({product:r[0]?.value??null,quantity:r[1]?.value??null,amount:r[2]?.value??null,state:r[3]?.value??null,created:r[4]?.value??null}));
  }catch{console.warn(JSON.stringify({event:"legacy_dashboard_orders_unavailable"}));}
  if(!await verifyRecoverySession(env,env.DB,token))return deny("session_recheck");
  return {name:rows[0][1]?.value??null,historicalPoints:rows[0][2]?.value??null,historicalBalance:rows[0][4]?.value??null,orders,readOnly:true,checkoutEnabled:false,redemptionEnabled:false};
