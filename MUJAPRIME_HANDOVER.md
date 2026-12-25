@@ -667,3 +667,6 @@ CI #311 and Pages 62730ea succeeded; operator screenshot JWKS_NETWORK, no HTTP s
 
 ## Stage 54
 CI #315 success (51763879343), Pages production a60cf0b success, no recovery flags enabled. Reviewed verifier, regression and admin-only GET route. Alternate v2 endpoint tested with synthetic JWK response only; both URLs share hostname. Fixed exception allowlist prevents raw error disclosure. Diagnostic metrics may retain previous attempt HTTP status or exception when later attempt differs; interpret cautiously. No CI repair required. Real authenticated runtime probe pending. No customer DML, configuration changes or hold release. Documentation commit CI/deployment pending.
+
+## Stage 56
+Operator probe v2 TypeError, no HTTP, 0 ms. Per-attempt metrics isolated (1cd8703). Removed unverified v2 format fallback; retry same official v3 URL without Accept header, retaining abort timeout and redirect denial (6d9bd1c). Regression updated (b76387c). Different official hostname not verified, not added. No customer writes, flag changes or hold release. CI/deployment and live probe pending.
