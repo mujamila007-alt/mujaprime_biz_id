@@ -1,3 +1,4 @@
+import {readRecoveryDashboard} from "../_legacy-dashboard.js";
 import {verifyRecoverySession} from "../_legacy-session.js";
 import {pilotAllows} from "../_legacy-pilot.js";
 
@@ -9,5 +10,6 @@ export async function onRequest({request,env}){
  if(cookies.length!==1)return reply({ok:false,code:"AUTH_REQUIRED"},401);
  const session=await verifyRecoverySession(env,env.DB,cookies[0].slice("__Host-muja_recovery=".length));
  if(!session||!pilotAllows(env,session.id))return reply({ok:false,code:"AUTH_REQUIRED"},401);
- return reply({ok:true,authenticated:true,scope:"read-only"},200);
+ const dashboard=await readRecoveryDashboard(env,cookies[0].slice("__Host-muja_recovery=".length));
+ return reply({ok:true,authenticated:true,scope:"read-only",dashboard:dashboard||null},200);
 }
