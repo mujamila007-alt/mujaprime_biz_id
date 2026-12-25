@@ -729,3 +729,7 @@ Independent versioned HMAC candidate c783d79; atomic SQL trigger candidate 43e52
 
 ### Stage 71 remote D1 verification
 Created isolated mujaprime-reviewer-test, applied candidate nonce and provenance v2 SQL only there. Remote D1 REST tests passed schema inspection, wrong browser rejection, expiry rejection, rollback (1 nonce/0 provenance), valid atomic insert (0 nonce/1 provenance), replay with different key ID rejection, update rejection and delete rejection. Final counts 0/1. Synthetic data only. Workers HMAC runtime and endpoint integration remain unverified; trusted timestamp and browser hash retention review pending. No production DDL, binding, flags, customer data or hold changes performed.
+
+
+## Customer authentication recovery — 2026-12-25
+Added gated customer session d000620, login 4d02187, middleware 678218f, account password UI 6cda866 and disabled recovery fallback/logout header fix f5df6fb. CI for 6cda866 completed success (51773957366). No flags enabled or customer data changes performed by these edits. Registration, legacy Google browser integration, authenticated dashboard and end-to-end runtime remain unverified. Keep transaction hold and recovery gates unchanged. Latest CI and deployment pending.
