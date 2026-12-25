@@ -661,3 +661,6 @@ CI #305 success (51763061681), Pages production commit 10e719e success, compatib
 
 ## Stage 51
 Added GET /api/recovery-jwks-runtime requiring canonical www origin, diagnostic header and existing admin session, no database access or user Google token. Shared verifier fetch forced fresh at fixed Google URL, RSA key import, fixed reason/status/elapsed only, no-store. Admin System button with cooldown; explicit two-attempt abort regression added to existing CI test. No recovery flags changed, no customer DML or hold release. Probe does not verify actual Google user signature; live authenticated browser test pending. CI and deployment pending.
+
+## Stages 52–53
+CI #311 and Pages 62730ea succeeded; operator screenshot JWKS_NETWORK, no HTTP status, 0 ms. Exact exception unknown; Workers clock may not advance before I/O. Added fixed alternate Google oauth2/v2/certs endpoint after v3 failure, same JWK structure and RS256 checks, no redirects, bounded timeout. Probe reports allowlisted exception name and endpoint only; UI allowlists both. Regression verifies alternate URL and signed token with synthetic keys. Actual alternate response and runtime not verified. No flag activation, customer DML or hold release. CI/deployment pending.
