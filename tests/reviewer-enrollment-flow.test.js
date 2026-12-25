@@ -14,9 +14,9 @@ import {renderReviewerGoogleButton} from "../scripts/reviewer-gis-ui.mjs";
 test("admin challenge and signed proof are browser bound and single use",async()=>{
  const sql=new DatabaseSync(":memory:"),original=globalThis.fetch;
  try{
- for(const p of ["legacy-reviewer-nonce.sql","legacy-reviewer-rate.sql"])sql.exec(readFileSync(new URL("../scripts/"+p,import.meta.url),"utf8"));
+ for(const p of ["legacy-reviewer-nonce.sql","legacy-reviewer-rate.sql","reviewer-provenance-v2.sql"])sql.exec(readFileSync(new URL("../scripts/"+p,import.meta.url),"utf8"));
  const DB={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a)||null,run:async()=>sql.prepare(q).run(...a)})})};
- const env={DB,AUTH_SECRET:"synthetic-test-secret-not-production",OWNERSHIP_REVIEWER_ENROLLMENT_ENABLED:"true",OWNERSHIP_REVIEWER_CLIENT_ID:"456-review.apps.googleusercontent.com",GOOGLE_CLIENT_ID:"123-customer.apps.googleusercontent.com"};
+ const env={DB,OWNERSHIP_PROVENANCE_KEY_ID:"test-key",OWNERSHIP_PROVENANCE_HMAC_KEY:"ab".repeat(32),AUTH_SECRET:"synthetic-test-secret-not-production",OWNERSHIP_REVIEWER_ENROLLMENT_ENABLED:"true",OWNERSHIP_REVIEWER_CLIENT_ID:"456-review.apps.googleusercontent.com",GOOGLE_CLIENT_ID:"123-customer.apps.googleusercontent.com"};
  const admin=await createAdminToken(env,"synthetic-admin");
  const req=cookie=>new Request("https://www.mujaprime.biz.id/api/diagnostic",{method:"POST",headers:{Origin:"https://www.mujaprime.biz.id","X-Muja-Diagnostic":"1","CF-Connecting-IP":"192.0.2.1",Cookie:cookie}});
  assert.equal(await prepareReviewerEnrollment(env,req("")),null);
@@ -32,7 +32,9 @@ test("admin challenge and signed proof are browser bound and single use",async()
  const missing=await send(base,body);assert.equal(missing.status,403);assert.deepEqual(await missing.json(),{ok:false,reason:"BROWSER_COOKIE"});
  const bound=base+"; "+challenge.cookie.split(";")[0];
  const proof=await send(bound,body);assert.equal(proof.status,200);assert.deepEqual(await proof.json(),{ok:true});
- const replay=await send(bound,body);assert.equal(replay.status,403);assert.deepEqual(await replay.json(),{ok:false,reason:"NONCE_EXPIRED_OR_MISMATCH"});
+ assert.equal(sql.prepare("SELECT count(*) AS n FROM muja_reviewer_provenance_v2").get().n,1);
+ assert.equal(sql.prepare("SELECT count(*) AS n FROM muja_reviewer_nonce").get().n,0);
+ const replay=await send(bound,body);assert.equal(replay.status,403);assert.deepEqual(await replay.json(),{ok:false,reason:"PROVENANCE_STORAGE_OR_NONCE"});
  }finally{globalThis.fetch=original;sql.close();}
 });
 test("GIS adapter submits credential only once",async()=>{
@@ -70,8 +72,8 @@ test("reviewer authorization rejects unsafe configuration and replay",async()=>{
 
  test("provenance is internal and generated only after verified proof",()=>{
  const source=readFileSync(new URL("../functions/_reviewer-enrollment.js",import.meta.url),"utf8");
- assert.ok(source.indexOf("const provenance=")>source.indexOf("if(!await consumeReviewerNonce"));
- assert.match(source,/reviewer-subject-v1/);assert.match(source,/reviewer-proof-v1/);
+ assert.ok(source.indexOf("if(!await persistVerifiedReviewerV2")>source.indexOf("if(!identity)return null"));
+ assert.match(source,/return \{persisted:true\}/);
  const routeSource=readFileSync(new URL("../functions/api/reviewer-enrollment.js",import.meta.url),"utf8");
  assert.match(routeSource,/proof\?\{ok:true\}/);
  });

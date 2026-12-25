@@ -739,3 +739,6 @@ Update synthetic password ownership and dashboard fixtures to Turso pipeline res
 
 ## Stage 71 storage continuation
 CI #352 verified success. Five enabled production flags set false and readback confirmed no ENABLED=true. Added internal V2 atomic storage helper and isolated SQLite integration tests. Route integration remains pending review; no production DDL, customer DML or hold release. CI and deployment pending.
+
+## Stage 71 endpoint integration
+CI #374 success (51786962551), canonical Pages aece476 success, production ENABLED=true scan empty. Enrollment now returns success only after V2 atomic persistence, with no V1 fallback or authorization. Signed synthetic endpoint test uses isolated SQLite V2 schema and checks stored row and consumed nonce. Production DDL and customer data unchanged; flags remain OFF. New CI/deployment and actual Workers runtime pending.

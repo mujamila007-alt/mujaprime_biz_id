@@ -1,6 +1,7 @@
+import {persistVerifiedReviewerV2} from "./_reviewer-provenance.js";
 import {readAdminToken} from "./_admin-auth.js";
 import {verifyGoogleIdentity} from "./_legacy-google-token.js";
-import {consumeReviewerNonce,readReviewerBrowserCookie} from "./_reviewer-nonce.js";
+import {readReviewerBrowserCookie} from "./_reviewer-nonce.js";
 import {consumeReviewerAttempt,consumeGlobalReviewerAttempt} from "./_reviewer-rate-limit.js";
 // Internal only. Proof is not enrollment or authorization.
 export async function verifyReviewerEnrollmentProof(env,request,credential,nonce,diagnostic=null){
@@ -16,13 +17,8 @@ export async function verifyReviewerEnrollmentProof(env,request,credential,nonce
  if(!identity)return null;
  const browser=readReviewerBrowserCookie(request);
  if(!browser)return fail("BROWSER_COOKIE");
- if(!await consumeReviewerNonce(env.DB,nonce,browser))return fail("NONCE_EXPIRED_OR_MISMATCH");
- // Subject is internal; never log or automatically add to allowlist.
- // Store only pseudonymous, domain-separated provenance; no token or email.
- const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.AUTH_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
- const digest=async(value)=>Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(JSON.stringify(value))))).map(b=>b.toString(16).padStart(2,"0")).join("");
- const provenance={version:1,source:"google-oidc",subjectDigest:await digest(["reviewer-subject-v1",env.OWNERSHIP_REVIEWER_CLIENT_ID,identity.sub]),nonceDigest:await digest(["reviewer-proof-v1",nonce]),verifiedAt:Date.now()};
- // Internal evidence only; no authorization and no production storage migration.
- return {subject:identity.sub,provenance};
+ if(!await persistVerifiedReviewerV2(env,identity.sub,nonce,browser))return fail("PROVENANCE_STORAGE_OR_NONCE");
+ // Evidence only, not reviewer authorization. Never expose subject or digests.
+ return {persisted:true};
  }catch{return fail("VERIFICATION_RUNTIME");}
 }
