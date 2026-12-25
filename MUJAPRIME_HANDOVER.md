@@ -673,3 +673,6 @@ Operator probe v2 TypeError, no HTTP, 0 ms. Per-attempt metrics isolated (1cd870
 
 ## Stage 57
 CI #320 success (51764723337), Pages 8c10397 success, no recovery gates enabled. Added admin UI display of up to two allowlisted standard/minimal attempt results, HTTP and exception class, using textContent. No CI repair required. Actual runtime TypeError cause still unknown; minimal mode removes Accept header only, retains signal and redirect denial. New UI CI/deployment pending. No customer DML, flag changes or hold release.
+
+## Stage 58
+CI #322 success (51764870707), Pages 183dc15 success, no recovery gates enabled. Added fixed heuristic TypeError categories SIGNAL, REDIRECT, TRANSPORT, OTHER to per-attempt diagnostics and admin UI; no raw exception messages. This is classification only, not isolation by removing signal/redirect. Both security options retained. New CI/deployment and live probe pending. No customer DML, flag changes or hold release.
