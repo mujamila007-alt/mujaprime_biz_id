@@ -1,3 +1,5 @@
+import {onRequest as route} from "../functions/api/reviewer-enrollment.js";
+import {onRequest as middleware} from "../functions/api/_middleware.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
@@ -17,16 +19,18 @@ test("admin challenge and signed proof are browser bound and single use",async()
  const req=cookie=>new Request("https://www.mujaprime.biz.id/api/diagnostic",{method:"POST",headers:{Origin:"https://www.mujaprime.biz.id","X-Muja-Diagnostic":"1","CF-Connecting-IP":"192.0.2.1",Cookie:cookie}});
  assert.equal(await prepareReviewerEnrollment(env,req("")),null);
  const base="muja_admin_session="+admin;
- const challenge=await prepareReviewerEnrollment(env,req(base));assert.ok(challenge);
+ const send=(cookie,body)=>{const request=new Request("https://www.mujaprime.biz.id/api/reviewer-enrollment",{method:"POST",headers:{Origin:"https://www.mujaprime.biz.id","X-Muja-Diagnostic":"1","CF-Connecting-IP":"192.0.2.1",Cookie:cookie,"Content-Type":"application/json"},body:JSON.stringify(body)});return middleware({request,env,next:()=>route({request,env})});};
+ const response=await send(base,{action:"challenge"});assert.equal(response.status,200);const challenge=await response.json();challenge.cookie=response.headers.get("Set-Cookie");assert.ok(challenge.cookie);
  const {privateKey,publicKey}=generateKeyPairSync("rsa",{modulusLength:2048});
  globalThis.fetch=async()=>Response.json({keys:[{...publicKey.export({format:"jwk"}),kid:"test",alg:"RS256",use:"sig"}]});
  const b=v=>Buffer.from(JSON.stringify(v)).toString("base64url"),now=Math.floor(Date.now()/1000);
  const input=b({alg:"RS256",kid:"test"})+"."+b({iss:"https://accounts.google.com",aud:challenge.clientId,sub:"synthetic-reviewer",email:"reviewer@example.com",email_verified:true,iat:now,exp:now+3600,nonce:challenge.nonce});
  const token=input+"."+sign("RSA-SHA256",Buffer.from(input),privateKey).toString("base64url");
- assert.equal(await verifyReviewerEnrollmentProof(env,req(base),token,challenge.nonce),null);
- const bound=req(base+"; "+challenge.cookie.split(";")[0]);
- assert.deepEqual(await verifyReviewerEnrollmentProof(env,bound,token,challenge.nonce),{subject:"synthetic-reviewer"});
- assert.equal(await verifyReviewerEnrollmentProof(env,bound,token,challenge.nonce),null);
+ const body={action:"verify",credential:token,nonce:challenge.nonce};
+ assert.equal((await send(base,body)).status,403);
+ const bound=base+"; "+challenge.cookie.split(";")[0];
+ const proof=await send(bound,body);assert.equal(proof.status,200);assert.deepEqual(await proof.json(),{ok:true});
+ assert.equal((await send(bound,body)).status,403);
  }finally{globalThis.fetch=original;sql.close();}
 });
 test("GIS adapter submits credential only once",async()=>{
