@@ -664,3 +664,6 @@ Added GET /api/recovery-jwks-runtime requiring canonical www origin, diagnostic 
 
 ## Stages 52–53
 CI #311 and Pages 62730ea succeeded; operator screenshot JWKS_NETWORK, no HTTP status, 0 ms. Exact exception unknown; Workers clock may not advance before I/O. Added fixed alternate Google oauth2/v2/certs endpoint after v3 failure, same JWK structure and RS256 checks, no redirects, bounded timeout. Probe reports allowlisted exception name and endpoint only; UI allowlists both. Regression verifies alternate URL and signed token with synthetic keys. Actual alternate response and runtime not verified. No flag activation, customer DML or hold release. CI/deployment pending.
+
+## Stage 54
+CI #315 success (51763879343), Pages production a60cf0b success, no recovery flags enabled. Reviewed verifier, regression and admin-only GET route. Alternate v2 endpoint tested with synthetic JWK response only; both URLs share hostname. Fixed exception allowlist prevents raw error disclosure. Diagnostic metrics may retain previous attempt HTTP status or exception when later attempt differs; interpret cautiously. No CI repair required. Real authenticated runtime probe pending. No customer DML, configuration changes or hold release. Documentation commit CI/deployment pending.
