@@ -601,3 +601,6 @@ CI #238 success; Pages 3f8d8b9 success. Production GOOGLE_CLIENT_ID exact match 
 
 ## Stage 28
 CI #247 success; Pages 415bd04 active. f1983ee requires canonical POST origin, diagnostic header, distinct reviewer OAuth audience, reviewer rate limits, verified allowlisted reviewer and consumed reviewer nonce. 4d28fcc additionally consumes separate customer browser nonce before existing binding comparison; pilot ID gate retained. Internal only, no public endpoint or session issuance. aab9239 adds negative guard tests; aa15c83 CI. Positive dual-token integration test and challenge orchestration still required; reviewer OAuth configuration and nonce schemas not activated. Historical AUTH_SECRET parity not established. No migrations, customer changes, login activation or hold release. Latest CI and deployment pending.
+
+## Stage 29
+CI #251 success; Pages fd57884 active; no reviewer/pilot/diagnostic environment keys present. 58a7903 adds synthetic RSA dual-token integration, distinct audiences, reviewer and customer nonce replay denial and unchanged session version; 27d9966 adds CI. docs/reviewer-oauth-setup.md documents separate reviewer client and verified subject allowlist. No real OAuth tokens or production data used. No configuration activation, migration, public login or hold release. New CI and deployment pending verification.
