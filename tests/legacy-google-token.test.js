@@ -19,7 +19,7 @@ test('signed Google token claims and signature',async()=>{
  assert.equal(await verifyGoogleIdentity(env,parts.join('.'),now),null);
  assert.equal(await authenticateLegacyGoogle({},null,t),null);
  const keys={keys:[{...publicKey.export({format:'jwk'}),kid:'test',alg:'RS256',use:'sig'}]};
- let calls=0;globalThis.fetch=async(url,options)=>{assert.equal(url,'https://www.googleapis.com/oauth2/v3/certs');assert.equal(options.redirect,'error');assert.ok(options.signal);if(++calls===1)throw Error('network');return Response.json(keys);};
+ let calls=0;globalThis.fetch=async(url,options)=>{assert.equal(url,calls===0?'https://www.googleapis.com/oauth2/v3/certs':'https://www.googleapis.com/oauth2/v2/certs');assert.equal(options.redirect,'error');assert.ok(options.signal);if(++calls===1)throw Error('network');return Response.json(keys);};
  assert.ok(await verifyGoogleIdentity(env,t,now));assert.equal(calls,2);
  for(const [reason,fetcher] of [['JWKS_NETWORK',async()=>{throw Error('private detail')}],['JWKS_HTTP',async()=>new Response('',{status:503})],['JWKS_JSON',async()=>new Response('not json')],['JWKS_FORMAT',async()=>Response.json({keys:[]})]]){
  globalThis.fetch=fetcher;const diagnostic={};assert.equal(await verifyGoogleIdentity(env,t,now,null,diagnostic),null);assert.deepEqual(diagnostic,{reason});
