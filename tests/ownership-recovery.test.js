@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {generateKeyPairSync,sign} from 'node:crypto';
 import {issueReviewerNonce} from '../functions/_reviewer-nonce.js';
 import {createAdminToken} from '../functions/_admin-auth.js';
-import {submitOwnershipRequest,issueOwnershipGrant,approveOwnershipRequest,consumeOwnershipGrant} from '../functions/_ownership-recovery.js';
+import {submitOwnershipRequest,issueOwnershipGrant,approveOwnershipRequest,consumeOwnershipGrant,ownershipReviewerBinding} from '../functions/_ownership-recovery.js';
 test('recovery remains disabled and grants require distinct reviewers and exact binding',async()=>{
  const sql=new DatabaseSync(':memory:'),original=globalThis.fetch;
  try{
@@ -21,8 +21,8 @@ test('recovery remains disabled and grants require distinct reviewers and exact 
  sql.prepare('INSERT INTO muja_ownership_requests(id,registration_id,identity_hash,browser_hash,evidence_ref,contact_ref,consent_at,expires_at,grant_hash,grant_expires) VALUES(?,?,?,?,?,?,?,?,?,?)').run(id,'reg',hash(identity),hash(browser),'synthetic-evidence','synthetic-contact',1,10000,hash(grant),9000);
  const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
  globalThis.fetch=async()=>Response.json({keys:[{...publicKey.export({format:'jwk'}),kid:'review',alg:'RS256',use:'sig'}]});
- const approve=async(subject,e=env)=>{
- const nonce=await issueReviewerNonce(DB,browser,100),now=Math.floor(Date.now()/1000),b=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
+ const approve=async(subject,e=env,bindingId=id)=>{
+ const nonce=await issueReviewerNonce(DB,bindingId===null?browser:await ownershipReviewerBinding(browser,bindingId),100),now=Math.floor(Date.now()/1000),b=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
  const input=b({alg:'RS256',kid:'review'})+'.'+b({iss:'https://accounts.google.com',aud:env.OWNERSHIP_REVIEWER_CLIENT_ID,sub:subject,email:subject+'@example.com',email_verified:true,iat:now,exp:now+3600,nonce});
  const credential=input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url');
  const req=new Request('https://example.com/recovery',{method:'POST',headers:{Origin:'https://example.com','X-Muja-Recovery':'1','CF-Connecting-IP':'192.0.2.1',Cookie:'__Host-muja_reviewer_nonce='+browser}});
@@ -30,6 +30,9 @@ test('recovery remains disabled and grants require distinct reviewers and exact 
  };
  assert.equal(await approve('a',{}),false);
  assert.equal(await approve('c'),false);
+ assert.equal(await approve('a',env,'Z'.repeat(43)),false);
+ assert.equal(await approve('a',env,null),false);
+ sql.exec('DELETE FROM muja_reviewer_rate');
  assert.equal(await approve('a'),true);
  assert.equal(await approve('a'),false);
  assert.equal(await consumeOwnershipGrant(env,id,grant,browser,identity,100),null);
