@@ -268,7 +268,6 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
   const data=await response.json()
   res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({...data,methods:methods(data.total)}))
  }
- if(response.status>=400&&req.method==="POST"){const body=JSON.parse(Buffer.concat(chunks).toString());console.log("UI failure",req.url,response.status,body.method,body.destination,body.price,body.image?.length,validWebp(body.image),body.image?Buffer.from(body.image.slice(23),"base64").toString("latin1").match(/VP8X|VP8L|VP8 |ALPH|ICCP|EXIF|XMP /g):null)}
  const headers=new Headers(response.headers); headers.set('Content-Security-Policy',(response.headers.get('Content-Security-Policy')||'').replace("frame-ancestors 'none'","frame-ancestors 'self'"))
  res.writeHead(response.status,Object.fromEntries(headers));res.end(Buffer.from(await response.arrayBuffer()))
 }).listen(8371,'127.0.0.1')
