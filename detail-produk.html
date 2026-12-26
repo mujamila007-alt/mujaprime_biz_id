@@ -764,7 +764,7 @@ async function loadProductDetail() {
         }
 
         // Stock badge
-        const stockBadge = stock > 0
+        const stockBadge = children.length ? 'Pilih varian' : p.unavailable ? 'Tidak tersedia' : stock > 0
             ? `<span class="status-dot"><span class="dot dot-green"></span>Tersedia (${stock})</span>`
             : `<span class="status-dot"><span class="dot dot-red"></span>Stok Habis</span>`;
 
@@ -859,7 +859,7 @@ async function loadProductDetail() {
 
         <div class="buy-card">
             ${guideButtonHtml}
-            ${children.length?'Pilih varian di atas':p.stock>0?'<button class="btn-buy" onclick="openPaymentDialog()">Beli Sekarang</button>':'Stok habis'}
+            ${children.length?'Pilih varian di atas':p.unavailable?'Varian tidak tersedia':p.stock>0?'<button class="btn-buy" onclick="openPaymentDialog()">Beli Sekarang</button>':'Stok habis'}
             <button class="btn-save" id="saveProductBtn" data-product-id="${currentProduct.id}" data-default-title="Simpan ke Keranjang" disabled>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 Simpan ke Keranjang
@@ -874,7 +874,7 @@ async function loadProductDetail() {
             <div class="desc-body">${(currentProduct.description || 'Tidak ada deskripsi.').replace(/\n/g,'<br>')}</div>
         </div>`;
 
-        if(!children.length&&Number(p.stock)>0)import('/shop/buy.js').then(m=>m.buy(p.id,Number(p.price))).catch(()=>{});
+
         const save=document.getElementById('saveProductBtn');
         if(window.MujaCart&&typeof window.MujaCart.add==='function'&&/^[A-Za-z0-9_-]{1,220}$/.test(p.id)){
             save.disabled=false;

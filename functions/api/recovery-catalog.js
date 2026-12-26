@@ -15,6 +15,17 @@ export async function onRequest({request,env}){
  try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&u.hostname.includes('.')?u.href:null;}catch{return null;}
  };
  const products=rows.map(r=>({id:r[0].value,name:r[1].value,category:r[2].value??null,description:r[3].value??null,kind:r[4].value,price:Number(r[5].value),stock:Number(r[6].value),parent:r[7].value??null,duration:r[8].value??null,terms:r[9].value??null,sold:r[10].type==='null'?null:Number(r[10].value),poinReward:r[11].type==='null'?null:Number(r[11].value),oldPrice:r[12].type==='null'?null:Number(r[12].value),discount:r[13].type==='null'?null:Number(r[13].value),order:r[14].type==='null'?null:Number(r[14].value),productType:['direct','collection','collection2'].includes(r[15]?.value)?r[15].value: ['direct','collection','collection2'].includes(r[4].value)?r[4].value:null,guideUrl:typeof r[16]?.value==='string'&&/^\/(?![\/\\])[A-Za-z0-9_\/-]+$/.test(r[16].value)?r[16].value:null,groupName:r[17]?.value??null,rating:r[18]?.value!=null&&Number.isFinite(Number(r[18].value))&&Number(r[18].value)>=0&&Number(r[18].value)<=5?Number(r[18].value):null,groupId:r[19]?.value??null,demoUrl:safeUrl(r[20]?.value)}));
+ if(env.MP_V3==="true"){
+  const ids=new Set(products.map(p=>p.id));
+  const groups=new Set(products.map(p=>p.parent).filter(Boolean));
+  for(const product of products){
+   if(groups.has(product.id))continue;
+   const unavailable=(product.parent!==null&&!ids.has(product.parent)) ||
+     ['collection','collection2'].includes(product.productType??product.kind) ||
+     !Number.isSafeInteger(product.price)||product.price<1||product.price>1e9;
+   if(unavailable){product.stock=0;product.unavailable=true}
+  }
+ }
  if(!products.length)return reply({ok:false,code:"CATALOG_NOT_RECOVERED",checkoutEnabled:false},503);
  return reply({ok:true,products,checkoutEnabled:false,authoritative:false,mode:"temporary_recovery"});
  }catch{return reply({ok:false,code:"CATALOG_UNAVAILABLE",checkoutEnabled:false},503);}

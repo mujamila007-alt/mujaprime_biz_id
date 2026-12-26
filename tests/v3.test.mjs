@@ -142,3 +142,18 @@ test('last unit, expired reservation, disabled method and changed amount',async 
  await call('proof',{id,method:'dana',amount:10000,photo},cookie,409);
  await call('proof',{id,method:'qris',amount:10452,photo},cookie);
 });
+
+test('catalog keeps unavailable variants visible without offering checkout',async t=>{
+ const {onRequest:catalog}=await import('../functions/api/recovery-catalog.js');
+ const {readFileSync}=await import('node:fs');
+ const detail=readFileSync(new URL('../detail-produk.html',import.meta.url),'utf8');
+ assert.ok(!detail.includes('/shop/buy.js'));
+ const rows=[['group',null,'collection'],['active','group','direct'],['orphan','offline','direct'],['empty',null,'collection']].map(([id,parent,kind])=>
+  [id,id,null,null,kind,10000,3,parent,null,null,null,0,null,null,null,kind,null,null,null,null,null].map(value=>({value,type:value==null?'null':'text'})));
+ t.mock.method(globalThis,'fetch',async()=>Response.json({results:[{response:{result:{rows}}}]}));
+ const response=await catalog({env:{...env,TURSO_DATABASE_URL:'libsql://mujaprime-production-mujamila.aws-ap-southeast-1.turso.io'},request:new Request(origin+'/api/recovery-catalog')});
+ assert.equal(response.status,200);
+ const {products}=await response.json();
+ assert.deepEqual(products.map(p=>p.stock),[3,3,0,0]);
+ assert.equal(products[2].unavailable,true);
+});
