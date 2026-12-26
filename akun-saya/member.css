@@ -31,3 +31,49 @@ body main.container.member-open>:is(#notRegisteredState,#registeredState,#loadin
  #memberView .profile{gap:10px}
  #memberView .avatar{width:42px;height:42px;font-size:20px}
 }
+
+/* Only the currently authenticated shop view. */
+html body.shop-account main.container.member-open{max-width:clamp(810px,60vw,1140px)!important;margin:12px auto}
+body.shop-account #memberView .hero-profile{padding:clamp(16px,2vw,26px);margin:0 0 14px;border:1px solid #ffffff16;border-radius:20px}
+body.shop-account:not(.light-mode) #memberView .hero-profile{background:linear-gradient(125deg,#141d24,#1b1e24)!important;box-shadow:none!important}
+body.shop-account #memberView .hero-profile::before{display:none}
+body.shop-account #memberView .avatar-wrap{display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#ff7839,#ffc956);color:#221710;font:bold 26px system-ui;cursor:default}
+body.shop-account #memberView .profile-meta{min-width:0}
+body.shop-account #memberView .profile-name{font-weight:800;white-space:normal;overflow-wrap:anywhere}
+body.shop-account:not(.light-mode) #memberView .profile-badge{color:var(--ember-300);background:#ff7c3414}
+body.shop-account:not(.light-mode) #memberView .poin-strip{background:linear-gradient(110deg,#352822,#282323)!important;border:1px solid #ff91462b}
+body.shop-account #memberView .poin-value{color:var(--ember-400);font-weight:800;font-size:18px}
+body.shop-account #memberView .quick-actions-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+body.shop-account #memberView .quick-action{display:flex!important;align-items:center;justify-content:center;flex-direction:column;gap:7px;padding:10px 2px;margin:0;font-size:clamp(11px,1vw,14px);text-align:center;color:inherit;background:#ffffff09;border:1px solid #ffffff18;border-radius:14px;text-decoration:none}
+body.shop-account #memberView .quick-action svg{color:var(--ember-400)}
+body.shop-account #memberView .quick-action:is(:hover,:focus-visible){background:#ff88441c;border-color:var(--ember-400)}
+body.shop-account #memberView .info-val{white-space:normal;overflow-wrap:anywhere}
+body.shop-account #memberView .info-row{height:auto;min-height:54px}
+body.shop-account #memberView .shop-settings{margin:auto;inset:0;width:min(94vw,970px);max-height:88vh;overflow:auto;border:1px solid #ffffff24;border-radius:22px;padding:clamp(16px,2vw,26px);background:var(--bg-card,#191c29);color:inherit}
+body.shop-account:not(.light-mode) #memberView .shop-settings{background:linear-gradient(120deg,#141e2b,#201a2b)}
+.shop-settings::backdrop{background:#0009;backdrop-filter:blur(6px)}
+.shop-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.shop-body{display:grid;grid-template-columns:31% minmax(0,1fr);gap:18px;align-items:start}
+.shop-menu{display:grid;gap:8px}
+#memberView .shop-menu button{text-align:left;padding:16px;border:1px solid #9992}
+#memberView .shop-menu button[aria-pressed=true]{background:linear-gradient(110deg,var(--ember-500),var(--gold-500));color:#17130f}
+#memberView .shop-settings .btn-logout{color:var(--ember-400);width:100%}
+#memberView .shop-settings .shop-orders{border:none;margin:0;padding:0}
+@media(max-width:680px){
+ .shop-body{grid-template-columns:100%}
+ .shop-menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #memberView .shop-menu button{font-size:12px;padding:12px 2px;text-align:center}
+}
+@media(min-width:1024px){
+ html body.shop-account.member-page #header :is(.store-search,.header-actions){display:none!important}
+ html body.shop-account.member-page .muja-sidebar .sidebar-menu{justify-content:space-evenly!important;gap:0!important}
+ html body.shop-account.member-page .muja-sidebar .sidebar-menu li{flex:0 0 auto!important;width:auto!important}
+ html body.shop-account.member-page .muja-sidebar .sidebar-menu a{font-size:clamp(11px,.85vw,15px)!important;padding:10px 5px!important;white-space:nowrap!important}
+ html body.shop-account.member-page .muja-sidebar .sidebar-menu a .menu-symbol{display:none!important}
+}
+/* These rows are created after load, outside the earlier entrance sequence. */
+body.shop-account #memberView .section-card .info-row{
+ position:relative!important;z-index:1;display:flex!important;visibility:visible!important;
+ opacity:1!important;transform:none!important;animation:none!important;transition:none!important;
+ content-visibility:visible!important;isolation:isolate;backdrop-filter:none!important
+}
