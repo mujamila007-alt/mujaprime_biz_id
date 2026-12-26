@@ -105,7 +105,7 @@ try:
    page.locator('article').filter(has_text=order_id).filter(has_text='Lunas').wait_for()
    goto('/akun-saya/');page.wait_for_selector('#registeredState')
    assert page.inner_text('#userPoin')=='50'
-   assert page.inner_text('#walletValue')=='Rp0'
+   assert page.text_content('#walletValue')=='Rp0'
    goto('/tukar-point/')
    page.wait_for_function("document.getElementById('poinDisplay').textContent==='50'")
    goto('/akun-saya/');page.wait_for_selector('#registeredState')
