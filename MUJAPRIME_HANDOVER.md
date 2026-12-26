@@ -1,3 +1,16 @@
+# MUJAPRIME V5.5 — Jumlah pembelian dan validasi ulang checkout
+
+26 Desember 2026, 22.29.56 WIB · main · aplikasi cfb95624cd4d3e14a7bfa9be62be339baebbaec0 · implementasi 4360e68d7bcd43ef3f1c6019a43eea2ed829c381
+
+- .github/clean/clean.mjs memisahkan jumlah Beli Sekarang dari keranjang tersimpan. Jumlah dibatasi stok dan maksimum 99 per produk. Perubahan jumlah, pembukaan pratinjau dan kembali ke pilihan metode mengambil ulang harga, ketersediaan serta poin tanpa menghilangkan pilihan metode. Perubahan keranjang lintas tab menutup pratinjau keranjang lama dan memuat ulang isi terkini. Coba lagi mempertahankan konteks pembelian.
+- /api/quote mengembalikan transactionHold true. Klien tetap terkunci saat status tidak ada. Hanya server pengujian lokal yang menyimulasikan status terbuka. Tidak ada aktivasi transaksi, migrasi, perubahan secret atau binding. D1 CLEAN_DB tetap 2 pelanggan, 1 produk dan 0 pesanan.
+- .github/clean/check.mjs, .github/clean/browser.mjs dan .github/workflows/admin-product-security.yml memperluas pemeriksaan hold, penghitungan jumlah, pilihan BSI serta keranjang lintas tab. Lokal Node 24 syntax, build Pages dan check.mjs SQLite lulus. Actions 51967891869 gagal pada selector tombol minus dan diperbaiki dengan label aksesibilitas. Node 22 cabang 51968008732 dan main 51968325673 masing-masing 141 lulus, 0 gagal, 0 dilewati. Chrome 360, 390, 452, 1366, 1440 dan 1816 px.
+- Pages 06b32be9-9ef0-490f-91f8-c003fc25ef67. Worker mujaprime-clean-api deployment 4d0e76fc-a218-43c2-9d5f-e3d18cf3d28b versi 893e7b73-6610-47a3-958d-32bdf2b195df aktif 100%. Kode aktif cocok dengan GitHub. Actions 51968467120 pada verify/v55-readonly lulus 19 GET HTTPS dan 1 POST baca saja /api/quote. Produk valid, nominal dan poin sesuai katalog, hold aktif tanpa metode pembayaran aktif. Sampel Workers Analytics 21 permintaan, 0 error.
+- Tersisa uji visual perangkat pemilik. Pembayaran riil, unggah bukti, verifikasi admin, pemenuhan, refund dan penukaran poin tetap menunggu persetujuan terpisah.
+- Rollback ke V5.4 dengan Worker 2d57531c-9f94-4a10-b58a-0d02709d3a78 dari deployment 5594f095-8238-4991-9802-5eb44f56bf9a dan Pages 4f9666fe-3132-4a96-af50-5426b87dff1b. Acuan Git 320d76cd25ae60cf10def27aa643ff60a59a8b11. Pertahankan D1, binding, secret dan hold. Uji kembali katalog, akses sesi dan penolakan transaksi. V5.4 belum mengirim field transactionHold.
+
+---
+
 # MUJAPRIME V5.4 — Pilih dan Detail Pembayaran
 
 26 Desember 2026, 22.16.57 WIB · main · aplikasi 510c06baffa354728a153036c225bcd36115ecd2
