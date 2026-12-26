@@ -4,8 +4,15 @@ import {env,db,transport} from './v3-fixture.mjs';
 import {onRequest} from '../functions/api/v3.js';
 import {onRequest as middleware} from '../functions/api/_middleware.js';
 import {createAdminToken,adminCookie} from '../functions/_admin-auth.js';
+import {readFileSync as readSource} from 'node:fs';
+import {runInNewContext as evaluate} from 'node:vm';
+const kdf=evaluate(readSource(new URL('../v3.js',import.meta.url),'utf8')+'\ncustomerCredential',{window:{addEventListener(){}},crypto,TextEncoder});
 const origin='https://www.mujaprime.biz.id';
 async function call(action,data={},cookie='',status=200,source=origin){
+ if(data.password && ['login','reset','register'].includes(action)){
+  const {password,...rest}=data;
+  data={...rest,credential:await kdf(data.email,password)};
+ }
  const body=JSON.stringify({action,...data});
  const request=new Request(origin+'/api/v3',{method:'POST',body,headers:{origin:source,cookie,'content-type':'application/json','content-length':String(Buffer.byteLength(body))}});
  const res=await middleware({request,env,next:()=>onRequest({request,env})});
@@ -156,4 +163,22 @@ test('catalog keeps unavailable variants visible without offering checkout',asyn
  const {products}=await response.json();
  assert.deepEqual(products.map(p=>p.stock),[3,3,0,0]);
  assert.equal(products[2].unavailable,true);
+});
+
+test('browser KDF and Worker verification, password change revokes sessions',async t=>{
+ t.mock.method(globalThis,'fetch',transport);
+ const email='rotate@example.invalid', password=crypto.randomUUID();
+ const credential=await kdf(email,password);
+ assert.equal(await kdf(' '+email.toUpperCase(),password),credential);
+ assert.notEqual(await kdf('alt@example.invalid',password),credential);
+ await assert.rejects(kdf(email,'short'));
+ await call('register',{email,name:'Uji',wa:'08111222333',credential});
+ const stored=db.prepare('SELECT password FROM v3_users WHERE email=?').get(email);
+ assert.notEqual(stored.password,credential);
+ const session=await call('login',{email,credential});
+ const newCredential=await kdf(email,crypto.randomUUID());
+ await call('password',{credential,newCredential},session.cookie);
+ await call('me',{},session.cookie,401);
+ await call('login',{email,credential},'',401);
+ await call('login',{email,credential:newCredential});
 });

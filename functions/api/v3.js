@@ -1,4 +1,4 @@
-import { randomBytes, createHash, pbkdf2Sync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { tursoExecute } from '../_turso.js';
 import { readAdminToken } from '../_admin-auth.js';
@@ -6,7 +6,13 @@ import { verifyGoogleIdentity } from '../_legacy-google-token.js';
 
 const random = () => randomBytes(32).toString('base64url');
 const hash = s => createHash('sha256').update(s).digest('hex');
-const derive = (password,salt) => pbkdf2Sync(password,salt,600000,32,'sha256');
+// The browser KDF output is a bearer credential. Never log it or persist it directly.
+// Only the salted, domain-separated HMAC is stored. Keep AUTH_SECRET stable across deploys.
+function verifier(env,credential,salt){
+ requireOk(typeof env.AUTH_SECRET==='string' && env.AUTH_SECRET.length>=32,503,'Konfigurasi autentikasi belum tersedia.');
+ requireOk(typeof credential==='string' && /^[a-f0-9]{64}$/.test(credential));
+ return createHmac('sha256',env.AUTH_SECRET).update('muja/v3/credential-v1:').update(salt).update(':').update(credential).digest();
+}
 const origin = 'https://www.mujaprime.biz.id';
 const cookie = (name,value,age) => '__Host-v3'+name+'='+value+'; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age='+age;
 const reply = (data,status=200,set) => Response.json(data,{status,headers:{
@@ -84,16 +90,16 @@ async function handle({request:r,env}){
    return issue(user);
   }
   const email=String(b.email||'').trim().toLowerCase();
-  requireOk(email.length<=254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && typeof b.password==='string' && b.password.length>=10 && b.password.length<=128);
+  requireOk(email.length<=254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
   await limit('mail:'+email,8);
   if(a==='login'){
    await all('DELETE FROM v3_sessions WHERE expires<=?',now);
    const u=await one('SELECT id,salt,password FROM v3_users WHERE email=? AND active=1',email);
-   const key=derive(b.password,u?.salt||random());
+   const key=verifier(env,b.credential,u?.salt||random());
    requireOk(u?.password && timingSafeEqual(key,Buffer.from(u.password,'hex')),401,'Email atau kata sandi salah.');
    return issue(u);
   }
-  const salt=random(),recovery=random(),password=derive(b.password,salt).toString('hex');
+  const salt=random(),recovery=random(),password=verifier(env,b.credential,salt).toString('hex');
   if(a==='reset'){
    requireOk(await one('UPDATE v3_users SET password=?,salt=?,recovery=? WHERE email=? AND recovery=? AND active=1 RETURNING id',password,salt,hash(recovery),email,hash(String(b.code))),403,'Kode pemulihan tidak berlaku.');
   }else{
@@ -144,11 +150,11 @@ async function handle({request:r,env}){
  if(a==='me')return reply({user:u,orders:await all('SELECT '+fields+' FROM v3_orders WHERE member=? ORDER BY created DESC LIMIT 100',u.id),redemptions:await all('SELECT title,cost,created FROM v3_redemptions WHERE member=? ORDER BY created DESC LIMIT 100',u.id)});
  if(a==="password"){
   await limit("password:"+u.id,5);
-  requireOk(typeof b.next==="string" && b.next.length>=10 && b.next.length<=128 && typeof b.password==="string" && b.password.length<=128);
+  requireOk(b.credential!==b.newCredential);
   const old=await one("SELECT salt,password FROM v3_users WHERE id=?",u.id);
-  requireOk(old.password && timingSafeEqual(derive(b.password,old.salt),Buffer.from(old.password,"hex")),403,"Periksa kata sandi atau gunakan Google.");
+  requireOk(old.password && timingSafeEqual(verifier(env,b.credential,old.salt),Buffer.from(old.password,"hex")),403,"Periksa kata sandi atau gunakan Google.");
   const salt=random();
-  requireOk(await one("UPDATE v3_users SET salt=?,password=? WHERE id=? AND password=? RETURNING id",salt,derive(b.next,salt).toString("hex"),u.id,old.password),409);
+  requireOk(await one("UPDATE v3_users SET salt=?,password=? WHERE id=? AND password=? RETURNING id",salt,verifier(env,b.newCredential,salt).toString("hex"),u.id,old.password),409);
   return reply({ok:true},200,cookie("sid","",0));
  }
  if(a==='profile'){

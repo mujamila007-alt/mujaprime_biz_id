@@ -67,15 +67,15 @@ function entry(){
  el('manualRegister').onsubmit=handle(async()=>{
   if(value('regPassword')!==value('regPasswordConfirm'))throw Error('Kata sandi tidak sama.');
   const email=value('regEmail');
-  const {recovery}=await muja('register',{name:value('regName'),wa:value('regWa'),email,password:value('regPassword'),photo:await resize(el('regPhoto').files[0])});
+  const {recovery}=await muja('register',{name:value('regName'),wa:value('regWa'),email,credential:await customerCredential(email,value('regPassword')),photo:await resize(el('regPhoto').files[0])});
   el('manualRegister').reset();el('loginEmail').value=email;saveCode(recovery);
  });
- el('manualLogin').onsubmit=handle(async()=>{await muja('login',{email:value('loginEmail'),password:value('loginPassword')});enter()});
+ el('manualLogin').onsubmit=handle(async()=>{await muja('login',{email:value('loginEmail'),credential:await customerCredential(value('loginEmail'),value('loginPassword'))});enter()});
  el('recoverV3').onclick=handle(async()=>{
   const email=value('loginEmail'),password=value('loginPassword');
   if(!email||password.length<10)throw Error('Isi email dan kata sandi baru minimal 10 karakter pada formulir masuk.');
   const code=prompt('Kode pemulihan sekali pakai');
-  if(code)saveCode((await muja('reset',{email,password,code:code.trim()})).recovery);
+  if(code)saveCode((await muja('reset',{email,credential:await customerCredential(email,password),code:code.trim()})).recovery);
  });
  googleEntry().catch(()=>{});
 }
@@ -111,7 +111,7 @@ function account({user:u,orders,redemptions}){
  window.doLogout=handle(async()=>{await muja('logout');location.replace('/akun-saya/')});
  window.changeMemberPassword=handle(async()=>{
   if(value('newMemberPassword')!==value('confirmMemberPassword'))throw Error('Konfirmasi berbeda.');
-  await muja('password',{password:value('currentMemberPassword'),next:value('newMemberPassword')});location.reload();
+  await muja('password',{credential:await customerCredential(u.email,value('currentMemberPassword')),newCredential:await customerCredential(u.email,value('newMemberPassword'))});location.reload();
  });
  document.querySelectorAll('a[href="#redeemHistoryList"]').forEach(link=>link.onclick=handle(async()=>{
   const {rewards}=await muja('rewards');
