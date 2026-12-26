@@ -25,8 +25,8 @@ window.MujaMethods = (() => {
         '<label class="mp-method" data-method="'+key+'">'+icon(key)+'<span><b>'+name+'</b><small>'+desc+'</small></span><input type="radio" name="method" value="'+key+'"></label>'
       ).join('')+`</fieldset>
       <footer>
-        <div class="mp-cost" id="mpBase"><span>Harga produk</span><span id="paymentSubtotal"></span></div>
-        <div class="mp-cost" id="mpDiff"><span>Penyesuaian QRIS</span><span id="paymentFee"></span></div>
+        <div class="mp-cost" id="mpBase"><span>Subtotal</span><span id="paymentSubtotal"></span></div>
+        <div class="mp-cost" id="mpDiff"><span>Biaya admin</span><span id="paymentFee"></span></div>
         <div class="mp-cost mp-total" aria-live="polite"><span>Total bayar</span><strong id="paymentTotal"></strong></div>
         <p id="mpError" role="alert"></p>
         <button type="submit" id="payBtn" class="mp-primary"><span>Lanjut ke pembayaran</span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
@@ -40,7 +40,7 @@ window.MujaMethods = (() => {
     const amount=total(form.elements.method.value,price);
     byId('paymentSubtotal').textContent=rupiah(price);
     byId('paymentTotal').textContent=rupiah(amount);
-    byId('mpBase').hidden=byId('mpDiff').hidden=amount===price;
+    byId('mpBase').hidden=byId('mpDiff').hidden=false;
     byId('paymentFee').textContent='+'+rupiah(amount-price);
     byId('mpError').textContent='';
   };

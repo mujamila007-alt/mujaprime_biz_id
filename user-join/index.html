@@ -824,119 +824,43 @@
         </a>
     </div>
 </nav>
-<script src="/firebase-config.js?v=20261215-network-recovery-v1"></script>
-<!-- ════════════ SCRIPTS (logic unchanged) ════════════ -->
+<script src="/v3.js"></script>
 <script>
-
-    if (window.initMujaFirebase) window.initMujaFirebase();
-    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    const db = window.db || firebase.firestore();
-
-    let JOIN_LINK = 'https://www.canva.com/brand/join?token=bRUFhMP3yGuOEMqEOeU5vw&referrer=team-invite';
-
-    async function fetchJoinLink() {
-        try {
-            const d = await db.collection('settings').doc('canva_config').get();
-            if (d.exists && d.data().joinLink) JOIN_LINK = d.data().joinLink;
-        } catch(e) { console.error(e); }
+    const field=document.getElementById('userEmail');
+    const button=document.getElementById('joinButton');
+    button.disabled=true;
+    muja('me').then(({user})=>{
+      field.value=user.email;field.readOnly=true;button.disabled=false;
+    }).catch(e=>{
+      if(e.status===401)location.replace('/akun-saya/?next=join');
+      else alert(e.message);
+    });
+    async function checkEmailAndJoin(){
+      if(button.disabled)return;
+      button.disabled=true;
+      try{
+        const access=await muja('join',{email:field.value});
+        if(access.expired){
+          document.getElementById('expiredEmail').textContent=access.email;
+          document.getElementById('expiredDate').textContent=new Date(access.expires).toLocaleDateString('id-ID');
+          openModal('expiredModal');
+        }else showAccountDetail({email:access.email,whatsapp:access.wa,days_active:access.days,expiry_date:access.expires});
+      }catch(e){
+        if(e.status===404){document.getElementById('errorEmail').textContent=field.value;openModal('errorModal')}
+        else alert(e.message);
+      }finally{button.disabled=false}
     }
-
-   function generateDeviceId() {
-        // ✅ PERBAIKAN: pendeteksi device dinonaktifkan.
-        return 'device-disabled';
+    async function redirectToCanva(){
+      try{
+        const {url}=await muja('invite',{email:field.value});
+        location.assign(url);
+      }catch(e){alert(e.message)}
     }
-
-    function getDeviceId() {
-        try {
-            localStorage.removeItem('canva_vip_device_id');
-            localStorage.removeItem('canva_vip_device_info');
-        } catch(e) {}
-        return 'device-disabled';
-    }
-
-    async function validateUserDevice(email, deviceId) {
-        const snap = await db.collection('registered_emails').where('email','==',email.toLowerCase()).get();
-        if (snap.empty) return { valid:false, reason:'not_found' };
-        const data = snap.docs[0].data();
-        const docId = snap.docs[0].id;
-        if (checkIfExpired(data.expiry_date)) return { valid:false, reason:'expired', emailData:data, docId };
-        // ✅ PERBAIKAN: konflik device dinonaktifkan. Email aktif boleh login dari perangkat apa pun.
-        return { valid:true, emailData:data, docId };
-    }
-
-    async function checkEmailAndJoin() {
-        const email = document.getElementById('userEmail').value.trim();
-        const btn = document.getElementById('joinButton');
-        if (!email) return;
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Format email tidak valid'); return; }
-
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memverifikasi...';
-
-        try {
-            const deviceId = getDeviceId();
-            const result = await validateUserDevice(email, deviceId);
-
-            if (!result.valid) {
-                if (result.reason === 'not_found') {
-                    document.getElementById('errorEmail').textContent = email;
-                    openModal('errorModal');
-                } else if (result.reason === 'expired') {
-                    document.getElementById('expiredEmail').textContent = email;
-                    const d = new Date(result.emailData.expiry_date);
-                    document.getElementById('expiredDate').textContent = d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
-                    openModal('expiredModal');
-                } else if (result.reason === 'device_conflict') {
-                    document.getElementById('devIdShort').textContent = result.registeredDeviceId.substring(0,20)+'…';
-                    document.getElementById('devInfo').textContent = result.deviceInfo.substring(0,80);
-                    if (result.lastAccess) {
-                        const la = new Date(result.lastAccess);
-                        document.getElementById('devLastAccess').textContent = la.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
-                    }
-                    await logUnauthorizedAccess(email, deviceId, result.docId);
-                    openModal('deviceModal');
-                }
-                return;
-            }
-            // ✅ PERBAIKAN: tidak mendaftarkan / membandingkan device lagi.
-            await db.collection('registered_emails').doc(result.docId).update({
-                device_id: null,
-                device_info: null,
-                last_accessed: new Date().toISOString(),
-                access_count: firebase.firestore.FieldValue.increment(1),
-                login_history: firebase.firestore.FieldValue.arrayUnion({ login_time:new Date().toISOString(), action:'login_device_check_disabled' })
-            });
-
-            localStorage.setItem('canva_vip_last_email', email);
-
-            // Tampilkan detail akun
-            showAccountDetail(result.emailData, result.docId);
-
-        } catch(err) {
-            console.error(err);
-            alert('Terjadi kesalahan sistem. Coba lagi.');
-        } finally {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-arrow-right-to-bracket"></i> Masuk ke Tim';
-        }
-    }
-
-    async function logUnauthorizedAccess(email, deviceId, docId) {
-        // Device check disabled: tidak mencatat mismatch perangkat lagi.
-        return;
-    }
-
     function checkIfExpired(d) { if(!d) return false; return new Date() > new Date(d); }
     function calculateDaysLeft(d) { if(!d) return Infinity; return Math.ceil((new Date(d)-new Date())/(86400000)); }
 
     function openModal(id)  { document.getElementById(id).classList.add('show'); }
     function closeModal(id) { document.getElementById(id).classList.remove('show'); }
-
-    function redirectToCanva() {
-        closeModal('successModal');
-        closeModal('aboutToExpireModal');
-        window.location.href = JOIN_LINK;
-    }
 
     function contactAdmin() {
         const email = document.getElementById('userEmail').value.trim();
@@ -1028,13 +952,6 @@
     
     // ═══════════════ TOKEN HANDLING ══════
 
-  window.addEventListener('load', async () => {
-    document.getElementById('userEmail').focus();
-    const last = localStorage.getItem('canva_vip_last_email');
-    if (last) document.getElementById('userEmail').value = last;
-    await fetchJoinLink();
-});
-
     // expose
     window.closeModal = closeModal;
     window.openModal = openModal;
@@ -1048,6 +965,6 @@
   window.showAccountDetail = showAccountDetail;
 </script>
     <script src="/liquid-icons.js?v=20260603-theme-chat-global-v3" defer></script>
-<script src="/ai-chat-global.js?v=20261220-admin2-contact-v1"></script>
+<script src="/ai-chat-global.js?v=32"></script>
 </body>
 </html>

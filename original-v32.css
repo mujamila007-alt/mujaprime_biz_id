@@ -1,0 +1,39 @@
+/* Restore the store's original colour tokens, controls and motion after toko.css. */
+html body:not(.light-mode){--mp-bg:var(--bg-deep,#0a0a0f);--mp-surface:var(--surface-2,#191921);--mp-accent:var(--gold-400,#ffc54a)}
+html body .muja-header .header-wrapper #themeToggleDesktop,html body .sidebar-menu #themeToggleDesktop{
+ display:inline-flex!important;align-items:center;justify-content:center;flex-shrink:0;width:36px;height:36px;padding:7px;color:var(--mp-type);cursor:pointer
+}
+html body .muja-header .site-title,html body .muja-header .logo-text{
+ background:linear-gradient(105deg,#ff723a,#f6c747 55%,#8acb55)!important;
+ background-clip:text!important;-webkit-background-clip:text!important;color:transparent!important
+}
+html body.light-mode .muja-header :is(.site-title,.logo-text){filter:brightness(.66)}
+html body .mp-home .hero-dot{border:0;padding:0}
+html body .mp-home .hero-banner .hero-badge{border-radius:20px}
+html body.light-mode .mp-home .hero-slide .hero-banner{background:linear-gradient(120deg,#fff3e6,#f3f9de)!important}
+html body .mp-home .product-card .product-add-cart{
+ display:grid!important;place-items:center;position:absolute;bottom:8px;right:8px;padding:0;border:none;
+ background:linear-gradient(135deg,#ff7a39,#ee5524)!important;border-radius:10px!important;cursor:pointer
+}
+html body .mp-home .product-card .product-info{padding-bottom:46px!important}
+html body .mp-home .product-card .product-poin-badge{position:absolute;left:9px;bottom:15px;color:var(--mp-accent)!important;max-width:calc(100% - 54px)}
+html body .mp-home .product-grid .product-card{position:relative;transition:transform .2s ease}
+html body .mp-home .product-section .section-title h2{font-size:clamp(14px,2.2vw,21px)!important}
+html body .ai-chat-popup.open{display:flex!important;max-height:min(70dvh,530px);width:min(94vw,390px);z-index:99999}
+html body .ai-chat-popup .ai-msg{white-space:pre-wrap;overflow-wrap:anywhere;flex-shrink:0}
+html body .ai-chat-popup .ai-input{min-width:0}
+html body #userPoin{font-variant-numeric:tabular-nums}
+html body #registeredState .poin-label{white-space:normal}
+html body #registeredState .btn-install-wide{cursor:pointer;width:100%}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ html body:not([data-lite]) .mp-home .product-grid .product-card:hover{transform:translateY(-4px)!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ html body:not([data-lite]) .mp-home .product-grid .product-card{animation:muja-enter .32s ease both!important}
+ @keyframes muja-enter{from{translate:0 6px}to{translate:0 0}}
+}
+@media(max-width:680px){
+ html body .mp-home .product-grid,html body.store-page .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html body .mp-home .hero-banner{padding:20px 15px}
+ html body .mp-home .hero-banner h2{font-size:clamp(14px,4.5vw,19px)}
+}

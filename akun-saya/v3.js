@@ -5,7 +5,8 @@ const handle=fn=>async event=>{
 };
 const date=n=>new Date(n).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'long'});
 const nextProduct=new URLSearchParams(location.search).get('produk');
-function enter(){location.replace(nextProduct?'/detail-produk.html?id='+encodeURIComponent(nextProduct):'/akun-saya/')}
+const nextPage=new URLSearchParams(location.search).get('next');
+function enter(){location.replace(nextPage==='join'?'/user-join/':nextPage==='rewards'?'/tukar-point/':nextProduct?'/detail-produk.html?id='+encodeURIComponent(nextProduct):'/akun-saya/')}
 function switchTab(tab){
  const login=tab==='login';
  for(const [id,on] of [['formLogin',login],['formRegister',!login],['tabLogin',login],['tabReg',!login]]){
@@ -41,7 +42,8 @@ async function googleEntry(){
  script.src='https://accounts.google.com/gsi/client';
  script.onload=()=>{
   google.accounts.id.initialize({client_id:client,nonce,callback:handle(async({credential})=>{
-   await muja('google',{nonce,credential});enter();
+   try{await muja('google',{nonce,credential});enter()}
+   catch(e){if(e.status===401){location.reload();return}throw e}
   })});
   for(const id of ['googleMemberRegister','googleMemberLogin']){
    el(id).hidden=false;
@@ -53,7 +55,7 @@ async function googleEntry(){
 function entry(){
  document.body.classList.add('account-entry');
  el('notRegisteredState').style.display='block';
- switchTab(nextProduct?'login':'register');
+ switchTab(nextProduct||nextPage?'login':'register');
  for(const kind of ['Login','Register']){
   const btn=el('choose'+kind);
   btn.disabled=false;
@@ -87,11 +89,11 @@ function historyV3(kind,items){
   list.textContent=items.length?'':order?'Belum ada pesanan.':'Belum ada penukaran poin.';
   for(const row of items){
    const card=document.createElement('details'),title=document.createElement('summary');
-   title.textContent=row.title+' · '+(order?statusV3[row.state]:row.cost+' poin');
+   title.textContent=row.title+' · '+(order?statusV3[row.state]:row.cost+' poin · '+(row.delivered?'Dikirim':'Menunggu admin'));
    card.append(title,date(row.created));
    if(order){
     card.style.overflowWrap='anywhere';
-    card.append(' · '+row.id+' · '+row.method.toUpperCase()+' · '+rupiahV3(row.amount));
+    card.append(' · '+row.reward+' poin'+(row.state==='paid'?' diterima':' setelah lunas')+' · '+row.id+' · '+row.method.toUpperCase()+' · '+rupiahV3(row.amount));
     if(row.state==='waiting'){
      const link=document.createElement('a');link.href='/payment/?id='+encodeURIComponent(row.id);link.textContent=' Lanjut bayar';card.append(link);
     }
@@ -102,7 +104,7 @@ function historyV3(kind,items){
 }
 function account({user:u,orders,redemptions}){
  document.body.classList.remove('account-entry');el('registeredState').style.display='block';
- for(const [id,text] of Object.entries({infoName:u.name,profileName:u.name,userPoin:u.points,infoEmail:u.email,infoWa:u.wa||'Belum diisi',infoDate:date(u.created),memberSinceText:'Bergabung '+date(u.created)}))el(id).textContent=text;
+ for(const [id,text] of Object.entries({infoName:u.name,profileName:u.name,userPoin:u.points,walletValue:rupiahV3(u.wallet),infoEmail:u.email,infoWa:u.wa||'Belum diisi',infoDate:date(u.created),memberSinceText:'Bergabung '+date(u.created)}))el(id).textContent=text;
  if(u.photo){el('profileAvatar').style.background='center / cover url('+u.photo+')';el('profileInitial').style.display='none'}
  window.openEditModal=()=>{el('editName').value=u.name;el('editWa').value=u.wa;el('editEmailInput').value=u.email;el('editModal').classList.add('open')};
  window.closeEditModal=()=>el('editModal').classList.remove('open');
@@ -113,24 +115,11 @@ function account({user:u,orders,redemptions}){
   if(value('newMemberPassword')!==value('confirmMemberPassword'))throw Error('Konfirmasi berbeda.');
   await muja('password',{credential:await customerCredential(u.email,value('currentMemberPassword')),newCredential:await customerCredential(u.email,value('newMemberPassword'))});location.reload();
  });
- document.querySelectorAll('a[href="#redeemHistoryList"]').forEach(link=>link.onclick=handle(async()=>{
-  const {rewards}=await muja('rewards');
-  if(!rewards.length)throw Error('Belum ada hadiah yang tersedia.');
-  const panel=document.createElement('dialog');
-  for(const reward of rewards){
-   const button=document.createElement('button'),key=crypto.randomUUID();
-   button.textContent=reward.title+' · '+reward.cost+' poin';button.className='submit-access';
-   button.disabled=u.points<reward.cost;
-   button.onclick=handle(async()=>{
-    if(confirm('Tukar '+reward.cost+' poin untuk '+reward.title+'?')){
-     await muja('redeem',{id:reward.id,cost:reward.cost,key});location.reload();
-    }
-   });
-   panel.append(button);
-  }
-  const close=document.createElement('button');close.textContent='Tutup';close.onclick=()=>panel.close();panel.onclose=()=>panel.remove();
-  panel.append(close);document.body.append(panel);panel.showModal();
- }));
+ el('voucherBtn').onclick=handle(async()=>{
+  const code=prompt('Kode voucher poin');
+  if(code){await muja('voucher',{code:code.trim()});location.reload()}
+ });
+ if(u.usesGoogle)el('settingsPanelSecurity').querySelector('.setting-card').textContent='Kelola sandi dan pemulihan melalui akun Google Anda.';
  historyV3('Order',orders);historyV3('Redeem',redemptions);
 }
 muja('me').then(account).catch(e=>{

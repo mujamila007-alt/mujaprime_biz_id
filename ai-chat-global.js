@@ -4,13 +4,6 @@
   if (window.MujaAIChatLoaded) return;
   window.MujaAIChatLoaded = true;
 
-  function loadConfig(){
-    if (window.AI_WEB_CONFIG) return;
-    var s=document.createElement('script');
-    s.src='/ai-web-config.js?v=20261220-admin2-contact-v1';
-    s.async=false;
-    document.head.appendChild(s);
-  }
   function injectStyle(){
     if(document.getElementById('muja-ai-chat-style')) return;
     var st=document.createElement('style');
@@ -40,11 +33,6 @@
         button.type='button';button.className='mobile-nav-item';button.id='aiChatNavTrigger';
         button.textContent='Bantuan';$('themeToggleMobile').replaceWith(button);
       }
-      const help=document.createElement('dialog');
-      help.id='mpHelp';
-      help.setAttribute('aria-labelledby','mpHelpHeading');
-      help.innerHTML='<form method="dialog"><button aria-label="Tutup">×</button></form><h2 id="mpHelpHeading">Bantuan</h2><button id="mpTalk">Chat AI</button><a href="https://wa.me/6285380176170">WhatsApp Admin 1</a><a href="https://wa.me/6285148247382">WhatsApp Admin 2</a><a href="/kontak/">Kontak lainnya</a>';
-      document.body.append(help);
       if(!document.querySelector('[data-help]')){
         const header=document.querySelector('.header-wrapper');
         if(header)header.insertAdjacentHTML('beforeend','<a href="/kontak/" data-help class="mp-desktop">Bantuan</a>');
@@ -53,12 +41,9 @@
         btn.onclick=e=>{
           e.preventDefault();
           if($('sidebar-toggle'))$('sidebar-toggle').checked=false;
-          if(chatOpen)window.toggleChat();
-          help.showModal();
+          window.toggleChat();
         };
       }
-      $('mpTalk').onclick=()=>{help.close();window.toggleChat()};
-      help.onclick=e=>{if(e.target===help)help.close()};
     }else{
       var fallbackWidget=document.querySelector('.ai-chat-widget');
       if(!fallbackWidget){
@@ -118,7 +103,7 @@
   }
 
 
-  // ========== SIMPAN RIWAYAT CHAT AI KE FIRESTORE ==========
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&chatOpen)window.toggleChat()});
   window.toggleChat=function(){
     chatOpen=!chatOpen;
     var p=$('aiPopup'), trigger=$('aiChatNavTrigger');
@@ -131,6 +116,7 @@
       trigger.setAttribute('aria-expanded',String(chatOpen));
     }
     if(chatOpen && $('aiInput')) $('aiInput').focus();
+    else trigger?.focus();
   };
   window.sendChat=async function(){
     var input=$('aiInput');
@@ -138,6 +124,18 @@
     var msg=input.value.trim();
     if(!msg) return;
 
+    const topic=msg.toLowerCase();
+    let answer;
+    if(/bayar|qris|dana|bsi|gopay|bukti|transfer/.test(topic)){
+      answer='Pilih GoPay, DANA, Bank BSI atau QRIS yang tersedia. Cocokkan penerima dan total di Detail Pembayaran, lalu unggah bukti dan konfirmasi. Tunggu verifikasi admin di Akun Saya. Jika status belum jelas, jangan transfer lagi.';
+    }else if(/beli|pesan|keranjang|checkout|daftar/.test(topic)){
+      answer='Daftar atau masuk lewat Akun Saya. Pilih produk dan durasi, periksa stok dan harga, lalu tekan Beli Sekarang. Untuk menyimpan paket, pilih Simpan ke Keranjang. Buka Riwayat Pesanan untuk melanjutkan pembayaran.';
+    }else if(/admin|hubungi|bantuan|kontak/.test(topic)){
+      answer='Pilih admin di bawah untuk melanjutkan lewat WhatsApp. Jangan bagikan kata sandi, kode pemulihan atau OTP.';
+    }
+    if(answer){
+      addMsg(msg,'user');input.value='';addMsg(answer,'bot');addButtons({admin:true});return;
+    }
     aiSending=true;
     var sendBtn=document.querySelector('.ai-send');
     if(sendBtn){sendBtn.disabled=true;sendBtn.style.opacity='.6';sendBtn.style.cursor='wait';}
@@ -158,7 +156,6 @@
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({
-          system:(window.AI_WEB_CONFIG && window.AI_WEB_CONFIG.pengetahuan)||'Kamu AI MujaPrime. Jawab singkat dan membantu.',
           messages:chatHistory.slice(-4)
         })
       });
@@ -198,7 +195,7 @@
       }
       addMsg(fallback,'bot');
 
-      if(keywords.youtube||keywords.admin) addButtons(keywords);
+      addButtons({admin:true,youtube:keywords.youtube});
     }finally{
       if(typing) typing.classList.remove('show');
       aiSending=false;
@@ -208,6 +205,6 @@
     }
   };
 
-  function init(){loadConfig(); injectStyle(); injectDom();}
+  function init(){injectStyle(); injectDom();}
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();

@@ -31,6 +31,13 @@ const fields="id,title,product,price,amount,method,reward,created,expires,CASE W
 const prices={3000:3420,6000:6421,10000:10452,12000:12420,15000:15942,20000:20842,26000:26415,37000:37512,39000:39845,50000:50642};
 const amount="CASE WHEN ?='qris' THEN CASE price "+Object.entries(prices).map(([p,v])=>'WHEN '+p+' THEN '+v).join(' ')+' ELSE price END ELSE price END';
 const balance='coalesce((SELECT sum(delta) FROM v3_points WHERE member=u.id),0)';
+const wallet='coalesce((SELECT sum(delta) FROM v32_wallet WHERE member=u.id),0)';
+const validDays=n=>Number.isSafeInteger(n)&&n>=1&&n<=3660;
+const validKey=k=>typeof k==='string'&&/^[a-f0-9-]{36}$/i.test(k);
+function voucherCode(code){
+ requireOk(typeof code==='string'&&/^[A-Za-z0-9-]{8,60}$/.test(code));
+ return hash('voucher:'+code.toUpperCase());
+}
 async function run(env,sql,...args){
  const [{response:{result}}]=await tursoExecute(env,[{sql,args}]);
  return result.rows.map(row=>Object.fromEntries(row.map(({type,value},i)=>[result.cols[i].name,type==='integer'?Number(value):value??null])));
@@ -111,12 +118,27 @@ async function handle({request:r,env}){
  if(a.startsWith('admin.')){
   const admin=await readAdminToken(r,env);
   requireOk(admin,403);
-  if(a==='admin.list')return reply({
-   stats:await one("SELECT count(*) orders,coalesce(sum(CASE WHEN state='paid' THEN amount END),0) revenue,(SELECT count(*) FROM v3_users) members FROM v3_orders"),
-   orders:await all("SELECT "+fields+",member FROM v3_orders ORDER BY state='review' DESC,created DESC LIMIT 200"),
-   users:await all('SELECT id,name,email,wa,active,'+balance+' points FROM v3_users u ORDER BY created DESC LIMIT 200'),
-   settings:await all('SELECT * FROM v3_settings'),methods:await all('SELECT * FROM v3_methods'),products:await all('SELECT id,name,price,active FROM products ORDER BY name LIMIT 500')
-  });
+  if(a==='admin.pending')return reply(await one("SELECT count(*) pending FROM v3_orders WHERE state='review'"));
+  if(a==='admin.list'){
+   const section=b.section||'orders';
+   const pages={
+    orders:"SELECT "+fields+",member,(SELECT email FROM v3_users WHERE id=member) customer,(SELECT expires FROM v32_team WHERE purchase=v3_orders.id) accessUntil FROM v3_orders ORDER BY state='review' DESC,created DESC,id",
+    users:'SELECT id,name,email,wa,active,'+balance+' points,'+wallet+' wallet FROM v3_users u ORDER BY created DESC,id',
+    settings:'SELECT * FROM v3_settings ORDER BY id',
+    methods:'SELECT * FROM v3_methods ORDER BY id',
+    products:'SELECT id,name,price,stock,active FROM products ORDER BY name,id',
+    rewards:'SELECT * FROM v3_rewards ORDER BY title,id',
+    redemptions:'SELECT r.*,d.created delivered,u.email FROM v3_redemptions r JOIN v3_users u ON u.id=r.member LEFT JOIN v32_delivery d ON d.redemption=r.id ORDER BY d.created IS NULL DESC,r.created DESC,r.id',
+    vouchers:"SELECT digest id,title,points,active,expires,EXISTS(SELECT 1 FROM v3_points WHERE id='voucher:'||digest) used FROM v32_vouchers ORDER BY created DESC,digest",
+    history:"SELECT action,target,created FROM v3_audit UNION ALL SELECT 'Saldo '||delta,member,created FROM v32_wallet UNION ALL SELECT 'Poin '||delta,member,created FROM v3_points UNION ALL SELECT 'User Join',purchase,created FROM v32_team UNION ALL SELECT 'Hadiah dikirim',redemption,created FROM v32_delivery ORDER BY created DESC,target",
+   };
+   const offset=b.offset??0;
+   requireOk(Object.hasOwn(pages,section)&&Number.isSafeInteger(offset)&&offset>=0);
+   const rows=await all(pages[section]+' LIMIT 51 OFFSET ?',offset);
+   return reply({[section]:rows.slice(0,50),more:rows.length>50,
+   stats:await one("SELECT count(*) orders,coalesce(sum(state='review'),0) pending,coalesce(sum(CASE WHEN state='paid' THEN amount END),0) revenue,(SELECT count(*) FROM v3_users) members,(SELECT count(*) FROM products) products FROM v3_orders")
+   });
+  }
   requireOk(typeof id==='string');
   if(a==='admin.proof')return reply(await one('SELECT jpeg FROM v3_proofs WHERE purchase=?',id)||{},200);
   writable();
@@ -125,20 +147,57 @@ async function handle({request:r,env}){
    requireOk(await one("UPDATE v3_orders SET state=?,reviewer=?,reviewed=? WHERE id=? AND state='review' RETURNING id",b.state,admin.email,now,id),409);
   }else{
    requireOk(env.MP_V3_MANAGE==='true',403);
-   const updates={'admin.setting':'UPDATE v3_settings SET value=? WHERE id=?','admin.method':'UPDATE v3_methods SET enabled=? WHERE id=?','admin.member':'UPDATE v3_users SET active=? WHERE id=?','admin.product':'UPDATE products SET active=? WHERE id=?','admin.price':'UPDATE products SET price=? WHERE id=?'};
-   if(a==='admin.points'){
+   const updates={'admin.reward':'UPDATE v3_rewards SET active=? WHERE id=?','admin.voucher':'UPDATE v32_vouchers SET active=? WHERE digest=?','admin.stock':'UPDATE products SET stock=? WHERE id=?','admin.setting':'UPDATE v3_settings SET value=? WHERE id=?','admin.method':'UPDATE v3_methods SET enabled=? WHERE id=?','admin.member':'UPDATE v3_users SET active=? WHERE id=?','admin.product':'UPDATE products SET active=? WHERE id=?','admin.price':'UPDATE products SET price=? WHERE id=?'};
+   if(a==='admin.wallet'){
+    requireOk(validKey(b.key)&&Number.isSafeInteger(b.value)&&b.value!==0&&Math.abs(b.value)<=100000000);
+    requireOk(await one('INSERT OR IGNORE INTO v32_wallet SELECT ?,id,?,?,? FROM v3_users u WHERE id=? AND active=1 AND '+wallet+'+? BETWEEN 0 AND 1000000000 RETURNING id',b.key,b.value,admin.email,now,id,b.value),409,'Periksa saldo dan riwayat penyesuaian.');
+   }else if(a==='admin.join'){
+    requireOk(validDays(b.days));
+    requireOk(await one("INSERT OR IGNORE INTO v32_team SELECT id,?,?,?,? FROM v3_orders WHERE id=? AND state='paid' RETURNING purchase",b.days,now+b.days*86400000,admin.email,now,id),409);
+   }else if(a==='admin.deliver'){
+    requireOk(await one('INSERT OR IGNORE INTO v32_delivery SELECT id,?,? FROM v3_redemptions WHERE id=? RETURNING redemption',admin.email,now,id),409);
+   }else if(a==='admin.newReward'||a==='admin.newVoucher'){
+    requireOk(name.length>=2&&name.length<=80&&Number.isSafeInteger(b.value)&&b.value>=1&&b.value<=100000);
+    if(a==='admin.newReward'){
+     requireOk(validKey(id));
+     requireOk(await one('INSERT OR IGNORE INTO v3_rewards VALUES(?,?,?,1) RETURNING id',id,name,b.value),409);
+    }else{
+     requireOk(validDays(b.days));
+     requireOk(await one('INSERT OR IGNORE INTO v32_vouchers VALUES(?,?,?,1,?,?,?) RETURNING digest',voucherCode(b.code),name,b.value,now+b.days*86400000,admin.email,now),409);
+    }
+   }else if(a==='admin.points'){
     requireOk(Number.isSafeInteger(b.value)&&Math.abs(b.value)<=100000 && typeof b.key==='string' && b.key.length===36);
     requireOk(await one("INSERT OR IGNORE INTO v3_points SELECT ?,id,?,?,? FROM v3_users u WHERE id=? AND "+balance+"+?>=0 RETURNING id",'adj:'+b.key,b.value,'admin:'+admin.email,now,id,b.value),409);
    }else{
-    requireOk(Object.hasOwn(updates,a) && (a==='admin.setting'?Number.isSafeInteger(b.value)&&b.value>=1&&b.value<=1440:a==='admin.price'?Number.isSafeInteger(b.value)&&b.value>0&&b.value<=1e9:[0,1].includes(b.value)));
+    requireOk(Object.hasOwn(updates,a) && (a==='admin.stock'?Number.isSafeInteger(b.value)&&b.value>=0&&b.value<=1000000:a==='admin.setting'?Number.isSafeInteger(b.value)&&b.value>=1&&b.value<=1440:a==='admin.price'?Number.isSafeInteger(b.value)&&b.value>0&&b.value<=1e9:[0,1].includes(b.value)));
     requireOk(await one(updates[a]+' RETURNING id',b.value,id),404);
     await all('INSERT INTO v3_audit VALUES(?,?,?,?)',admin.email,a+'='+b.value,id,now);
    }
   }
   return reply({ok:true});
  }
- const u=await one('SELECT u.id,email,name,wa,photo,created,'+balance+' points FROM v3_users u JOIN v3_sessions s ON s.member=u.id WHERE digest=? AND expires>? AND active=1',digest,now);
+ if(a==='summary'){
+  const member=await one('SELECT u.id,'+(b.avatar===true?'u.photo,':'')+balance+' points FROM v3_users u JOIN v3_sessions s ON s.member=u.id WHERE digest=? AND expires>? AND active=1',digest,now);
+  return reply({member:member||null});
+ }
+ const u=await one('SELECT u.id,email,name,wa,photo,created,google IS NOT NULL usesGoogle,'+wallet+' wallet,'+balance+' points FROM v3_users u JOIN v3_sessions s ON s.member=u.id WHERE digest=? AND expires>? AND active=1',digest,now);
  requireOk(u,401,'Masuk terlebih dahulu.');
+ if(a==='voucher'){
+  writable();
+  await limit('voucher:'+u.id,5);
+  requireOk(await one("INSERT OR IGNORE INTO v3_points SELECT 'voucher:'||digest,?,points,'voucher',? FROM v32_vouchers WHERE digest=? AND active=1 AND expires>? RETURNING id",u.id,now,voucherCode(b.code),now),409,'Voucher sudah dipakai atau tidak berlaku.');
+  return reply({ok:true});
+ }
+ if(a==='join'||a==='invite'){
+  requireOk(typeof b.email==='string'&&b.email.trim().toLowerCase()===u.email.toLowerCase(),403,'Gunakan email akun Anda.');
+  const access=await one("SELECT t.days,t.expires FROM v32_team t JOIN v3_orders o ON o.id=t.purchase WHERE o.member=? AND o.state='paid' ORDER BY t.expires DESC LIMIT 1",u.id);
+  requireOk(access,404,'Belum ada akses tim.');
+  if(a==='join')return reply({...access,expired:access.expires<=now,email:u.email,wa:u.wa});
+  requireOk(access.expires>now,403,'Akses tim sudah berakhir.');
+  const url=new URL(env.MP_V3_CANVA_INVITE||'https://invalid.local');
+  requireOk(url.origin==='https://www.canva.com'&&url.pathname==='/brand/join'&&!url.username&&!url.password&&url.searchParams.has('token'),503,'Undangan belum tersedia. Hubungi admin.');
+  return reply({url:url.href});
+ }
  if(a==='rewards')return reply({rewards:await all('SELECT id,title,cost FROM v3_rewards WHERE active=1 ORDER BY cost')});
  if(a==='redeem'){
   writable();
@@ -147,7 +206,7 @@ async function handle({request:r,env}){
    WHERE r.id=? AND r.active=1 AND r.cost=? AND r.cost<=${balance} RETURNING id`,'redeem:'+b.key,now,u.id,id,b.cost),409,'Periksa saldo poin dan riwayat penukaran.');
   return reply({ok:true});
  }
- if(a==='me')return reply({user:u,orders:await all('SELECT '+fields+' FROM v3_orders WHERE member=? ORDER BY created DESC LIMIT 100',u.id),redemptions:await all('SELECT title,cost,created FROM v3_redemptions WHERE member=? ORDER BY created DESC LIMIT 100',u.id)});
+ if(a==='me')return reply({user:u,orders:await all('SELECT '+fields+' FROM v3_orders WHERE member=? ORDER BY created DESC LIMIT 100',u.id),redemptions:await all('SELECT title,cost,r.created,d.created delivered FROM v3_redemptions r LEFT JOIN v32_delivery d ON d.redemption=r.id WHERE member=? ORDER BY r.created DESC LIMIT 100',u.id)});
  if(a==="password"){
   await limit("password:"+u.id,5);
   requireOk(b.credential!==b.newCredential);
@@ -163,9 +222,10 @@ async function handle({request:r,env}){
   return reply({ok:true});
  }
  writable();
- if(a==='methods')return reply({methods:(await all('SELECT id FROM v3_methods WHERE enabled=1')).map(m=>m.id)});
+ if(a==='methods')return reply({member:u.id,methods:(await all('SELECT id FROM v3_methods WHERE enabled=1')).map(m=>m.id)});
  if(a==='buy'){
   requireOk(typeof b.key==='string' && b.key.length===36 && typeof b.product==='string' && typeof method==='string');
+  requireOk(!b.member||b.member===u.id,409,'Akun berubah. Muat ulang halaman.');
   await limit('order:'+u.id,10);
   await all(`INSERT INTO v3_orders(id,member,request,product,title,price,reward,amount,method,created,expires)
    SELECT ?,?,?,p.id,p.name,p.price,coalesce(d.reward,0),${amount},?,?,?+60000*(SELECT value FROM v3_settings WHERE id='payment_minutes')
@@ -189,5 +249,5 @@ async function handle({request:r,env}){
  }else requireOk(a==='order');
  const order=await one('SELECT '+fields+' FROM v3_orders WHERE id=? AND member=?',id,u.id);
  requireOk(order,404);
- return reply({...order,serverTime:Date.now()});
+ return reply({...order,member:u.id,serverTime:Date.now()});
 }

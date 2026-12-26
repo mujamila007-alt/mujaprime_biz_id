@@ -283,6 +283,7 @@
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
     <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
 <link rel="stylesheet" href="/toko.css?v=mp4">
+<link rel="stylesheet" href="/original-v32.css">
 </head>
 <body>
 
@@ -422,43 +423,13 @@
         </div>
     </div>
 </div>
-<script src="/firebase-config.js?v=20261215-network-recovery-v1"></script>
-    
+<script src="/v3.js"></script>
+<script defer src="/cart-v3.js?v=32"></script>
 <script>
 (function(){
-    'use strict';
-  
-
-   
-
-    let userPoin = 0;
-    let userData = null;
-    let pendingRedeem = null;
-
-    function ls(k,d){ try{var v=localStorage.getItem(k);return v!==null?v:d;}catch(e){return d;} }
-    function lss(k,v){ try{localStorage.setItem(k,v);}catch(e){} }
-    function fmtNum(n){ return Number(n).toLocaleString('id-ID'); }
-    function esc(t){ if(!t)return''; var d=document.createElement('div');d.textContent=t;return d.innerHTML; }
-
-    // ── THEME ──
-    var moonSVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
-    var sunSVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
-    function applyTheme(light){
-        document.body.classList.toggle('light-mode',light);
-        var b=document.getElementById('themeBtn');
-        if(b) b.innerHTML=light?sunSVG:moonSVG;
-    }
-    function toggleTheme(){
-        var l=document.body.classList.contains('light-mode');
-        lss('muja_theme',l?'dark':'light'); applyTheme(!l);
-    }
-    (function(){
-        applyTheme(ls('muja_theme','dark')==='light');
-        var b=document.getElementById('themeBtn'), n=document.getElementById('themeNavBtn');
-        if(b) b.onclick=toggleTheme;
-        if(n) n.onclick=toggleTheme;
-    })();
-
+    let userPoin=0,pendingRedeem=null;
+    function fmtNum(n){return Number(n).toLocaleString('id-ID')}
+    function esc(s){const div=document.createElement('div');div.textContent=s;return div.innerHTML}
     // ── TOAST ──
     var toastTimer = null;
     function showToast(msg, type){
@@ -477,108 +448,34 @@
 
     // ── MODAL ──
     window.closeModal = function(){ document.getElementById('confirmModal').classList.remove('open'); pendingRedeem=null; };
- const TELEGRAM_TOKEN = '8633776754:AAH6slFfluXFQVdTihavrYXnoxCaSqmCr_4';
-    const TELEGRAM_CHAT_ID = '8245689064';
     function openConfirmModal(productId, productName, cost){
         var remaining = userPoin - cost;
         document.getElementById('mProductName').textContent = productName;
         document.getElementById('mCost').textContent = fmtNum(cost) + ' Poin';
         document.getElementById('mRemaining').textContent = fmtNum(remaining) + ' Poin';
-        pendingRedeem = { productId, productName, cost };
+        pendingRedeem = { productId, productName, cost, key:crypto.randomUUID() };
         document.getElementById('confirmModal').classList.add('open');
     }
 
-    window.executeRedeem = async function(){
-        if(!pendingRedeem||!userData||!userData.id)return;
-        var btn=document.getElementById('btnConfirm');
-        btn.disabled=true;btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Memproses...';
-        const {productId,productName,cost}=pendingRedeem;
-        try{
-            const response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:redeem-points',productId})});
-            const data=await response.json().catch(function(){return {};});
-            if(!response.ok)throw new Error(data.error||'Penukaran poin gagal.');
-            userPoin=Number(data.remainingPoin||0);userData.poin=userPoin;lss('muja_user_poin',String(userPoin));
-            document.getElementById('poinDisplay').textContent=fmtNum(userPoin);
-            closeModal();await loadProducts();showToast('Berhasil! Sisa poin: '+fmtNum(userPoin),'success');
-            sendTelegram(
-                '🎁 *TUKAR POIN BARU!*\\n\\n'+
-                '👤 *Nama:* '+(userData.name||'-')+'\\n'+
-                '📱 *WA:* '+(userData.whatsapp||'-')+'\\n'+
-                '📧 *Email:* '+(userData.email||'-')+'\\n'+
-                '📦 *Produk:* '+(data.productName||productName)+'\\n'+
-                '⭐ *Poin Ditukar:* '+fmtNum(data.cost||cost)+'\\n'+
-                '💰 *Sisa Poin:* '+fmtNum(userPoin)+'\\n\\n'+
-                '📅 *Waktu:* '+new Date().toLocaleString('id-ID')
-            );
-        }catch(error){
-            showToast('Gagal: '+(error.message||'Transaksi gagal.'),'error');
-        }finally{
-            btn.disabled=false;
-            btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Tukar Sekarang';
-        }
+
+    window.executeRedeem=async function(){
+      const btn=document.getElementById('btnConfirm');
+      if(!pendingRedeem||btn.disabled)return;
+      btn.disabled=true;
+      try{
+        await muja('redeem',{id:pendingRedeem.productId,cost:pendingRedeem.cost,key:pendingRedeem.key});
+        closeModal();showToast('Poin ditukar. Pantau pengiriman di Akun Saya.','success');
+        await loadProducts();
+      }catch(e){showToast(e.message,'error')}
+      finally{btn.disabled=false}
     };
-
-    async function sendTelegram(msg){
-        try{
-            await fetch('https://api.telegram.org/bot'+TELEGRAM_TOKEN+'/sendMessage',{
-                method:'POST',headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({chat_id:TELEGRAM_CHAT_ID,text:msg,parse_mode:'Markdown'})
-            });
-        }catch(e){}
-    }
-
-    async function loadUserData(){
-        try{
-            var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:session'})});
-            var data=await response.json().catch(function(){return {};});
-            if(!response.ok||!data.authenticated||!data.user){
-                showToast('Silakan login dengan email dan password terlebih dahulu.','error');
-                setTimeout(function(){window.location.href='/akun-saya/';},1800);
-                return null;
-            }
-            var user=data.user;
-            userData={id:user.registrationId,name:user.name||'',whatsapp:user.whatsapp||'',email:user.email||'',poin:Number(user.poin||0),photo:user.photo||''};
-            userPoin=Number(user.poin||0);
-            lss('muja_user_registered','true');lss('muja_user_name',userData.name);lss('muja_user_email',userData.email);lss('muja_user_whatsapp',userData.whatsapp);lss('muja_user_poin',String(userPoin));
-            if(userData.photo)lss('muja_user_photo',userData.photo);
-            document.getElementById('poinDisplay').textContent=fmtNum(userPoin);
-            return userData;
-        }catch(error){
-            showToast('Sesi akun tidak dapat diverifikasi. Silakan login kembali.','error');
-            setTimeout(function(){window.location.href='/akun-saya/';},1800);
-            return null;
-        }
-    }
-
-    function getMoonIconInner() {
-    return '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
-}
-
-function getSunIconInner() {
-    return '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
-}
-    
-    function applyTheme(light){
-    document.body.classList.toggle('light-mode',light);
-    var b=document.getElementById('themeBtn');
-    if(b) b.innerHTML=light?sunSVG:moonSVG;
-    
-    // TAMBAHKAN: Update ikon di navbar bagian bawah
-    var themeNavSvg = document.querySelector('#themeNavBtn svg');
-    if(themeNavSvg) {
-        themeNavSvg.innerHTML = light ? getSunIconInner() : getMoonIconInner();
-    }
-}
-
     async function loadProducts(){
-        var container=document.getElementById('productsContainer');
-        container.innerHTML='<div class="loading-wrap"><div class="spinner"></div><span>Memuat katalog...</span></div>';
-        try{
-            var snap=await db.collection('poin_products').where('status','==','active').get();
-            var products=[];
-            snap.forEach(function(doc){ products.push({id:doc.id,...doc.data()}); });
-            products.sort(function(a,b){ return (a.cost||0)-(b.cost||0); });
-
+      const container=document.getElementById('productsContainer');
+      try{
+        const {member}=await muja('summary');
+        if(!member){location.replace('/akun-saya/?next=rewards');return}
+        userPoin=member.points;document.getElementById('poinDisplay').textContent=fmtNum(userPoin);
+        const {rewards:products}=await muja('rewards');
             if(!products.length){
                 container.innerHTML='<div class="empty-state"><div class="empty-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/></svg></div><p style="font-family:Syne,sans-serif;font-weight:700;margin-bottom:4px;">Belum ada hadiah</p><p style="font-size:12px;">Katalog hadiah akan segera hadir.</p></div>';
                 return;
@@ -590,11 +487,11 @@ function getSunIconInner() {
                 var outOfStock=(p.stock||1)<=0;
                 var needMore=!outOfStock&&!canRedeem? (p.cost-userPoin):0;
                 var delay=(i*0.07).toFixed(2);
-                var safeName=esc(p.name);
+                var safeName=esc(p.title);
 
                 grid+='<div class="product-card'+(canRedeem?'':' locked')+'" style="animation-delay:'+delay+'s">'+
                     '<div class="product-img-wrap">'+
-                    '<img src="'+(p.imageUrl||'https://placehold.co/400x400/1e1e30/555')+'" alt="'+safeName+'" loading="lazy" onerror="this.src=\'https://placehold.co/400x400/1e1e30/555\'">'+
+                    '<img src="/muja.svg" alt="" loading="lazy">'+
                     '<div class="poin-badge"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'+fmtNum(p.cost||0)+'</div>'+
                     '<div class="stock-badge'+(outOfStock?' out':'')+'">'+
                     (outOfStock
@@ -608,7 +505,7 @@ function getSunIconInner() {
                     '<svg class="star-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'+
                     '<span class="product-cost-val">'+fmtNum(p.cost||0)+'</span>'+
                     '<span class="product-cost-lbl">poin</span></div>'+
-                    '<button class="btn-redeem" '+(!canRedeem?'disabled':'')+' onclick="openRedeem(\''+p.id+'\',\''+safeName.replace(/'/g,"\\'").replace(/"/g,'&quot;')+'\','+( p.cost||0)+')">'+
+                    '<button class="btn-redeem" '+(!canRedeem?'disabled':'')+'>'+
                     (outOfStock
                         ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Stok Habis'
                         : canRedeem
@@ -619,26 +516,20 @@ function getSunIconInner() {
             });
             grid+='</div>';
             container.innerHTML=grid;
+            container.querySelectorAll('.btn-redeem').forEach((btn,i)=>{
+              const p=products[i];btn.onclick=()=>openConfirmModal(p.id,p.title,p.cost);
+            });
         } catch(e){
             container.innerHTML='<div class="empty-state" style="color:#f87171;"><p>Gagal memuat: '+esc(e.message)+'</p></div>';
         }
     }
 
-    window.openRedeem = function(id, name, cost){
-        if(userPoin<cost){ showToast('Poin tidak cukup! Butuh '+fmtNum(cost),'error'); return; }
-        openConfirmModal(id, name, cost);
-    };
 
-    document.addEventListener('DOMContentLoaded', async function(){
-        var user = await loadUserData();
-        if(user) await loadProducts();
-        document.addEventListener('visibilitychange', async function(){
-            if(!document.hidden){ await loadUserData(); await loadProducts(); }
-        });
-    });
+    document.addEventListener('DOMContentLoaded',loadProducts);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadProducts()});
 })();
 </script>
     <script src="/liquid-icons.js?v=20260603-theme-chat-global-v3" defer></script>
-<script src="/ai-chat-global.js?v=mp4"></script>
+<script src="/ai-chat-global.js?v=32"></script>
 </body>
 </html>

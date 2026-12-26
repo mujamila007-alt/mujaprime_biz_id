@@ -12,7 +12,8 @@ def serve(route):
  r=route.request
  path=urlparse(r.url).path
  if not r.url.startswith(host+'/'):return route.abort()
- if path=='/api/recovery-catalog':return route.fulfill(json={'ok':True,'checkoutEnabled':False,'products':[dict(id=product,name='Produk Uji',price=10000,stock=8,category='Demo',kind='direct',poinReward=50)]})
+ if path=='/api/recovery-image':return route.fulfill(path='test.jpg')
+ if path=='/api/recovery-catalog':return route.fulfill(json={'ok':True,'checkoutEnabled':False,'products':[dict(id=product,name='Produk Uji',price=10000,stock=8,category='Demo',duration='30 hari',kind='direct',poinReward=50),dict(id='display-only',name='Paket kedua',price=20000,stock=0,category='Demo',kind='direct',poinReward=20)]})
  if path.startswith('/api/') and r.method=='POST':
   h={'origin':host,'cookie':r.all_headers().get('cookie',''),'content-type':'application/json'}
   try:res=urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8176'+path,data=r.post_data_buffer,headers=h))
@@ -34,7 +35,33 @@ try:
    goto=lambda u:page.goto(host+u)
    click=lambda i:page.locator(i).first.click()
    fill=lambda i,t:page.fill('#'+i,t)
+   def capture(name):
+    if '--lab' in sys.argv:return
+    Path('ui-check').mkdir(exist_ok=True)
+    page.screenshot(path='ui-check/'+name+'-'+str(w)+'.jpg',quality=80,animations='disabled')
    goto('/')
+   page.wait_for_selector('.product-card')
+   assert page.locator('.product-card').count()==2
+   assert page.evaluate('document.documentElement.scrollWidth')<=w+1
+   if w==360:assert len(page.locator('.product-grid').first.evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ")'))==2
+   capture('home')
+   click('.product-add-cart')
+   assert page.locator('#cartItems .cart-item').count()==1
+   goto('/?cart=1')
+   page.wait_for_selector('#cartSidebar.open')
+   click('#cartItems .cart-item a')
+   page.wait_for_selector('#saveProductBtn')
+   assert page.locator('#saveProductBtn').is_disabled()
+   capture('detail')
+   if w==360:click('#aiChatNavTrigger')
+   else:click('[data-help]:visible')
+   fill('aiInput','Cara pembayaran dan bantuan admin')
+   click('.ai-send')
+   page.wait_for_selector('#aiBody .wa')
+   assert page.locator('#aiBody .wa').count()==2
+   assert 'verifikasi' in page.inner_text('#aiBody')
+   capture('chat')
+   print('catalog cart chat',w)
    goto('/akun-saya/')
    click('#chooseRegister')
    email=str(uuid.uuid4())+'@example.invalid'
@@ -47,6 +74,12 @@ try:
    click('[onclick="openSettingsModal()"]');click('[onclick*="openEditModal"]')
    fill('editName','Profil Tes');click('[onclick="saveEdit()"]')
    page.wait_for_function("document.getElementById('profileName')?.textContent==='Profil Tes'")
+   capture('account')
+   goto('/user-join/')
+   page.wait_for_function("!document.getElementById('joinButton').disabled")
+   assert page.input_value('#userEmail')==email
+   click('#joinButton')
+   page.wait_for_selector('#errorModal.show')
    print('account',w)
    for method in ['qris','dana','gopay','bsi']:
     goto('/detail-produk.html?id='+product);click('.buy-card .btn-buy')
@@ -58,12 +91,18 @@ try:
     assert page.evaluate("document.documentElement.scrollWidth")<=w+1;print(w,method,page.inner_text('#totalAmount'),page.evaluate('document.documentElement.scrollWidth'))
     click('#verifyBtn');page.wait_for_selector('#registeredState')
    goto('/admin.html');fill('passwordInput',pw);click('#loginScreen button')
+   page.wait_for_selector('#mainPanel')
+   capture('admin')
    card=page.locator('article').filter(has_text=order_id).filter(has_text='Bukti sedang diperiksa')
    card.get_by_text('Periksa bukti').click()
    page.get_by_text('Dana sudah masuk, setujui').first.click()
    page.locator('article').filter(has_text=order_id).filter(has_text='Lunas').wait_for()
    goto('/akun-saya/');page.wait_for_selector('#registeredState')
    assert page.inner_text('#userPoin')=='50'
+   assert page.inner_text('#walletValue')=='Rp0'
+   goto('/tukar-point/')
+   page.wait_for_function("document.getElementById('poinDisplay').textContent==='50'")
+   goto('/akun-saya/');page.wait_for_selector('#registeredState')
    click('[onclick="openSettingsModal()"]');click('[onclick="doLogout()"]');page.wait_for_selector('#chooseRegister')
    page.close()
 except Exception as e:

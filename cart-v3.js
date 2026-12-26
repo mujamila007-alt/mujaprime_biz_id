@@ -26,10 +26,17 @@
   for(const p of rows){
    const article=document.createElement('article'),a=document.createElement('a'),btn=document.createElement('button');
    article.className='cart-item';a.className='cart-item-link';a.href='/detail-produk.html?id='+encodeURIComponent(p.id);
-   a.textContent=p.name;btn.textContent='Hapus';btn.className='btn';btn.onclick=()=>save(items().filter(item=>item.id!==p.id));
+   const img=new Image(48,48);
+   img.src='/api/recovery-image?id='+encodeURIComponent(p.id);img.alt='';img.loading='lazy';
+   img.style.cssText='object-fit:cover;border-radius:10px;margin-right:8px';
+   const info=document.createElement('span');info.textContent=p.name;
+   if(Number.isFinite(p.price))info.append(document.createElement('br'),'Rp'+p.price.toLocaleString('id-ID'));
+   a.append(img,info);a.style.cssText='display:flex;align-items:center;min-width:0;overflow-wrap:anywhere';
+btn.textContent='Hapus';btn.className='btn';btn.onclick=()=>save(items().filter(item=>item.id!==p.id));
    article.append(a,btn);list.append(article);
   }
  }
+ window.addEventListener('storage',e=>{if(e.key==='mujaCart')updateUI()});
  window.MujaCart={updateUI,markSaved,updateBadge,add(p){save([p,...items().filter(x=>x.id!==p.id)])}};
  if(!document.getElementById('cartSidebar'))window.toggleCart=()=>location.assign('/?cart=1');
  if(new URLSearchParams(location.search).get('cart')==='1'&&document.getElementById('cartSidebar'))window.toggleCart?.();

@@ -1170,15 +1170,37 @@ body { background-attachment: fixed !important; }
         </div>
         
 <style>
-#mainPanel{margin:auto;max-width:1100px;padding:16px}
-#mainPanel nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
-#rows article{border:1px solid #8292ae55;padding:14px;border-radius:16px;margin-bottom:12px;overflow-wrap:anywhere}
-#rows button{margin:6px}#rows img{display:block;max-width:100%;max-height:65vh}
+
+#rows article{border:1px solid #8292ae55;padding:14px;border-radius:16px;margin-bottom:12px;overflow-wrap:anywhere;line-height:1.6}
+#rows button,#tools button{margin:5px 6px 5px 0;white-space:normal;max-width:100%}
+#rows img{display:block;max-width:100%;max-height:65vh}
+#pending{color:#ffca70;margin-block:12px}
+#dashboardTab .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px}
+#dashboardTab .stat-card .value{overflow-wrap:anywhere}
+@media(max-width:500px){#mainPanel .panel-brand div{display:none}#mainPanel .panel-header .btn{font-size:11px;padding:5px}}
 </style>
+        <aside class="admin-sidebar" aria-label="Navigasi admin">
+            <button type="button" class="admin-sidebar-brand" onclick="toggleAdminSidebar()" aria-label="Perluas atau ciutkan menu" aria-expanded="false" title="Perluas atau ciutkan menu">
+                <img src="/muja.svg?v=20261211-darknavy" alt="MUJAPRIME">
+                <span class="rail-brand-label">MUJAPRIME</span>
+                <span class="rail-toggle-mark" aria-hidden="true">›</span>
+            </button>
+            <div class="admin-sidebar-label">WORKSPACE</div><div class="tabs" id="sections">
+</div><div class="admin-sidebar-footer">MUJAPRIME</div></aside>
+<section class="section-container" id="dashboardTab">
+            <div class="stats-grid">
+                <div class="stat-card"><h3>Total Produk</h3><div class="value" id="dashProducts">0</div></div>
+                <div class="stat-card"><h3>Pesanan</h3><div class="value" id="dashOrders">0</div></div>
+                <div class="stat-card"><h3>Pembayaran diterima</h3><div class="value" id="dashRevenue">Rp0</div></div>
+                <div class="stat-card"><h3>User Terdaftar</h3><div class="value" id="dashUsers">0</div></div>
+            </div>
+
+<p id="pending" role="status" aria-live="polite"></p>
 <h2 id="summary"></h2>
-<nav id="sections"></nav>
+<div id="tools"></div>
 <div id="rows"></div>
+</section>
 </div>
 <script src="/v3.js"></script>
-<script src="/admin-v3.js"></script>
+<script src="/admin-v3.js?v=32"></script>
 </body></html>

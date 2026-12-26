@@ -794,6 +794,7 @@
     <link rel="stylesheet" href="/auth-light.css?v=20261217-glass-card-v3">
     <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
 <link rel="stylesheet" href="/toko.css?v=mp4">
+<script src="/v3.js"></script><link rel="stylesheet" href="/original-v32.css">
 </head>
 
 <body>
@@ -932,24 +933,22 @@
 
     <!-- Katalog -->
     <main class="main-content mp-home"><div class="container">
-<section class="mp-cover">
-  <div><p>MUJA PRIME &nbsp; / &nbsp; TOKO DIGITAL</p>
-  <h1>Produk digital<br>untuk kebutuhanmu.</h1>
-  <a href="/semua-produk/">Jelajahi produk <span aria-hidden="true">→</span></a></div>
-  <svg class="mp-art" aria-hidden="true" viewBox="0 0 440 250" fill="none">
-   <g transform="translate(220 126) rotate(-12)" stroke="#75939b" opacity=".5">
-    <ellipse rx="205" ry="90"/><ellipse rx="205" ry="90" transform="rotate(-24)"/><ellipse rx="205" ry="90" transform="rotate(-48)"/>
-    <circle cx="-203" cy="-12" r="6" fill="#fbb856"/><circle cx="139" cy="-137" r="5" fill="#83d8b4"/>
-   </g>
-   <g transform="rotate(-10,220,125)">
-    <rect x="111" y="69" width="225" height="132" rx="18" fill="#e69b3b"/>
-    <rect x="111" y="62" width="225" height="132" rx="18" fill="#172839" stroke="#fac176" stroke-width="2"/>
-    <image href="/muja-mark.webp" width="76" height="76" x="126" y="72"/>
-    <path stroke="#ffce86" stroke-width="4" stroke-linecap="round" d="M142 165h23m12 0h23m12 0h23m12 0h23"/>
-    <path fill="#ffce86" d="M299 79q2 15 16 16-14 2-16 16-2-14-16-16 14-1 16-16"/>
-   </g>
-  </svg>
-</section>
+        <div class="hero-slider" id="heroSlider">
+            <div class="hero-slides" id="heroSlides">
+                <div class="hero-slide"><div class="hero-banner"><div class="hero-content">
+                    <div class="hero-badge">✦ Resmi Mujahid Store</div>
+                    <h2>BELANJA AMAN & TERPERCAYA</h2>
+                    <p>Produk berkualitas langsung dari Mujahid Official Store</p>
+                </div></div></div>
+                <div class="hero-slide"><div class="hero-banner" style="background:linear-gradient(135deg,var(--surface-2) 0%,#1a1030 100%);"><div class="hero-content">
+                    <div class="hero-badge" style="background:linear-gradient(135deg,#00e5b4,#f5c842);color:#0a0a0f;">🚀 Free Shipping</div>
+                    <h2>SUPER MURAH CUYY!</h2>
+                    <p>Semua Produk Yang Disediakan Mujahiid Pastinya Murah</p>
+                </div></div></div>
+            </div>
+            <div class="hero-dots" id="heroDots"><button type="button" aria-label="Banner promosi" class="hero-dot active" data-index="0"></button><button type="button" aria-label="Banner promosi" class="hero-dot" data-index="1"></button></div>
+        </div>
+
 <section class="main-category-shortcuts" id="mainCategoryShortcuts" aria-label="Group dan Kategori Utama">
             <div class="main-category-head">
                
@@ -977,7 +976,7 @@
 <a class="mobile-nav-item active" aria-current="page" href="/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3Z"/></svg><span>Beranda</span></a>
 <a class="mobile-nav-item" href="/semua-produk/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Produk</span></a>
 <button class="mobile-nav-item" type="button" onclick="toggleCart()"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M2 3h3l3 13h11l3-10H6M10 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0M20 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0"/></svg><span>Keranjang</span></button>
-<button class="mobile-nav-item" type="button" id="aiChatNavTrigger" aria-haspopup="dialog"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 12a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg><span>Bantuan</span></button>
+<button class="mobile-nav-item" type="button" id="aiChatNavTrigger" aria-haspopup="dialog"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 12a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg><span>AI Chat</span></button>
 <a class="mobile-nav-item" href="/akun-saya/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span>Akun</span></a>
 </div></nav>
 
@@ -1015,12 +1014,12 @@ window.toggleSearchBar=toggleSearchBar;
 
 function getInitials(n){if(!n)return'?';var w=n.trim().split(/\s+/);return w.length>=2?(w[0][0]+w[1][0]).toUpperCase():n.substring(0,2).toUpperCase();}
 
-function updateUserAvatar() {
+async function updateUserAvatar() {
     var btn = document.getElementById('userAvatarBtn');
     var span = document.getElementById('userAvatar');
     var defaultIcon = btn ? btn.querySelector('.user-icon-default') : null;
-    var isReg = false;
-    var photo = localStorage.getItem('muja_user_photo') || '';
+    const profile=await muja('summary',{avatar:true}).catch(()=>null);
+    var isReg=!!profile?.member,photo=profile?.member?.photo;
 
     if (isReg && span) {
         // User sudah daftar
@@ -1152,7 +1151,7 @@ async function loadAllProducts() {
  }
  const products=data.products.filter(p=>!p.parent||!ids.has(p.parent)).map(p=>{
  const children=variants.get(p.id)||[];
- return {id:String(p.id),name:String(p.name),groupName:String(p.groupName||p.category||'Umum'),productType:p.productType||p.kind||'direct',imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),price:children.length?Math.min(...children.map(c=>Number(c.price))):Number(p.price),stock:children.length?null:Number(p.stock),hasVariants:children.length>0,rating:p.rating,sold:p.sold,poinReward:p.poinReward,oldPrice:p.oldPrice,discount:p.discount,order:p.order};
+ return {id:String(p.id),name:String(p.name),groupName:String(p.groupName||p.category||'Umum'),productType:p.productType||p.kind||'direct',imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),price:children.length?Math.min(...children.map(c=>Number(c.price))):Number(p.price),stock:children.length?null:Number(p.stock),duration:p.duration,hasVariants:children.length>0,rating:p.rating,sold:p.sold,poinReward:p.poinReward,oldPrice:p.oldPrice,discount:p.discount,order:p.order};
  });
  renderCatalog(products);
  if(notice){notice.hidden=false;notice.textContent='Pilih produk untuk memeriksa stok dan membeli. Pembayaran diverifikasi admin.';}
@@ -1215,6 +1214,13 @@ function renderCatalog(products) {
                 </div>
             `;
             container.insertAdjacentHTML('beforeend', sectionHtml);
+            container.lastElementChild.querySelectorAll('.product-card').forEach((card,i)=>{
+                const btn=card.querySelector('.product-add-cart'),p=groupProducts[i];
+                if(btn)btn.onclick=()=>{
+                    window.MujaCart.add({id:p.id,name:p.name,price:p.price,imageUrl:p.imageUrl});
+                    showToast('Produk tersimpan!','success');
+                };
+            });
         }
         
 }
@@ -1222,7 +1228,7 @@ function renderCatalog(products) {
 // Fungsi untuk render produk (tanpa container)
 function renderProductCardsHTML(products) {
     return products.map(p => {
-        const poinReward = 0;
+        const poinReward = Number(p.poinReward)||0;
         const soldText = (p.sold || 0) >= 1000 ? ((p.sold / 1000).toFixed(1).replace(/\.0$/, '') + 'rb') : (p.sold || 0);
         
         // SVG Icon Terjual (tidak perlu, sudah pakai SVG di bawah)
@@ -1242,6 +1248,7 @@ function renderProductCardsHTML(products) {
                     </div>
                     <div class="product-info">
                         <h3 class="product-title">${escapeHtml(p.name)}</h3>
+                        ${p.duration?'<small>'+escapeHtml(String(p.duration))+'</small>':''}
                       ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : `<div class="current-price">${p.hasVariants?"Mulai ":""}${formatRupiah(p.price)}</div>`}
 ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : (Number(p.oldPrice)>Number(p.price) ? '<span class="old-price">' + formatRupiah(p.oldPrice) + '</span>' : '')}
                        ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : `
@@ -1255,6 +1262,7 @@ ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : (Nu
 ${(p.productType === 'collection' || p.productType === 'collection2') ? '' : poinHtml}
                     </div>
                 </a>
+                ${p.hasVariants?'':'<button type="button" class="product-add-cart" aria-label="Simpan ke Keranjang" title="Simpan ke Keranjang"><svg width="15" height="15" viewBox="0 0 24 24" fill="none">                        <path d="M4 4h1.6L7 13h10l4-8H5.4" stroke="white" stroke-width="2" stroke-linecap="round"/>                        <circle cx="9" cy="20" r="1" fill="white"/>                        <circle cx="17" cy="20" r="1" fill="white"/>                    </svg></button>'}
             </article>
         `;
     }).join('');
@@ -1345,6 +1353,21 @@ document.addEventListener('DOMContentLoaded', async function() {
     updateCartUI();
     updateCartBadge();
     updateUserAvatar();
+    // Hero slider
+    var slides = document.getElementById('heroSlides');
+    var dots = document.querySelectorAll('.hero-dot');
+    var currentIndex = 0;
+    if(slides && dots.length){
+        function goToSlide(index){
+            slides.style.transform = 'translateX(-' + (index * 100) + '%)';
+            dots.forEach(function(dot,i){dot.classList.toggle('active', i === index);});
+            currentIndex = index;
+        }
+        dots.forEach(function(dot,idx){dot.onclick = function(){goToSlide(idx);};});
+        if(!matchMedia("(prefers-reduced-motion: reduce)").matches)setInterval(function(){if(!document.hidden)goToSlide((currentIndex + 1) % dots.length);}, 5000);
+    }
+
+
     
     var desktopBtn = document.getElementById('themeToggleDesktop');
     var mobileBtn = document.getElementById('themeToggleMobile');
@@ -1371,5 +1394,5 @@ if ('serviceWorker' in navigator) {
 <!-- Install APK mengambang dihapus. Tombol install dipindahkan ke halaman akun-saya. -->
     <script src="/liquid-icons.js?v=20260603-theme-persist-v4" defer></script>
 
-<script defer src="/cart-v3.js"></script></body>
+<script defer src="/cart-v3.js?v=32"></script><script defer src="/ai-chat-global.js?v=32"></script></body>
 </html>

@@ -27,7 +27,7 @@
   copyWith('copyTotal','totalAmount');
   copyWith('copyTarget','targetNumber');
   el('getHelp').onclick=()=>el('support').showModal();
-  el('talk').onclick=()=>{location.assign('/kontak/')};
+  el('talk').onclick=()=>{el('support').close();window.toggleChat()};
   function updateControls(){
     const locked=isTimeUp||button.dataset.submitting==='1';
     el('changeMethod').disabled=locked||reading||!!uploadedImageBase64;
@@ -47,7 +47,7 @@
     el('totalAmount').textContent=rupiah(amount);
     el('basePrice').textContent=rupiah(price);
     el('qrDelta').textContent='+'+rupiah(amount-price);
-    el('adjustment').hidden=price===amount;
+    el('adjustment').hidden=false;
     const source=el('paymentDetail');
     try{
       if(amount!==paymentData.amount||!Object.hasOwn(methods,method))throw Error();
@@ -166,6 +166,7 @@
     if(!id)throw Error('Pesanan tidak ditemukan.');
     const requestedAt=performance.now();
     const o=await muja('order',{id});
+    try{localStorage.removeItem('mp32:'+o.member+':'+o.product)}catch{}
     if(o.state!=='waiting'){location.replace('/akun-saya/');return}
     const deadline=requestedAt+o.expires-o.serverTime;
     available=(await muja('methods')).methods;

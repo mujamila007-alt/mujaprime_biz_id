@@ -672,6 +672,7 @@
 <link rel="stylesheet" href="/akun-saya/akses.css?v=1">
 <link rel="stylesheet" href="/toko.css?v=mp4">
 <link rel="stylesheet" href="/akun-saya/member.css">
+<script src="/pwa-v3.js" defer></script><link rel="stylesheet" href="/original-v32.css">
 </head>
 <body>
 
@@ -694,7 +695,7 @@
         <ul class="sidebar-menu">
             <li><a href="/">Beranda</a></li>
             <li><a href="/semua-produk/">Semua Produk</a></li>
-            <li><a href="#redeemHistoryList">Tukar Poin</a></li>
+            <li><a href="/tukar-point/">Tukar Poin</a></li>
             <li><a href="/top-pembeli/">Top Pembeli</a></li>
             <li><a href="/kontak/">Kontak</a></li>
             <li><a href="/tentang/">Tentang</a></li>
@@ -839,6 +840,7 @@
                     <div>
                         <div class="poin-label">Poin Loyalitas</div>
                         <div class="poin-value" id="userPoin">0</div>
+                        <div class="poin-label">Saldo <strong id="walletValue"></strong></div>
                     </div>
                 </div>
 </div>
@@ -847,11 +849,11 @@
 
         <!-- Tombol utama di bawah profil -->
         <div class="quick-actions-grid">
-            <a href="#redeemHistoryList" class="quick-action" data-i18n="quickRedeem">
+            <a href="/tukar-point/" class="quick-action" data-i18n="quickRedeem">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
                 Tukar Poin
             </a>
-			   <a href="#infoDate" class="quick-action" data-i18n="quickJoin">
+			   <a href="/user-join/" class="quick-action" data-i18n="quickJoin">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 10h8"/><path d="M8 14h5"/><circle cx="17" cy="14" r="2"/><path d="M17 16v2"/><path d="M7 20v-2a3 3 0 0 1 3-3h2"/></svg>
                 Join User
             </a>
@@ -884,6 +886,10 @@
             <div class="history-list" id="orderHistoryList"><div class="empty-state-mini">Memuat riwayat pesanan...</div></div>
         </div>
 
+        <div class="bottom-shop-wrap">
+          <button type="button" class="btn-install-wide" id="voucherBtn">Gunakan voucher poin</button>
+          <button type="button" class="btn-install-wide" id="installPwa" hidden style="display:none">Pasang aplikasi web MUJAPRIME</button>
+        </div>
         <!-- Tombol bawah akun -->
         <div class="bottom-shop-wrap">
             <a href="/semua-produk/" class="btn-shop-wide" data-i18n="shopButton">
@@ -939,7 +945,7 @@
                                 <img id="regPhotoPreview" alt="Ganti foto profil" style="display:none">
                                 <span id="regPhotoText">+ Tambah foto profil (opsional)</span>
                             </button>
-                            <input type="file" hidden id="regPhoto" accept="image/png,image/jpeg,image/webp" onchange="handleRegPhoto(event)">
+                            <input type="file" hidden id="regPhoto" accept="image/png,image/jpeg,image/webp">
                         </fieldset>
                         <button class="submit-access" id="regBtn" type="submit">Lanjut</button>
                     </form>
@@ -947,7 +953,7 @@
                 <div class="auth-form" id="formLogin">
                     <div id="googleMemberLogin" class="google-slot"></div>
                     <button type="button" class="use-email" id="chooseLogin" aria-controls="manualLogin">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Email anggota lama
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Masuk dengan email
                     </button>
                     <form id="manualLogin" hidden>
                         <div class="entry"><label for="loginEmail">Email</label><input id="loginEmail" type="email" placeholder="nama@contoh.com" autocomplete="email" required></div>
@@ -974,7 +980,7 @@
 <a class="mobile-nav-item" href="/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3Z"/></svg><span>Beranda</span></a>
 <a class="mobile-nav-item" href="/semua-produk/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Produk</span></a>
 <button class="mobile-nav-item" type="button" onclick="toggleCart()"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M2 3h3l3 13h11l3-10H6M10 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0M20 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0"/></svg><span>Keranjang</span></button>
-<button class="mobile-nav-item" type="button" id="aiChatNavTrigger" aria-haspopup="dialog"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 12a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg><span>Bantuan</span></button>
+<button class="mobile-nav-item" type="button" id="aiChatNavTrigger" aria-haspopup="dialog"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 12a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg><span>AI Chat</span></button>
 <a class="mobile-nav-item active" aria-current="page" href="/akun-saya/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span>Akun</span></a>
 </div></nav>
 
@@ -1147,6 +1153,6 @@
 initAccountPrefs();
 })();
 </script>
-<script src="/v3.js?v=31"></script>
-<script src="/akun-saya/v3.js?v=31"></script>
-<script defer src="/cart-v3.js"></script></body></html>
+<script src="/v3.js?v=32"></script>
+<script src="/akun-saya/v3.js?v=32"></script>
+<script defer src="/cart-v3.js?v=32"></script><script defer src="/ai-chat-global.js?v=32"></script></body></html>

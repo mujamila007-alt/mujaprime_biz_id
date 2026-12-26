@@ -18,3 +18,4 @@ export async function transport(url,options){
  const result={cols,rows:rows.map(row=>cols.map(({name})=>({type:typeof row[name]==='number'?'integer':'text',value:row[name]})))};
  return Response.json({results:[{response:{result}}]});
 }
+db.exec(readFileSync(new URL('../migrations/v3.2.sql',import.meta.url),'utf8'));

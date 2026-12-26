@@ -8,6 +8,8 @@ export async function onRequest({ request, env }) {
   if (request.headers.get("Origin") !== new URL(request.url).origin) return json({ error: "ORIGIN_DENIED" }, 403);
   if (!await throttle(env, request, "ai")) return json({ error: "RATE_LIMIT", message: "Terlalu banyak permintaan. Coba lagi sebentar.", retryAfter: 60 }, 429);
 
+  if(env.MP_V3==='true'&&(env.MP_V3_AI!=='true'||new URL(request.url).origin!=='https://www.mujaprime.biz.id'))
+    return json({error:'AI_NOT_CONFIGURED'},503);
   const key = env.GROQ_API_KEY;
   if (typeof key !== "string" || !key.trim()) {
     return json({
@@ -27,7 +29,7 @@ export async function onRequest({ request, env }) {
         role: message.role,
         content: String(message.content || "").slice(0, 1800)
       }));
-    const system = String(
+    const system = env.MP_V3==='true' ? 'Kamu asisten MUJAPRIME. Bantu pelanggan memilih produk, mendaftar dan membayar. Selalu arahkan ke total serta tujuan pada halaman pembayaran. Bukti diperiksa admin. Jangan berikan nomor tujuan, tautan, kode, atau menjanjikan status transaksi. Jangan minta data rahasia.' : String(
       body.system || "Kamu AI MujaPrime. Jawab singkat, jelas, ramah, dan membantu pelanggan."
     ).slice(0, 8000);
     const model = env.GROQ_MODEL || "openai/gpt-oss-20b";

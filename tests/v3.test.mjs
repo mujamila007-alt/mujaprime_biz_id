@@ -182,3 +182,75 @@ test('browser KDF and Worker verification, password change revokes sessions',asy
  await call('login',{email,credential},'',401);
  await call('login',{email,credential:newCredential});
 });
+
+test('V3.2 wallet, vouchers, reward delivery, isolated team access and hold',async t=>{
+ db.exec('DELETE FROM v3_limits'); // Reset the shared in-memory fixture only.
+ t.mock.method(globalThis,'fetch',transport);
+ const admin=adminCookie(await createAdminToken(env,'owner')).split(';')[0];
+ const email='member32@example.invalid',credentials={email,password:crypto.randomUUID(),wa:'081222222222',name:'Member'};
+ await call('register',credentials);
+ const {cookie}=await call('login',credentials);
+ const {member}=await call('summary',{},cookie);
+ const id=member.id,key=crypto.randomUUID();
+ assert.equal((await call('me',{},cookie)).user.wallet,0);
+ await call('admin.wallet',{id,key,value:1000},cookie,403);
+ env.TRANSACTION_HOLD='true';
+ try{
+  await call('admin.wallet',{id,key,value:1000},admin,503);
+  await call('methods',{},cookie,503);
+  await call('voucher',{code:crypto.randomUUID()},cookie,503);
+ }finally{env.TRANSACTION_HOLD='false'}
+ await call('admin.wallet',{id,key,value:1000},admin);
+ await call('admin.wallet',{id,key,value:1000},admin,409);
+ await call('admin.wallet',{id,key:crypto.randomUUID(),value:-1001},admin,409);
+ assert.equal((await call('me',{},cookie)).user.wallet,1000);
+ const code=crypto.randomUUID(),reward=crypto.randomUUID();
+ await call('admin.newVoucher',{id:reward,code,name:'Bonus',value:60,days:1},admin);
+ await call('voucher',{code},cookie);
+ await call('voucher',{code},cookie,409);
+ assert.equal((await call('summary',{},cookie)).member.points,60);
+ await call('admin.newReward',{id:reward,name:'Tes',value:20},admin);
+ await call('redeem',{id:reward,key,cost:20},cookie);
+ await call('admin.deliver',{id:'redeem:'+key},admin);
+ await call('admin.deliver',{id:'redeem:'+key},admin,409);
+ const me=await call('me',{},cookie);
+ assert.ok(me.redemptions[0].delivered);
+ assert.equal(me.user.points,40);
+ await call('join',{email},cookie,404);
+ const {id:purchase}=await call('buy',{product:'p',price:10000,method:'dana',key},cookie);
+ await call('admin.join',{id:purchase,days:3},admin,409);
+ db.prepare("UPDATE v3_orders SET state='review' WHERE id=?").run(purchase);
+ await call('admin.review',{id:purchase,state:'paid'},admin);
+ await call('admin.join',{id:purchase,days:3},admin);
+ await call('admin.join',{id:purchase,days:3},admin,409);
+ await call('join',{email:'other@example.invalid'},cookie,403);
+ assert.equal((await call('join',{email},cookie)).days,3);
+ await call('invite',{email},cookie,503);
+ db.prepare('UPDATE v32_team SET expires=0 WHERE purchase=?').run(purchase);
+ await call('invite',{email},cookie,403);
+ for(const section of ['settings','products','methods','redemptions','history','users','orders','vouchers','rewards']){
+  const list=await call('admin.list',{section},admin);
+  assert.ok(Array.isArray(list[section]));
+ }
+});
+
+test('SQLite backup restores schema and ledger in a separate database',async()=>{
+ const {backup,DatabaseSync}=await import('node:sqlite');
+ const {mkdtempSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const folder=mkdtempSync(tmpdir()+'/mp32-'),path=folder+'/synthetic.sqlite';
+ try{
+  await backup(db,path);
+  const copy=new DatabaseSync(path,{readOnly:true});
+  try{
+   assert.equal(copy.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+   assert.deepEqual(copy.prepare('PRAGMA foreign_key_check').all(),[]);
+   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','trigger') ORDER BY name").all();
+   for(const {name} of tables.filter(t=>t.name.startsWith('v3'))){
+    const sql=db.prepare('SELECT sql,type FROM sqlite_master WHERE name=?').get(name);
+    assert.deepEqual(copy.prepare('SELECT sql,type FROM sqlite_master WHERE name=?').get(name),sql);
+    if(sql.type==='table')assert.deepEqual(copy.prepare('SELECT * FROM '+name).all(),db.prepare('SELECT * FROM '+name).all());
+   }
+  }finally{copy.close()}
+ }finally{rmSync(folder,{recursive:true})}
+});

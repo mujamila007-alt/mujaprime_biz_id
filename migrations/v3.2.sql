@@ -1,0 +1,21 @@
+-- Additive, after v3.sql. No imported balances or inferred ownership.
+CREATE TABLE IF NOT EXISTS v32_wallet(
+ id TEXT PRIMARY KEY NOT NULL, member TEXT NOT NULL REFERENCES v3_users,
+ delta INTEGER NOT NULL CHECK(delta<>0), actor TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS v32_wallet_member ON v32_wallet(member);
+CREATE TABLE IF NOT EXISTS v32_team(
+ purchase TEXT PRIMARY KEY NOT NULL REFERENCES v3_orders,
+ days INTEGER NOT NULL CHECK(days BETWEEN 1 AND 3660),
+ expires INTEGER NOT NULL, actor TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS v32_vouchers(
+ digest TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL,
+ points INTEGER NOT NULL CHECK(points BETWEEN 1 AND 100000),
+ active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
+ expires INTEGER NOT NULL, actor TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS v32_delivery(
+ redemption TEXT PRIMARY KEY NOT NULL REFERENCES v3_redemptions,
+ actor TEXT NOT NULL, created INTEGER NOT NULL
+);

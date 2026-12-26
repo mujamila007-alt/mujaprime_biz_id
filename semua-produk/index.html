@@ -248,6 +248,7 @@
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
     <script src="/professional-ui.js?v=shop-2" defer></script>
 <link rel="stylesheet" href="/toko.css?v=shop-2">
+<link rel="stylesheet" href="/original-v32.css">
 </head>
 <body class="store-page">
 <input class="hidden" id="sidebar-toggle" type="checkbox" aria-label="Menu utama">
@@ -311,7 +312,7 @@
 <a class="mobile-nav-item" href="/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3Z"/></svg><span>Beranda</span></a>
 <a class="mobile-nav-item active" aria-current="page" href="/semua-produk/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Produk</span></a>
 <button class="mobile-nav-item" type="button" onclick="toggleCart()"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M2 3h3l3 13h11l3-10H6M10 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0M20 20a1 1 0 1 0-2 0 1 1 0 1 0 2 0"/></svg><span>Keranjang</span></button>
-<button class="mobile-nav-item" type="button" id="aiChatNavTrigger" aria-haspopup="dialog"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 12a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg><span>Bantuan</span></button>
+<button class="mobile-nav-item" type="button" id="aiChatNavTrigger" aria-haspopup="dialog"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M3 12a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zM21 12h-4v6h4"/></svg><span>AI Chat</span></button>
 <a class="mobile-nav-item" href="/akun-saya/"><svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span>Akun</span></a>
 </div></nav>
 
@@ -444,6 +445,7 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
                 '</div>'+
                 '<div class="product-body">'+
                 '<p class="product-name">'+esc(p.name)+'</p>'+
+                (p.duration?'<small>'+esc(String(p.duration))+'</small>':'')+
                ((p.productType === 'collection' || p.productType === 'collection2') ? '' : 
     '<div class="product-price">'+fmtRp(p.price)+'</div>'+
     (p.oldPrice?'<div class="product-old-price">'+fmtRp(p.oldPrice)+'</div>':'')+
@@ -479,7 +481,7 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
             const names=new Map(data.products.map(p=>[p.id,p.name]));
             const prods=data.products.filter(p=>!parents.has(p.id)).map(p=>({
               id:p.id,name:[names.get(p.parent),p.name].filter(Boolean).join(' · '),
-              price:Number(p.price),oldPrice:p.oldPrice,stock:Number(p.stock),sold:p.sold,
+              price:Number(p.price),poinReward:p.poinReward,duration:p.duration,oldPrice:p.oldPrice,stock:Number(p.stock),sold:p.sold,
               imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),order:p.order,
               groupName:p.groupName||p.category||'Umum',productType:'direct'
             }));
@@ -511,5 +513,5 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
 })();
 </script>
     <script src="/liquid-icons.js?v=20260603-theme-chat-global-v3" defer></script>
-<script defer src="/cart-v3.js"></script></body>
+<script defer src="/cart-v3.js?v=32"></script><script defer src="/ai-chat-global.js?v=32"></script></body>
 </html>

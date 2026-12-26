@@ -1,6 +1,6 @@
 // MujaPrime service worker - performance safe mode
-// Build: 20261225-auth-cache-v3
-const MUJA_BUILD_VERSION = '20261225-auth-cache-v3';
+// Build: 20261226-v32
+const MUJA_BUILD_VERSION = '20261226-v32';
 const STATIC_CACHE = 'muja-static-' + MUJA_BUILD_VERSION;
 const PAGE_CACHE = 'muja-pages-' + MUJA_BUILD_VERSION;
 const CACHE_PREFIX = 'muja-';
@@ -63,13 +63,13 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
 
   if (url.origin !== self.location.origin) return;
-  if (isApi(url) || /^\/(?:admin|status-|payment|akun-saya|login|daftar|register|checkout|keranjang|riwayat|tukar-poin|auth)/i.test(url.pathname) || url.searchParams.has('token') || url.searchParams.has('code')) {
+  if (isApi(url) || /^\/(?:admin|status-|payment|user-join|akun-saya|login|daftar|register|checkout|keranjang|riwayat|tukar-poin|auth)/i.test(url.pathname) || url.searchParams.has('token') || url.searchParams.has('code')) {
     event.respondWith(fetch(request, { cache: 'no-store' }));
     return;
   }
 
   if (request.mode === 'navigate') {
-    if (/^\/(admin|status-|payment|akun-saya)/.test(url.pathname)||url.searchParams.has('token'))return;
+    if (/^\/(admin|status-|payment|user-join|akun-saya)/.test(url.pathname)||url.searchParams.has('token'))return;
     event.respondWith(networkFirstPage(request));
     return;
   }
