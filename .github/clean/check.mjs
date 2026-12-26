@@ -79,8 +79,11 @@ const another=(await call('login',creds)).cookie
 await call('logout',{},another+'; '+cookie)
 await call('admin-session',null,cookie)
 await call('account',null,another,401)
-for(const route of ['/app.js','/admin/']){
- const content=await (await worker.fetch(new Request(origin+route),env)).text()
+for(const route of ['/app.js','/admin/','/payment/']){
+ const pageResponse=await worker.fetch(new Request(origin+route),env)
+ assert.equal(pageResponse.status,200)
+ assert.equal(pageResponse.headers.get('cache-control'),'no-store')
+ const content=await pageResponse.text()
  assert.ok(!content.includes(ADMIN_PASSWORD)&&!content.includes('isAdmin'))
 }
 console.log('PASS V5.1 independent auth, legacy grant ignored, concurrent throttling, session expiry, independent logout, additive migration')
