@@ -105,8 +105,11 @@ async function refresh(){
    });
   }else if(section==='orders'){
    card.textContent=[row.title,row.id,row.customer,row.method.toUpperCase(),rupiahV3(row.amount),statusV3[row.state],new Date(row.created).toLocaleString('id-ID')].join(' · ');
-   if(row.accessUntil)card.append(' · User Join sampai '+new Date(row.accessUntil).toLocaleDateString('id-ID'));
-   else if(row.state==='paid')button(card,'Aktifkan User Join',()=>{
+   if(row.revokedAt)card.append(' · User Join dicabut');
+   else if(row.accessUntil){
+    card.append(' · User Join sampai '+new Date(row.accessUntil).toLocaleDateString('id-ID'));
+    if(row.accessUntil>Date.now())button(card,'Cabut User Join',()=>change('revokeJoin',{state:'cabut akses di toko'}));
+   }else if(row.state==='paid'&&row.teamEligible)button(card,'Aktifkan User Join',()=>{
     const days=Number(prompt('Khusus pesanan Canva Tim. Masukkan masa aktif dalam hari.'));
     if(days)return change('join',{days});
    });

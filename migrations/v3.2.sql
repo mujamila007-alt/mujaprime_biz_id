@@ -19,3 +19,8 @@ CREATE TABLE IF NOT EXISTS v32_delivery(
  redemption TEXT PRIMARY KEY NOT NULL REFERENCES v3_redemptions,
  actor TEXT NOT NULL, created INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS v32_team_revocations(
+ purchase TEXT PRIMARY KEY NOT NULL REFERENCES v32_team(purchase),
+ actor TEXT NOT NULL, created INTEGER NOT NULL
+);

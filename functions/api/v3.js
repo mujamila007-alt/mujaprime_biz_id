@@ -58,6 +58,8 @@ async function handle({request:r,env}){
  const b=await r.json().catch(()=>null);
  requireOk(typeof b?.action==='string');
  const {action:a,id,method}=b, now=Date.now();
+ const teamProducts=(env.MP_V3_CANVA_PRODUCT_IDS||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const eligible=' IN (SELECT value FROM json_each(?))';
  const all=(...args)=>run(env,...args), one=async(...args)=>(await all(...args))[0];
  const read=name=>(r.headers.get('cookie')||'').split(/;\s*/).find(x=>x.startsWith('__Host-v3'+name+'='))?.split('=')[1]||'';
  const digest=hash(read('sid'));
@@ -122,7 +124,7 @@ async function handle({request:r,env}){
   if(a==='admin.list'){
    const section=b.section||'orders';
    const pages={
-    orders:"SELECT "+fields+",member,(SELECT email FROM v3_users WHERE id=member) customer,(SELECT expires FROM v32_team WHERE purchase=v3_orders.id) accessUntil FROM v3_orders ORDER BY state='review' DESC,created DESC,id",
+    orders:"SELECT "+fields+",member,(SELECT email FROM v3_users WHERE id=member) customer,(SELECT expires FROM v32_team WHERE purchase=v3_orders.id) accessUntil,(SELECT created FROM v32_team_revocations WHERE purchase=v3_orders.id) revokedAt FROM v3_orders ORDER BY state='review' DESC,created DESC,id",
     users:'SELECT id,name,email,wa,active,'+balance+' points,'+wallet+' wallet FROM v3_users u ORDER BY created DESC,id',
     settings:'SELECT * FROM v3_settings ORDER BY id',
     methods:'SELECT * FROM v3_methods ORDER BY id',
@@ -130,11 +132,12 @@ async function handle({request:r,env}){
     rewards:'SELECT * FROM v3_rewards ORDER BY title,id',
     redemptions:'SELECT r.*,d.created delivered,u.email FROM v3_redemptions r JOIN v3_users u ON u.id=r.member LEFT JOIN v32_delivery d ON d.redemption=r.id ORDER BY d.created IS NULL DESC,r.created DESC,r.id',
     vouchers:"SELECT digest id,title,points,active,expires,EXISTS(SELECT 1 FROM v3_points WHERE id='voucher:'||digest) used FROM v32_vouchers ORDER BY created DESC,digest",
-    history:"SELECT action,target,created FROM v3_audit UNION ALL SELECT 'Saldo '||delta,member,created FROM v32_wallet UNION ALL SELECT 'Poin '||delta,member,created FROM v3_points UNION ALL SELECT 'User Join',purchase,created FROM v32_team UNION ALL SELECT 'Hadiah dikirim',redemption,created FROM v32_delivery ORDER BY created DESC,target",
+    history:"SELECT action,target,created FROM v3_audit UNION ALL SELECT 'Saldo '||delta,member,created FROM v32_wallet UNION ALL SELECT 'Poin '||delta,member,created FROM v3_points UNION ALL SELECT 'User Join',purchase,created FROM v32_team UNION ALL SELECT 'Cabut User Join',purchase,created FROM v32_team_revocations UNION ALL SELECT 'Hadiah dikirim',redemption,created FROM v32_delivery ORDER BY created DESC,target",
    };
    const offset=b.offset??0;
    requireOk(Object.hasOwn(pages,section)&&Number.isSafeInteger(offset)&&offset>=0);
    const rows=await all(pages[section]+' LIMIT 51 OFFSET ?',offset);
+   if(section==='orders')for(const row of rows)row.teamEligible=teamProducts.includes(row.product);
    return reply({[section]:rows.slice(0,50),more:rows.length>50,
    stats:await one("SELECT count(*) orders,coalesce(sum(state='review'),0) pending,coalesce(sum(CASE WHEN state='paid' THEN amount END),0) revenue,(SELECT count(*) FROM v3_users) members,(SELECT count(*) FROM products) products FROM v3_orders")
    });
@@ -153,7 +156,9 @@ async function handle({request:r,env}){
     requireOk(await one('INSERT OR IGNORE INTO v32_wallet SELECT ?,id,?,?,? FROM v3_users u WHERE id=? AND active=1 AND '+wallet+'+? BETWEEN 0 AND 1000000000 RETURNING id',b.key,b.value,admin.email,now,id,b.value),409,'Periksa saldo dan riwayat penyesuaian.');
    }else if(a==='admin.join'){
     requireOk(validDays(b.days));
-    requireOk(await one("INSERT OR IGNORE INTO v32_team SELECT id,?,?,?,? FROM v3_orders WHERE id=? AND state='paid' RETURNING purchase",b.days,now+b.days*86400000,admin.email,now,id),409);
+    requireOk(await one("INSERT OR IGNORE INTO v32_team SELECT id,?,?,?,? FROM v3_orders WHERE id=? AND state='paid' AND product"+eligible+" RETURNING purchase",b.days,now+b.days*86400000,admin.email,now,id,JSON.stringify(teamProducts)),409,'Periksa produk Canva Tim dan status akses.');
+   }else if(a==='admin.revokeJoin'){
+    requireOk(await one('INSERT OR IGNORE INTO v32_team_revocations SELECT purchase,?,? FROM v32_team WHERE purchase=? AND expires>? RETURNING purchase',admin.email,now,id,now),409);
    }else if(a==='admin.deliver'){
     requireOk(await one('INSERT OR IGNORE INTO v32_delivery SELECT id,?,? FROM v3_redemptions WHERE id=? RETURNING redemption',admin.email,now,id),409);
    }else if(a==='admin.newReward'||a==='admin.newVoucher'){
@@ -190,12 +195,12 @@ async function handle({request:r,env}){
  }
  if(a==='join'||a==='invite'){
   requireOk(typeof b.email==='string'&&b.email.trim().toLowerCase()===u.email.toLowerCase(),403,'Gunakan email akun Anda.');
-  const access=await one("SELECT t.days,t.expires FROM v32_team t JOIN v3_orders o ON o.id=t.purchase WHERE o.member=? AND o.state='paid' ORDER BY t.expires DESC LIMIT 1",u.id);
+  const access=await one("SELECT t.days,t.expires FROM v32_team t JOIN v3_orders o ON o.id=t.purchase WHERE o.member=? AND o.state='paid' AND NOT EXISTS (SELECT 1 FROM v32_team_revocations r WHERE r.purchase=t.purchase) AND o.product"+eligible+" ORDER BY t.expires DESC LIMIT 1",u.id,JSON.stringify(teamProducts));
   requireOk(access,404,'Belum ada akses tim.');
   if(a==='join')return reply({...access,expired:access.expires<=now,email:u.email,wa:u.wa});
   requireOk(access.expires>now,403,'Akses tim sudah berakhir.');
-  const url=new URL(env.MP_V3_CANVA_INVITE||'https://invalid.local');
-  requireOk(url.origin==='https://www.canva.com'&&url.pathname==='/brand/join'&&!url.username&&!url.password&&url.searchParams.has('token'),503,'Undangan belum tersedia. Hubungi admin.');
+  let url;try{url=new URL(env.MP_V3_CANVA_INVITE)}catch{url=null}
+  requireOk(url&&url.origin==='https://www.canva.com'&&url.pathname==='/brand/join'&&!url.username&&!url.password&&url.searchParams.getAll('token').length===1&&url.searchParams.get('token').trim(),503,'Undangan belum tersedia. Hubungi admin.');
   return reply({url:url.href});
  }
  if(a==='rewards')return reply({rewards:await all('SELECT id,title,cost FROM v3_rewards WHERE active=1 ORDER BY cost')});
