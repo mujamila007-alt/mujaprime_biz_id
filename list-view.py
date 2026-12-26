@@ -17,6 +17,7 @@ def serve(route):
   writes.append(r.post_data_json)
   return route.fulfill(json={'ok':True})
  if path.startswith('/api/recovery-image'):return route.fulfill(path='muja-mark.webp')
+ if path=='/api/auth/session':return route.fulfill(json=dict(authenticated=True))
  if path.startswith('/api/'):return route.fulfill(json={'ok':True,'authenticated':False})
  f=Path('.'+path+('index.html' if path.endswith('/') else ''))
  if f.is_file():return route.fulfill(path=str(f))
@@ -48,18 +49,20 @@ with sync_playwright() as p:
   print('collection OK',w)
  page.set_viewport_size({'width':1320,'height':920})
  page.goto(host+'/admin.html')
- page.evaluate("""async()=>{let el=document.querySelector('#productsTab');while(el){el.style.display='block';el=el.parentElement}await mpManageProducts()}""")
+ page.locator('[data-tab=products]').first.click()
+ page.locator('#mpProductList tbody tr').first.wait_for()
  table=page.locator('#mpProductList')
  assert table.locator('tbody tr').count()==6
  assert table.locator('tbody tr[hidden]').count()==4
- table.screenshot(path='list-admin.jpg')
- table.locator('button[aria-expanded]').evaluate('e=>e.click()')
+ page.locator('#productsTab').screenshot(path='list-admin.jpg')
+ table.locator('button[aria-expanded]').click()
  assert not table.locator('tr[hidden]').count()
- table.locator('tbody tr').first.locator('button').last.evaluate('e=>e.click()')
+ table.locator('tbody tr').first.locator('button').last.click()
  assert page.input_value('#productType')=='collection'
  page.select_option('#productType','direct',force=True)
  page.evaluate("document.querySelector('#productForm').dispatchEvent(new Event('submit',{cancelable:true}))")
  page.wait_for_function("!document.getElementById('productModal').classList.contains('active')")
+ page.wait_for_load_state('networkidle')
  print(writes)
  assert writes==[dict(id='TIM',patch=dict(productType='direct'))]
  print('admin OK')
