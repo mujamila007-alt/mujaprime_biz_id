@@ -24,7 +24,7 @@ async function refresh(){
  get('summary').textContent=data.stats.members+' pelanggan · '+data.stats.orders+' pesanan · '+rupiahV3(data.stats.revenue)+' diterima';
  const rows=get('rows'),tabs=get('sections');
  tabs.replaceChildren();rows.replaceChildren();
- for(const [key,label] of Object.entries({orders:'Pesanan',users:'Pelanggan',products:'Produk',methods:'Pembayaran'})){
+ for(const [key,label] of Object.entries({orders:'Pesanan',users:'Pelanggan',products:'Produk',methods:'Pembayaran',settings:'Pengaturan'})){
   button(tabs,label,()=>{section=key;return refresh()});
  }
  button(tabs,'Muat ulang',refresh);
@@ -36,7 +36,13 @@ async function refresh(){
    if(!confirm('Simpan perubahan untuk '+(row.title||row.name||id)+'?'))return;
    await muja('admin.'+action,{id,...values});await refresh();
   };
-  if(section==='orders'){
+  if(section==='settings'){
+   card.textContent='Batas pembayaran · '+row.value+' menit';
+   button(card,'Ubah waktu',()=>{
+    const value=prompt('Durasi pembayaran baru dalam menit (1–1440)');
+    if(value)return change('setting',{value:Number(value)});
+   });
+  }else if(section==='orders'){
    card.textContent=[row.title,row.id,row.member,row.method.toUpperCase(),rupiahV3(row.amount),statusV3[row.state],new Date(row.created).toLocaleString('id-ID')].join(' · ');
    if(row.state==='review')button(card,'Periksa bukti',async()=>{
     const {jpeg}=await muja('admin.proof',{id});

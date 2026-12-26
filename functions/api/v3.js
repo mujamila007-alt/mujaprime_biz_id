@@ -107,7 +107,7 @@ async function handle({request:r,env}){
    stats:await one("SELECT count(*) orders,coalesce(sum(CASE WHEN state='paid' THEN amount END),0) revenue,(SELECT count(*) FROM v3_users) members FROM v3_orders"),
    orders:await all("SELECT "+fields+",member FROM v3_orders ORDER BY state='review' DESC,created DESC LIMIT 200"),
    users:await all('SELECT id,name,email,wa,active,'+balance+' points FROM v3_users u ORDER BY created DESC LIMIT 200'),
-   methods:await all('SELECT * FROM v3_methods'),products:await all('SELECT id,name,price,active FROM products ORDER BY name LIMIT 500')
+   settings:await all('SELECT * FROM v3_settings'),methods:await all('SELECT * FROM v3_methods'),products:await all('SELECT id,name,price,active FROM products ORDER BY name LIMIT 500')
   });
   requireOk(typeof id==='string');
   if(a==='admin.proof')return reply(await one('SELECT jpeg FROM v3_proofs WHERE purchase=?',id)||{},200);
@@ -117,12 +117,12 @@ async function handle({request:r,env}){
    requireOk(await one("UPDATE v3_orders SET state=?,reviewer=?,reviewed=? WHERE id=? AND state='review' RETURNING id",b.state,admin.email,now,id),409);
   }else{
    requireOk(env.MP_V3_MANAGE==='true',403);
-   const updates={'admin.method':'UPDATE v3_methods SET enabled=? WHERE id=?','admin.member':'UPDATE v3_users SET active=? WHERE id=?','admin.product':'UPDATE products SET active=? WHERE id=?','admin.price':'UPDATE products SET price=? WHERE id=?'};
+   const updates={'admin.setting':'UPDATE v3_settings SET value=? WHERE id=?','admin.method':'UPDATE v3_methods SET enabled=? WHERE id=?','admin.member':'UPDATE v3_users SET active=? WHERE id=?','admin.product':'UPDATE products SET active=? WHERE id=?','admin.price':'UPDATE products SET price=? WHERE id=?'};
    if(a==='admin.points'){
     requireOk(Number.isSafeInteger(b.value)&&Math.abs(b.value)<=100000 && typeof b.key==='string' && b.key.length===36);
     requireOk(await one("INSERT OR IGNORE INTO v3_points SELECT ?,id,?,?,? FROM v3_users u WHERE id=? AND "+balance+"+?>=0 RETURNING id",'adj:'+b.key,b.value,'admin:'+admin.email,now,id,b.value),409);
    }else{
-    requireOk(Object.hasOwn(updates,a) && (a==='admin.price'?Number.isSafeInteger(b.value)&&b.value>0&&b.value<=1e9:[0,1].includes(b.value)));
+    requireOk(Object.hasOwn(updates,a) && (a==='admin.setting'?Number.isSafeInteger(b.value)&&b.value>=1&&b.value<=1440:a==='admin.price'?Number.isSafeInteger(b.value)&&b.value>0&&b.value<=1e9:[0,1].includes(b.value)));
     requireOk(await one(updates[a]+' RETURNING id',b.value,id),404);
     await all('INSERT INTO v3_audit VALUES(?,?,?,?)',admin.email,a+'='+b.value,id,now);
    }
@@ -131,6 +131,14 @@ async function handle({request:r,env}){
  }
  const u=await one('SELECT u.id,email,name,wa,photo,created,'+balance+' points FROM v3_users u JOIN v3_sessions s ON s.member=u.id WHERE digest=? AND expires>? AND active=1',digest,now);
  requireOk(u,401,'Masuk terlebih dahulu.');
+ if(a==='rewards')return reply({rewards:await all('SELECT id,title,cost FROM v3_rewards WHERE active=1 ORDER BY cost')});
+ if(a==='redeem'){
+  writable();
+  requireOk(typeof b.key==='string' && b.key.length===36 && typeof id==='string');
+  requireOk(await one(`INSERT OR IGNORE INTO v3_redemptions SELECT ?,u.id,r.title,r.cost,? FROM v3_rewards r JOIN v3_users u ON u.id=?
+   WHERE r.id=? AND r.active=1 AND r.cost=? AND r.cost<=${balance} RETURNING id`,'redeem:'+b.key,now,u.id,id,b.cost),409,'Periksa saldo poin dan riwayat penukaran.');
+  return reply({ok:true});
+ }
  if(a==='me')return reply({user:u,orders:await all('SELECT '+fields+' FROM v3_orders WHERE member=? ORDER BY created DESC LIMIT 100',u.id),redemptions:await all('SELECT title,cost,created FROM v3_redemptions WHERE member=? ORDER BY created DESC LIMIT 100',u.id)});
  if(a==="password"){
   await limit("password:"+u.id,5);
@@ -151,7 +159,7 @@ async function handle({request:r,env}){
   requireOk(typeof b.key==='string' && b.key.length===36 && typeof b.product==='string' && typeof method==='string');
   await limit('order:'+u.id,10);
   await all(`INSERT INTO v3_orders(id,member,request,product,title,price,reward,amount,method,created,expires)
-   SELECT ?,?,?,p.id,p.name,p.price,coalesce(d.reward,0),${amount},?,?,?
+   SELECT ?,?,?,p.id,p.name,p.price,coalesce(d.reward,0),${amount},?,?,?+60000*(SELECT value FROM v3_settings WHERE id='payment_minutes')
    FROM products p LEFT JOIN catalog_details d ON d.product=p.id
    WHERE p.id=? AND p.active=1 AND p.price=? AND p.price>0 AND p.stock>0
    AND (p.parent IS NULL OR EXISTS(SELECT 1 FROM products parent WHERE parent.id=p.parent AND parent.active=1))
@@ -159,7 +167,7 @@ async function handle({request:r,env}){
    AND coalesce(json_extract(d.public_fields,'$.productType'),p.kind,'') NOT IN ('collection','collection2')
    AND EXISTS(SELECT 1 FROM v3_methods WHERE id=? AND enabled=1)
    AND p.stock>(SELECT count(*) FROM v3_orders WHERE product=p.id AND (state IN ('paid','review') OR (state='waiting' AND expires>?)))
-   ON CONFLICT(member,request) DO NOTHING`,random(),u.id,b.key,method,method,now,now+900000,b.product,b.price,method,now);
+   ON CONFLICT(member,request) DO NOTHING`,random(),u.id,b.key,method,method,now,now,b.product,b.price,method,now);
   const order=await one('SELECT '+fields+' FROM v3_orders WHERE member=? AND request=?',u.id,b.key);
   requireOk(order && order.method===method && order.product===b.product && order.price===b.price,409,'Periksa harga, stok atau metode pembayaran.');
   return reply(order);

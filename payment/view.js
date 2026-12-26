@@ -40,7 +40,7 @@
     valid=false;
     el('qrBlock').hidden=el('transferBlock').hidden=true;
     el('methodAlert').textContent='';
-    el('mpReward').hidden=!Number(paymentData.poin);
+    el('mpReward').hidden=!Number(paymentData.reward);el('poinReward').textContent=paymentData.reward;
     el('payTitle').textContent=qr?'Bayar dengan QRIS':'Transfer ke '+(methods[method]?.[0]||'rekening');
     const amount=total(method,price);
     el('totalAmount').textContent=rupiah(amount);

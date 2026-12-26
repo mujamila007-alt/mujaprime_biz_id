@@ -49,6 +49,13 @@ test('V3 isolated lifecycle',async t=>{
  }
  assert.equal((await call('me',{},cookie)).user.points,150);
  assert.equal((await call('admin.list',{},admin)).stats.revenue,30452);
+ db.exec("INSERT INTO v3_rewards VALUES('gift','Hadiah',100,1)");
+ const redeem={key:crypto.randomUUID(),id:"gift",cost:100};
+ await call("redeem",{...redeem,cost:1},cookie,409);
+ await call("redeem",redeem,cookie);
+ await call("redeem",redeem,cookie,409);
+ await call("redeem",{...redeem,key:crypto.randomUUID()},cookie,409);
+ assert.equal((await call("me",{},cookie)).user.points,50);
  env.TRANSACTION_HOLD='true';
  await call('buy',{},cookie,503);
  await call('reset',{...creds,code:recovery},'');
@@ -57,4 +64,24 @@ test('V3 isolated lifecycle',async t=>{
  await call('logout',{},stranger);
  await call('me',{},stranger,401);
  assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
+});
+test('Google synthetic signed identity, nonce replay and existing email isolation',async t=>{
+ const {generateKeyPairSync,sign}=await import('node:crypto');
+ const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const key={...publicKey.export({format:'jwk'}),kid:'fixture',alg:'RS256',use:'sig'};
+ t.mock.method(globalThis,'fetch',async(url,options)=>url==='https://www.googleapis.com/oauth2/v3/certs'?Response.json({keys:[key]}):transport(url,options));
+ env.GOOGLE_CLIENT_ID='12345-localfixture.apps.googleusercontent.com';
+ const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+ async function google(sub,email,status){
+  const {nonce,cookie}=await call('challenge');
+  const iat=Math.floor(Date.now()/1000);
+  const input=enc({alg:'RS256',kid:key.kid})+'.'+enc({nonce,iat,exp:iat+300,sub,email,email_verified:true,iss:'https://accounts.google.com',aud:env.GOOGLE_CLIENT_ID});
+  const credential=input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url');
+  const result=await call('google',{nonce,credential},cookie,status);
+  await call('google',{nonce,credential},cookie,401);
+  return result.cookie;
+ }
+ const sid=await google('abc','google@example.invalid',200);
+ assert.equal((await call('me',{},sid)).user.email,'google@example.invalid');
+ await google('other','google@example.invalid',409);
 });

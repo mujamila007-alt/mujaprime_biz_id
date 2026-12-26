@@ -28,6 +28,9 @@ CREATE INDEX v3_history ON v3_orders(member,created);
 CREATE TABLE v3_proofs(purchase TEXT PRIMARY KEY REFERENCES v3_orders, jpeg TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE TABLE v3_points(id TEXT PRIMARY KEY, member TEXT NOT NULL REFERENCES v3_users, delta INTEGER NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE INDEX v3_balance ON v3_points(member);
+CREATE TABLE v3_settings(id TEXT PRIMARY KEY, value INTEGER NOT NULL CHECK(value BETWEEN 1 AND 1440));
+INSERT INTO v3_settings VALUES('payment_minutes',15);
+CREATE TABLE v3_rewards(id TEXT PRIMARY KEY, title TEXT NOT NULL, cost INTEGER NOT NULL CHECK(cost>0), active INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE v3_redemptions(id TEXT PRIMARY KEY, member TEXT NOT NULL REFERENCES v3_users, title TEXT NOT NULL, cost INTEGER NOT NULL CHECK(cost>0), created INTEGER NOT NULL);
 CREATE TABLE v3_audit(actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE TRIGGER v3_submitted AFTER INSERT ON v3_proofs BEGIN
@@ -38,6 +41,9 @@ CREATE TRIGGER v3_decision AFTER UPDATE OF state ON v3_orders WHEN NEW.state IN 
  SELECT CASE WHEN OLD.state!='review' OR NEW.reviewer IS NULL THEN RAISE(ABORT,'invalid review') END;
  INSERT INTO v3_audit VALUES(NEW.reviewer,NEW.state,NEW.id,NEW.reviewed);
  INSERT INTO v3_points SELECT NEW.id,NEW.member,NEW.reward,'purchase',NEW.reviewed WHERE NEW.state='paid' AND NEW.reward>0;
+END;
+CREATE TRIGGER v3_spend AFTER INSERT ON v3_redemptions BEGIN
+ INSERT INTO v3_points VALUES(NEW.id,NEW.member,-NEW.cost,'redeem',NEW.created);
 END;
 CREATE TRIGGER v3_revoke AFTER UPDATE OF password,active ON v3_users BEGIN DELETE FROM v3_sessions WHERE member=NEW.id; END;
 COMMIT;

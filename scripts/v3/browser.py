@@ -17,7 +17,7 @@ def serve(route):
   try:res=urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8176'+path,data=r.post_data_buffer,headers=h))
   except urllib.error.HTTPError as e:res=e
   if res.status>=400:print(path,json.loads(r.post_data)['action'],res.status)
-  return route.fulfill(status=res.status,body=res.read(),headers=dict(res.headers))
+  return route.fulfill(status=res.status,body=res.read(),headers={k:v for k,v in res.headers.items() if k.lower() in ("content-type","set-cookie")})
  f=Path('.'+path+('index.html' if path.endswith('/') else ''))
  if f.is_file():return route.fulfill(path=str(f))
  route.fulfill(status=404,body='')
@@ -25,10 +25,10 @@ try:
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--no-sandbox'])
   for w in [360,1366]:
-   page=browser.new_page(viewport={'width':w,'height':820})
+   page=browser.new_page(service_workers="block",viewport={'width':w,'height':820})
    page.route('**/*',serve)
    page.set_default_timeout(8000)
-   page.on('pageerror',lambda e: print('ERROR',e))
+   page.on('pageerror',lambda e: print("Page error",type(e).__name__))
    page.on('dialog',lambda d:(print(d.type),d.accept()))
    goto=lambda u:page.goto(host+u)
    click=lambda i:page.locator(i).first.click()

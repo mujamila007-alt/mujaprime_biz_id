@@ -663,7 +663,7 @@
     <link rel="stylesheet" href="/install-popup.css?v=20260910-device-install-v3">
     <script defer src="/install-popup.js?v=20260910-device-install-v3"></script>
 
-    
+
 
     <!-- MUJA PRIME Professional Responsive Upgrade -->
     <link rel="stylesheet" href="/professional.css?v=20261216-auth-contact-logo-v1">
@@ -694,7 +694,7 @@
         <ul class="sidebar-menu">
             <li><a href="/">Beranda</a></li>
             <li><a href="/semua-produk/">Semua Produk</a></li>
-            <li><a href="/tukar-point/">Tukar Poin</a></li>
+            <li><a href="#redeemHistoryList">Tukar Poin</a></li>
             <li><a href="/top-pembeli/">Top Pembeli</a></li>
             <li><a href="/kontak/">Kontak</a></li>
             <li><a href="/tentang/">Tentang</a></li>
@@ -847,11 +847,11 @@
 
         <!-- Tombol utama di bawah profil -->
         <div class="quick-actions-grid">
-            <a href="/tukar-point/" class="quick-action" data-i18n="quickRedeem">
+            <a href="#redeemHistoryList" class="quick-action" data-i18n="quickRedeem">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
                 Tukar Poin
             </a>
-			   <a href="/user-join/" class="quick-action" data-i18n="quickJoin">
+			   <a href="#infoDate" class="quick-action" data-i18n="quickJoin">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 10h8"/><path d="M8 14h5"/><circle cx="17" cy="14" r="2"/><path d="M17 16v2"/><path d="M7 20v-2a3 3 0 0 1 3-3h2"/></svg>
                 Join User
             </a>
@@ -1025,7 +1025,7 @@
         <div class="settings-panel active" id="settingsPanelProfile">
             <div class="setting-card">
                 <div class="setting-title">Edit Profil</div>
-                <div class="setting-sub">Ubah nama, WhatsApp, email, dan foto profil akun.</div>
+                <div class="setting-sub">Ubah nama dan WhatsApp. Ketuk foto profil untuk menggantinya.</div>
                 <button class="btn btn-primary" onclick="closeSettingsModal(); openEditModal();">Edit Profil</button>
             </div>
             <button class="btn-logout" onclick="doLogout()">Keluar dari Akun</button>
@@ -1149,4 +1149,4 @@ initAccountPrefs();
 </script>
 <script src="/v3.js"></script>
 <script src="/akun-saya/v3.js"></script>
-</body></html>
+<script defer src="/cart-v3.js"></script></body></html>

@@ -113,6 +113,24 @@ function account({user:u,orders,redemptions}){
   if(value('newMemberPassword')!==value('confirmMemberPassword'))throw Error('Konfirmasi berbeda.');
   await muja('password',{password:value('currentMemberPassword'),next:value('newMemberPassword')});location.reload();
  });
+ document.querySelectorAll('a[href="#redeemHistoryList"]').forEach(link=>link.onclick=handle(async()=>{
+  const {rewards}=await muja('rewards');
+  if(!rewards.length)throw Error('Belum ada hadiah yang tersedia.');
+  const panel=document.createElement('dialog');
+  for(const reward of rewards){
+   const button=document.createElement('button'),key=crypto.randomUUID();
+   button.textContent=reward.title+' · '+reward.cost+' poin';button.className='submit-access';
+   button.disabled=u.points<reward.cost;
+   button.onclick=handle(async()=>{
+    if(confirm('Tukar '+reward.cost+' poin untuk '+reward.title+'?')){
+     await muja('redeem',{id:reward.id,cost:reward.cost,key});location.reload();
+    }
+   });
+   panel.append(button);
+  }
+  const close=document.createElement('button');close.textContent='Tutup';close.onclick=()=>panel.close();panel.onclose=()=>panel.remove();
+  panel.append(close);document.body.append(panel);panel.showModal();
+ }));
  historyV3('Order',orders);historyV3('Redeem',redemptions);
 }
 muja('me').then(account).catch(e=>{
