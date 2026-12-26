@@ -28,6 +28,7 @@ test('V3 isolated lifecycle',async t=>{
  await call('register',other);
  const stranger=(await call('login',other)).cookie;
  const admin=adminCookie(await createAdminToken(env,'owner')).split(';')[0];
+ assert.deepEqual((await call("methods",{},cookie)).methods.sort(),["bsi","dana","gopay","qris"]);
  const photo='data:image/jpeg;base64,'+Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(110),Buffer.from([255,217])]).toString('base64');
  for(const method of ['qris','dana','gopay','bsi']){
   await t.test(method,async()=>{
@@ -84,4 +85,32 @@ test('Google synthetic signed identity, nonce replay and existing email isolatio
  const sid=await google('abc','google@example.invalid',200);
  assert.equal((await call('me',{},sid)).user.email,'google@example.invalid');
  await google('other','google@example.invalid',409);
+});
+
+test('render original destinations, all QRIS packages and open amount',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const source=name=>readFileSync(new URL('../payment/'+name+'.js',import.meta.url),'utf8');
+ const container={};
+ const ctx={window:{},atob,document:{getElementById:()=>container}};
+ runInNewContext(source('qris-matrix')+'\n'+source('payment-config')+'\nthis.render=(method,price)=>{paymentData={method,price,productName:""};renderPaymentDetail()}',ctx);
+ for(const [price,due] of [[3000,3420],[6000,6421],[10000,10452],[12000,12420],[15000,15942],[20000,20842],[26000,26415],[37000,37512],[39000,39845],[50000,50642],[17500,17500]]){
+  ctx.render('qris',price);
+  assert.ok(container.innerHTML.includes('svg class="qris-image"'),'missing matrix for '+price);
+  assert.ok(container.innerHTML.includes(due.toLocaleString('id-ID')));
+ }
+ for(const method of ['gopay','dana','bsi']){
+  ctx.render(method,10000);
+  assert.ok(/>[0-9-]{9,18}<\/div>/.test(container.innerHTML));
+  assert.ok(/<strong>[^<>]+<\/strong>/.test(container.innerHTML));
+ }
+});
+
+test('legacy routes closed only after cutover, off switch blocks V3',async()=>{
+ for(const path of ['/api/shop','/api/db','/api/customer-login','/api/recovery-reset']){
+  const response=await middleware({request:new Request(origin+path,{method:'POST'}),env});
+  assert.equal(response.status,410);
+ }
+ const off=await onRequest({request:new Request(origin+'/api/v3'),env:{MP_V3:'false'}});
+ assert.equal(off.status,503);
 });

@@ -3,6 +3,7 @@
   const {methods,rupiah,total}=MujaMethods;
   const configuredDetail=window.renderPaymentDetail;
   const button=el('verifyBtn');
+  let available=[];
   let valid=false,reading=false,tipTimer;
   function message(text){
     el('statusMessage').textContent=text;
@@ -90,7 +91,7 @@
       const updated=await muja('method',{id:paymentData.id,method:key});paymentData.amount=updated.amount;
       paymentData.method=key;
       showDetail();
-    },'Gunakan metode ini');
+    },'Gunakan metode ini',available);
   };
   el('saveQR').onclick=async()=>{
     const svg=el('qrCode').querySelector('svg');
@@ -163,6 +164,8 @@
     const id=new URLSearchParams(location.search).get('id');
     if(!id)throw Error('Pesanan tidak ditemukan.');
     const o=await muja('order',{id});
+    available=(await muja('methods')).methods;
+    if(o.state==='waiting'&&!available.includes(o.method))throw Error('Metode nonaktif. Jika sudah membayar, hubungi admin.');
     paymentData={...o,productName:o.title};
     el('paymentContainer').hidden=false;
     el('productName').textContent=o.title;

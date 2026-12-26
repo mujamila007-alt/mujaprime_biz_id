@@ -63,8 +63,14 @@ window.MujaMethods = (() => {
     }catch(err){byId('mpError').textContent=err.message||'Coba lagi sebentar.'}
     finally{pending(false)}
   };
-  function open(product,method,action,label='Lanjut ke pembayaran'){
+  function open(product,method,action,label='Lanjut ke pembayaran',allowed=Object.keys(methods)){
     if(busy||dialog.open)return;
+    for(const option of dialog.querySelectorAll('[data-method]')){
+      const disabled=!allowed.includes(option.dataset.method);
+      option.querySelector('input').disabled=disabled;
+      option.style.display=disabled?'none':'';
+    }
+    if(!allowed.includes(method))method=allowed[0];
     price=Number(product.price);
     submit=action;
     caption=label;

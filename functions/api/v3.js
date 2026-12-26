@@ -67,6 +67,7 @@ async function handle({request:r,env}){
  if(['challenge','google','register','login','reset'].includes(a)){
   await limit('ip:'+r.headers.get('CF-Connecting-IP'),20);
   if(a==='challenge'){
+   await all('DELETE FROM v3_limits WHERE bucket<?',Math.floor(now/60000)-120);
    requireOk(env.GOOGLE_CLIENT_ID,503);
    const nonce=random(),key=random();
    await all('DELETE FROM v3_nonces WHERE expires<=?',now);
@@ -86,6 +87,7 @@ async function handle({request:r,env}){
   requireOk(email.length<=254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && typeof b.password==='string' && b.password.length>=10 && b.password.length<=128);
   await limit('mail:'+email,8);
   if(a==='login'){
+   await all('DELETE FROM v3_sessions WHERE expires<=?',now);
    const u=await one('SELECT id,salt,password FROM v3_users WHERE email=? AND active=1',email);
    const key=derive(b.password,u?.salt||random());
    requireOk(u?.password && timingSafeEqual(key,Buffer.from(u.password,'hex')),401,'Email atau kata sandi salah.');
@@ -155,6 +157,7 @@ async function handle({request:r,env}){
   return reply({ok:true});
  }
  writable();
+ if(a==='methods')return reply({methods:(await all('SELECT id FROM v3_methods WHERE enabled=1')).map(m=>m.id)});
  if(a==='buy'){
   requireOk(typeof b.key==='string' && b.key.length===36 && typeof b.product==='string' && typeof method==='string');
   await limit('order:'+u.id,10);
