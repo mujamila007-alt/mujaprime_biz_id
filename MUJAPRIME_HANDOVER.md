@@ -1,3 +1,16 @@
+# MUJAPRIME V5.4 — Pilih dan Detail Pembayaran
+
+26 Desember 2026, 22.16.57 WIB · main · aplikasi 510c06baffa354728a153036c225bcd36115ecd2
+
+- .github/clean/clean.mjs mengikuti alur video 1226(4).mp4. Pilih Pembayaran menampilkan ringkasan produk, GoPay, DANA, Bank BSI dan QRIS, subtotal, biaya admin, total, tombol bayar dan batal. Pratinjau detail menampilkan paket, potensi poin, petunjuk metode, area QRIS, waktu dan formulir bukti. Pilihan metode dipertahankan saat kembali. Penanda metode menggunakan teks bergaya.
+- Transaction hold tetap aktif. Produksi hanya menampilkan subtotal aktual. Biaya dan total final belum tersedia. Bayar, kode QR, hitung mundur, unggah dan verifikasi tetap nonaktif. Tidak ada nomor tujuan, QR atau biaya yang disalin dari video. Tanpa migrasi, gateway atau perubahan finansial. D1 CLEAN_DB tetap 2 pelanggan, 1 produk dan 0 pesanan. Secret dan binding tetap.
+- .github/clean/check.mjs memperbaiki simulasi BRI menjadi BSI. .github/clean/browser.mjs menambah uji preview, navigasi kembali, kontrol terkunci dan metode. .github/workflows/admin-product-security.yml mencakup patch/v54-payment. Lokal Node 24 syntax, build Pages dan check.mjs terisolasi lulus. Actions Node 22 branch 51966603351 dan main 51966787285 masing-masing 141 lulus, 0 gagal, 0 dilewati. Chrome 360, 390, 452, 1366, 1440, 1816 px. Simulasi terisolasi memeriksa timer 15 menit, pembatalan dan unggah bukti dengan status Menunggu verifikasi.
+- Pages 4f9666fe-3132-4a96-af50-5426b87dff1b. Worker mujaprime-clean-api deployment 5594f095-8238-4991-9802-5eb44f56bf9a versi 2d57531c-9f94-4a10-b58a-0d02709d3a78 aktif 100%. Modul cocok dengan GitHub. Actions 51966938354 pada verify/v54-readonly lulus 19 GET HTTPS termasuk hash app.js dan 404 untuk checkout, payment/proof, payment/cancel. Sampel Workers Analytics 19 permintaan, 0 error.
+- Belum diverifikasi visual pada perangkat pemilik. Konfigurasi nominal resmi, tujuan pembayaran, QRIS privat dan alur verifikasi manual produksi tetap menunggu izin terpisah. Jangan membuka transaksi melalui perubahan UI saja.
+- Rollback V5.3 dengan Worker 2ccd3f87-edcb-4a99-b600-2bbbea3cf218 dari deployment 7337debe-2670-4138-a650-6031cbb6de7a dan Pages 7a42323a-4cb9-4430-a0fd-172f9117382c. Acuan Git 9793051fe2c5ee39e5e24da91f0756d1deebbc24. Pertahankan D1, binding, secret dan hold. Periksa ulang HTTPS, isolasi sesi, katalog dan penolakan transaksi.
+
+---
+
 # MUJAPRIME V5.3 — Data Pendaftar
 
 26 Desember 2026, 22.00.38 WIB · aplikasi 9497507722342009de6d097d6bc34920a42cef05 · main
