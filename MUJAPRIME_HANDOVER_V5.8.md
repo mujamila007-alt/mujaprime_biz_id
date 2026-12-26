@@ -1,5 +1,13 @@
 # MUJAPRIME V5.8 — Poin dan akses setelah pembayaran
 
+## Pembaruan kontak · 27 Desember 2026 pukul 00.33 WIB
+
+Atas izin pemilik, konfigurasi kontak D1 yang kosong diisi dari JOIN_LINK status-aktif/index.html dan ADMIN_WHATSAPP di status-whatsapp/index.html serta status-whatsapp-admin2/index.html pada fa44490. Baca ulang cocok untuk ketiga nilai. Tidak ada perubahan akun, pesanan, ledger, skema atau kode aplikasi. Pengaturan dapat diedit melalui Dashboard → Kontak & USER JOIN.
+
+Actions 51983215201 memeriksa tiga halaman produksi, kecocokan dua nomor di API publik, pengecualian undangan dari respons publik dan pembatasan akses pesanan tanpa sesi. Pengujian lokal mencakup ketiga tujuan dengan akun uji terisolasi. Keaktifan undangan di Canva dan penerimaan pesan WhatsApp belum diverifikasi. File lama berisi undangan sehingga jangan menganggap tautan lama rahasia. Rotasi dari Canva bila perlu dan simpan penggantinya hanya lewat admin.
+
+## Catatan rilis awal
+
 27 Desember 2026 WIB · lanjutan MUJAPRIME_HANDOVER_V5.7.md · aplikasi 6c8e704ea363729be28a5053f208af86eab764c0
 
 - Persetujuan pembayaran manual memperbarui pesanan, pembayaran, stok, jumlah terjual dan ledger dalam satu batch D1. Nilai poin pesanan sudah mencakup jumlah unit. Kredit positif memakai referensi unik paid/ID-pesanan dalam Log Poin. Verifikasi ulang, unggahan saja, pembatalan, kedaluwarsa dan produk tanpa poin tidak menambah poin. Tidak ada perubahan saldo uang, refund atau penukaran.
