@@ -113,6 +113,7 @@ async function run(){
  await go((await wait('a.card')).href)
  ;(await wait('#buy')).click()
  ;(await wait('.m3')).click()
+ if(frame.contentDocument.documentElement.lang!=='id')throw Error('Indonesian payment fixture')
  const pay=await wait('#continue:not(:disabled)','Bayar Sekarang')
  if(frame.contentDocument.querySelector('#seePayment')||!pay.getClientRects().length)throw Error('unexpected intermediate button')
  pay.click()
