@@ -10,7 +10,7 @@ export async function browser(server){
   for(const width of [360,390,452,1366,1440,1816]){
    const dir=mkdtempSync(join(tmpdir(),'mp-ui-'))
    try{
-    const {stdout}=await promisify(execFile)('google-chrome',['--headless','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--user-data-dir='+dir,'--virtual-time-budget=15000','--dump-dom','http://127.0.0.1:8371/test-ui?width='+width],{timeout:40000})
+    const {stdout}=await promisify(execFile)('google-chrome',['--headless','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--user-data-dir='+dir,'--virtual-time-budget=60000','--dump-dom','http://127.0.0.1:8371/test-ui?width='+width],{timeout:80000})
     const result=stdout.match(/<output>(.*?)<\/output>/)?.[1]
     assert.equal(result,'PASS',width+'px '+result)
     console.log(width,'PASS')
@@ -48,6 +48,32 @@ async function run(){
  await wait('#body','Keranjang masih kosong')
  await go('/admin/?layout=1&tab=items')
  await wait('#filter')
+ await go('/test-session')
+ await go('/akun-saya/')
+ ;(await wait('#settings')).click()
+ ;(await wait('[data-tab="1"]')).click()
+ await wait('.swatch','Cyan')
+ await go('/top-pembeli/')
+ await wait('#rank','L***')
+ await go('/tukar-poin/')
+ await wait('#content','Local')
+ await go('/')
+ const group=(await wait('a.card')).href
+ await go(group)
+ const product=(await wait('a.card')).href
+ await go(product)
+ ;(await wait('#buy')).click()
+ ;(await wait('#methods button','GoPay')).click()
+ ;(await wait('#continue')).click()
+ await wait('#clock',':')
+ ;(await wait('#cancelPay')).click()
+ await wait('#body','Dibatalkan')
+ for(const tab of 'overview products sections people canva capcut vip rewards redeems items orders logs installs chat'.split(' ')){
+  await go('/admin/?tab='+tab)
+  await wait('#board h1')
+  await wait(tab==='overview'?'#contactSetup':'#filter')
+ }
+
  output.textContent='PASS'
 }
 run()

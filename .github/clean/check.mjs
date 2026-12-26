@@ -2,7 +2,7 @@ import './simulation.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import worker from './clean.mjs'
+import worker,{validWebp} from './clean.mjs'
 import {Script} from 'node:vm'
 import {createServer} from 'node:http'
 const db=new DatabaseSync(':memory:')
@@ -144,6 +144,53 @@ await call('redeem',{},cookie,404)
 await call('payment',{},cookie,404)
 console.log('PASS V5 account, revision conflicts, photo privacy, membership, search and lock')
 
+// Local server only. No provider URLs or real transfers.
+const staged=new Map()
+function methods(total){
+ return ['GoPay','DANA','Bank BRI','QRIS'].map((name,i)=>({id:String(i),label:'Simulasi '+name,fee:i,quote:total+'-'+i}))
+}
+async function simulate(path,body,headers){
+ const answer=(v,status=200)=>Response.json(v,{status})
+ if(headers.origin!==origin||!headers.cookie?.includes(cookie))return answer({},403)
+ const user=(await call('account',null,cookie)).accountId
+ const now=Math.floor(Date.now()/1000)
+ if(path==='/api/checkout'){
+  const {key,items,method,quote}=body
+  const q=await call('quote',{items})
+  const m=methods(q.total).find(x=>x.id===method)
+  if(!q.valid||!m||m.quote!==quote||items.length!==1)return answer({error:'Tinjau ulang harga dan stok.'},409)
+  const previous=staged.get(key)
+  if(previous)return previous.user===user&&previous.fingerprint===JSON.stringify(body)?answer(previous.view):answer({},409)
+  const id=crypto.randomUUID(),view={id,now,expires:now+900,label:m.label,total:q.total+m.fee,instructions:'Pengujian lokal. Jangan transfer dana.'}
+  staged.set(key,{view,user,fingerprint:JSON.stringify(body),state:'pending'})
+  return answer(view)
+ }
+ const order=[...staged.values()].find(x=>x.view.id===body.id&&x.user===user)
+ if(!order||order.state!=='pending'||order.view.expires<=now)return answer({},409)
+ if(path==='/api/payment/cancel')order.state='Dibatalkan'
+ else if(path==='/api/payment/proof'&&validWebp(body.image)){
+  order.image=body.image
+  order.state='Menunggu verifikasi'
+ }else return answer({},400)
+ return answer({status:order.state})
+}
+
+const testHeaders={origin,cookie}
+const testOrder={key:'unit',items:[{id,qty:1}],method:'3',quote:'1200-3'}
+const testPayment=async(path,data,headers=testHeaders)=>simulate('/api/'+path,data,headers)
+assert.equal((await testPayment('checkout',{...testOrder,quote:1})).status,409)
+const payView=await (await testPayment('checkout',testOrder)).json()
+assert.equal(payView.total,1203)
+assert.equal((await (await testPayment('checkout',testOrder)).json()).id,payView.id)
+const uploadProof={id:payView.id,image:webp}
+assert.equal((await testPayment('payment/proof',uploadProof,{origin,cookie:other.cookie})).status,403)
+assert.equal((await testPayment('payment/proof',{...uploadProof,image:'invalid'})).status,400)
+assert.equal((await (await testPayment('payment/proof',uploadProof)).json()).status,'Menunggu verifikasi')
+assert.equal((await testPayment('payment/proof',uploadProof)).status,409)
+await call('admin-panel?area=contact',{name:'628000000000',second:'',join:'all'},cookie)
+assert.equal((await call('contact')).join,'all')
+assert.equal((await call('contact')).rev,undefined)
+console.log('PASS local payment quote, duplicate request, evidence validation and pending review')
 if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
  const {browser,page}=await import('./browser.mjs')
  const server=createServer(async(req,res)=>{
@@ -151,7 +198,16 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
  if(req.url.startsWith('/test-ui?')){res.setHeader('Content-Type','text/html');return res.end(page)}
  const chunks=[]
  for await(const chunk of req)chunks.push(chunk)
+ if(req.url==='/test-session'){res.setHeader('Set-Cookie',cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict');return res.end('local')}
+ if(['/api/checkout','/api/payment/proof','/api/payment/cancel'].includes(req.url)){
+  const result=await simulate(req.url,JSON.parse(Buffer.concat(chunks).toString()),req.headers)
+  res.writeHead(result.status,{'Content-Type':'application/json'});return res.end(await result.text())
+ }
  const response=await worker.fetch(new Request(origin+req.url,{headers:req.headers,method:req.method,body:chunks.length?Buffer.concat(chunks):undefined}),{CLEAN_DB})
+ if(req.url==='/api/quote'&&req.headers.cookie?.includes(cookie)){
+  const data=await response.json()
+  res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({...data,methods:methods(data.total)}))
+ }
  const headers=new Headers(response.headers); headers.set('Content-Security-Policy',(response.headers.get('Content-Security-Policy')||'').replace("frame-ancestors 'none'","frame-ancestors 'self'"))
  res.writeHead(response.status,Object.fromEntries(headers));res.end(Buffer.from(await response.arrayBuffer()))
 }).listen(8371,'127.0.0.1')
