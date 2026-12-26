@@ -1065,7 +1065,7 @@
                 const group=data.products.find(p=>p.id===GROUP_ID);
                 if(!group)throw Error('Collection unavailable');
                 document.getElementById('collectionTitle').textContent=group.name;
-                document.getElementById('collectionDesc').textContent=group.description||'';
+                document.getElementById('collectionDesc').textContent=group.description?.trim()||'Pilih produk favorit Anda dari koleksi ini';
                 document.title=group.name+' · Muja Prime';
                 allItems=data.products.filter(p=>p.parent===GROUP_ID&&/^[A-Za-z0-9_-]{1,220}$/.test(p.id)).map(p=>({...p,name:p.name,imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id)}));
                 // Urutkan manual

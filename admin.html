@@ -1374,9 +1374,19 @@ body { background-attachment: fixed !important; }
                 <p id="tursoMigrationResult" role="status" aria-live="polite">Belum diperiksa.</p></section><p><a href="/api/turso-schema-status" target="_blank" rel="noopener">Periksa struktur Turso (read-only)</a></p></div>
         <!-- PRODUCTS TAB -->
         <div id="productsTab" class="section-container" style="display:none;">
-            <div class="section-header"><h2>Produk Turso</h2><div class="quick-actions"><button class="btn btn-secondary" onclick="mpManageProducts()">Muat ulang</button><button class="btn btn-primary" id="mpAddProduct" disabled onclick="mpOpenProduct()">Tambah produk</button></div></div>
-            <p>Mode pemulihan: data dibaca dari Turso. Edit nama, harga dan stok tersedia untuk admin setelah aktivasi; transaksi pelanggan tetap ditahan.</p>
-            <input id="mpProductSearch" placeholder="Cari nama atau ID produk" aria-label="Cari produk" oninput="mpRenderProducts()">
+            <div class="section-header">
+                <h2>Daftar Produk</h2>
+                <div class="quick-actions" style="flex-wrap:wrap">
+                    <div class="search-box">
+                        <input id="mpProductSearch" placeholder="Cari produk..." aria-label="Cari produk" oninput="mpRenderProducts()">
+                        <button type="button" aria-label="Cari" onclick="mpRenderProducts()">🔍</button>
+                        <button type="button" aria-label="Reset pencarian" onclick="document.getElementById('mpProductSearch').value='';mpRenderProducts()">✕</button>
+                    </div>
+                    <button class="btn btn-secondary" title="Muat ulang" aria-label="Muat ulang" onclick="mpManageProducts()">↻</button>
+                    <button class="btn btn-primary" id="mpAddProduct" disabled onclick="mpOpenProduct()">＋ Tambah</button>
+                </div>
+            </div>
+            <div class="stats-grid" id="mpStats"></div>
             <div id="mpProductList" class="table-wrapper" role="status"></div>
             <dialog id="mpProductDialog" class="mp-product-dialog"><div class="section-header"><h2>Detail produk</h2><button class="btn btn-secondary" onclick="document.getElementById('mpProductDialog').close()">Tutup</button></div><form id="mpProductForm" onsubmit="mpSaveProduct(event)" class="mp-product-form"><label>Tindakan <select name="action"><option value="create">Tambah</option><option value="edit">Edit</option></select></label><label>ID asli produk <input name="id" required maxlength="220"></label><label>Nama <input name="name" required maxlength="200"></label><label>Kategori <input name="category"></label><label>Jenis produk <input name="kind" required></label><label>Deskripsi <textarea name="description"></textarea></label><label>URL gambar HTTPS <input name="image" type="url"></label><label>Harga Rp <input name="price" type="number" min="0" step="1" required></label><label>Stok <input name="stock" type="number" min="0" step="1" required></label><label><input name="active" type="checkbox"> Aktif di katalog</label><button type="submit" disabled class="btn btn-primary">Simpan (ditahan)</button></form><p id="mpProductMessage" role="status">Penyimpanan ditahan selama pemulihan.</p></dialog>
             <div hidden>            <div class="section-header">
@@ -4302,6 +4312,7 @@ async function mpReadRecoveryCatalog(target){
 let mpProducts=[];
 let mpCreateEnabled=false,mpWriteEnabled=false;
 function mpOpenProduct(p){
+ if(p)p={...p,productType:p.productType||p.kind||"direct"};
  const creating=!p&&mpCreateEnabled;
  const createKey=creating?crypto.randomUUID().replaceAll("-",""):"";
  const f=document.getElementById("productForm");f.reset();clearImagePreview();toggleImageMethod("url");
@@ -4345,8 +4356,72 @@ function mpOpenProduct(p){
  const title=document.querySelector("#productModal .modal-header h2");if(title)title.textContent=readOnly?"Detail Produk":p?"Edit Produk":"Tambah Produk";
  document.getElementById("productModal").classList.add("active");
 }
-function mpRenderProducts(){const list=document.getElementById("mpProductList"),q=document.getElementById("mpProductSearch").value.toLowerCase();list.replaceChildren();const table=document.createElement("table"),head=table.createTHead().insertRow();for(const label of ["Nama","Kategori","Harga","Stok","Status","Aksi"]){const th=document.createElement("th");th.textContent=label;head.append(th);}const body=table.createTBody();for(const p of mpProducts.filter(p=>String(p.name+" "+p.id).toLowerCase().includes(q))){const tr=body.insertRow();for(const v of [p.name,p.category,"Rp "+Number(p.price).toLocaleString("id-ID"),p.stock,Number(p.active)===1?"Aktif":"Nonaktif"]){tr.insertCell().textContent=v??"—";}const btn=document.createElement("button");btn.type="button";btn.className="btn btn-secondary";btn.textContent=mpWriteEnabled||p.metadataEditable?"Detail / Edit":"Detail";btn.onclick=()=>mpOpenProduct(p);tr.insertCell().append(btn);}list.append(table);if(!body.rows.length)list.append("Tidak ada produk yang cocok.");}
-async function mpManageProducts(){const add=document.getElementById("mpAddProduct");add.disabled=true;mpCreateEnabled=false;mpWriteEnabled=false;const list=document.getElementById("mpProductList");list.textContent="Memuat Turso...";try{const res=await fetch("/api/recovery-products-admin",{cache:"no-store",signal:AbortSignal.timeout(20000)});const d=await res.json();if(!res.ok||!Array.isArray(d.products))throw Error();mpCreateEnabled=d.createEnabled===true;mpWriteEnabled=d.writeEnabled===true;add.disabled=!mpCreateEnabled;mpProducts=d.products;mpRenderProducts();}catch{mpProducts=[];list.textContent="Gagal memuat produk Turso atau waktu tunggu habis (20 detik). Tekan Muat ulang.";}}
+function mpRenderProducts(){
+ const list=document.getElementById("mpProductList"),stats=document.getElementById("mpStats");
+ const q=document.getElementById("mpProductSearch").value.trim().toLowerCase();
+ list.replaceChildren();stats.replaceChildren();
+ const byId=new Map(mpProducts.map(p=>[p.id,p]));
+ const children=new Map();
+ const roots=[];
+ for(const p of mpProducts){
+  if(!byId.has(p.parent)||p.parent===p.id){roots.push(p);continue;}
+  if(!children.has(p.parent))children.set(p.parent,[]);
+  children.get(p.parent).push(p);
+ }
+ const order=(a,b)=>Number(a.order||0)-Number(b.order||0);
+ const num=n=>Number(n||0).toLocaleString("id-ID");
+ const sum=k=>roots.reduce((n,p)=>n+Number(p[k]||0),0);
+ const make=(parent,tag,value,cls)=>{
+  const node=document.createElement(tag);
+  if(cls)node.className=cls;
+  if(value!=null)node.textContent=value;
+  parent.append(node);return node;
+ };
+ for(const [label,v] of [["Total Produk",roots.length],["Total Terjual",sum("sold")],["Produk Aktif",roots.filter(p=>Number(p.active)===1).length],["Rata Harga","Rp"+num(Math.round(sum("price")/(roots.length||1)))]]) {
+  const box=make(stats,"div",null,"stat-card");
+  make(box,"h3",label);make(box,"div",v,"value");
+ }
+ const table=make(list,"table"),head=table.createTHead().insertRow();
+ for(const label of ["Urut","Gambar","Nama Produk","Metode","Harga","Stok","Terjual","Poin","Aksi"])make(head,"th",label);
+ const body=table.createTBody();
+ const matches=p=>[p.name,p.id,p.groupName].join(" ").toLowerCase().includes(q);
+ function row(p,i,child=false){
+  const tr=body.insertRow();
+  const cell=v=>make(tr,"td",v);
+  cell(child?"↳":p.order??i+1);
+  const picture=cell();
+  if(p.image){
+   const img=make(picture,"img",null,"product-image");
+   img.alt="";img.loading="lazy";img.src=p.image;
+  }
+  const name=cell(p.name);
+  if(!Number(p.active))make(name,"small"," · Nonaktif");
+  const type=p.productType||p.kind;
+  const badge=make(cell(),"span",type==="collection"?"Koleksi":type==="collection2"?"List 2":"Langsung");
+  badge.style.cssText="font-size:11px;border-radius:12px;padding:3px 9px;white-space:nowrap;background:#4096ff26;color:"+(type==="collection2"?"#fac552":type==="collection"?"#67b3ff":"#45dcb0");
+  cell("Rp"+num(p.price));cell(num(p.stock));cell(num(p.sold));cell(num(p.poinReward)+" pts").style.color="#fac552";
+  const btn=make(cell(),"button",mpWriteEnabled||p.metadataEditable?"Edit":"Detail","btn btn-secondary");
+  btn.type="button";btn.onclick=()=>mpOpenProduct(p);
+  return {tr,name};
+ }
+ roots.sort(order).forEach((p,i)=>{
+  const items=(children.get(p.id)||[]).sort(order);
+  if(!matches(p)&&!items.some(matches))return;
+  const {name}=row(p,i);
+  if(!items.length)return;
+  const toggle=make(name,"button",items.length+" item ▾","btn btn-secondary");
+  toggle.type="button";toggle.style.cssText="display:block;margin-top:6px;padding:3px 8px;font-size:11px";
+  const rows=items.map((item,j)=>row(item,j,true).tr);
+  function expand(open){
+   toggle.setAttribute("aria-expanded",String(open));
+   rows.forEach(r=>r.hidden=!open);
+  }
+  toggle.onclick=()=>expand(toggle.getAttribute("aria-expanded")!=="true");
+  expand(Boolean(q)&&items.some(matches));
+ });
+ if(!body.rows.length)list.append("Tidak ada produk yang cocok.");
+}
+async function mpManageProducts(){const add=document.getElementById("mpAddProduct");add.disabled=true;mpCreateEnabled=false;mpWriteEnabled=false;const list=document.getElementById("mpProductList");document.getElementById("mpStats").replaceChildren();mpProducts=[];list.textContent="Memuat Turso...";try{const res=await fetch("/api/recovery-products-admin",{cache:"no-store",signal:AbortSignal.timeout(20000)});const d=await res.json();if(!res.ok||!Array.isArray(d.products))throw Error();mpCreateEnabled=d.createEnabled===true;mpWriteEnabled=d.writeEnabled===true;add.disabled=!mpCreateEnabled;mpProducts=d.products;mpRenderProducts();}catch{mpProducts=[];list.textContent="Gagal memuat produk Turso atau waktu tunggu habis (20 detik). Tekan Muat ulang.";}}
 function mpSaveProduct(event){event.preventDefault();}
 </script><script>
 document.getElementById("mpAuditRun").onclick=async function(){
