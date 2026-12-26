@@ -55,6 +55,10 @@ try:
    assert page.locator('.product-card').count()==2
    assert page.evaluate('document.documentElement.scrollWidth')<=w+1
    if w==360:assert len(page.locator('.product-grid').first.evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ")'))==2
+   page.wait_for_selector('#muja-install-popup')
+   for selector in ['.header-actions [aria-label=Keranjang]', '#userAvatarBtn']:
+    box=page.locator(selector).bounding_box()
+    assert box and box['x']>=0 and box['x']+box['width']<=w+1
    capture('home')
    click('.product-add-cart')
    assert page.locator('#cartItems .cart-item').count()==1

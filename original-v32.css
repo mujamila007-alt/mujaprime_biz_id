@@ -47,3 +47,14 @@ html body .mp-home #heroDots .hero-dot:focus-visible{outline:2px solid var(--mp-
  html body.store-page #contentState .price-main{color:var(--mp-type)!important}
  html body.store-page #contentState .buy-card .btn-buy{border-radius:14px!important;background:linear-gradient(110deg,#ff7038,#ff9643)!important;color:#24150c!important}
 }
+
+/* Match the compact home header in the original tutorial. */
+@media(max-width:768px){
+ html body:has(.mp-home) #header .header-actions .action-btn{display:inline-flex!important}
+ html body:has(.mp-home) #header .header-actions :is(.action-btn,.action-btn1,#themeToggleDesktop){
+  width:clamp(30px,9.4vw,38px)!important;height:36px!important;flex-shrink:0
+ }
+ html body:has(.mp-home) #header .site-title{font-size:clamp(11px,3.35vw,15px)!important;letter-spacing:.4px!important}
+ html body:has(.mp-home) #header .site-logo-mark{width:24px!important;height:24px!important}
+ html body:has(.mp-home) #header .header-actions{gap:2px!important}
+}
