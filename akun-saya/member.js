@@ -16,16 +16,21 @@ function date(value){
  const n=Number(value),d=new Date(n<1e12?n*1000:n);
  return n>0&&Number.isFinite(+d)?d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'}):'Tanggal belum tersedia';
 }
-export function clear(){view.hidden=true;view.replaceChildren();container.classList.remove('member-open');}
+export function clear(){
+ view.querySelector('dialog[open]')?.close();
+ document.body.classList.remove('shop-account');
+ view.hidden=true;view.replaceChildren();container.classList.remove('member-open');}
 export function show(data,exit,store=false){
  clear();
+ if(store)renderAccount(data,exit);
+ else{
  const top=add(view,'header','','profile');
  const name=data.name||'Pelanggan';
  add(top,'span',Array.from(name.trim())[0]?.toUpperCase()||'M','avatar');
  const info=add(top,'div','','info');
  add(info,'div','MUJA PRIME  /  AKUN SAYA','label');
  add(info,'h1',name);
- add(info,'small',data.accountStatus==='active'?(store?'Anggota aktif · Google':'Anggota lama · Aktif'):'Status belum terverifikasi');
+ add(info,'small',data.accountStatus==='active'?'Anggota lama · Aktif':'Status belum terverifikasi');
  add(top,'button','Keluar').onclick=exit;
  const grid=add(view,'div','','cards');
  function card(title,value,detail){
@@ -33,10 +38,10 @@ export function show(data,exit,store=false){
   add(box,'h2',title);add(box,'div',value,'metric');add(box,'small',detail);
  }
  card('Profil',data.email||'Email belum tersedia',data.id?'ID anggota · '+data.id+(data.phoneEnd?' · WhatsApp ••••'+data.phoneEnd:''):'');
- if(!store){
+
   card('Poin historis',data.historicalPoints??'—','Penukaran belum tersedia');
   card('Saldo',data.balanceStatus==='missing'?'Belum tersedia':'Belum terverifikasi','Saldo arsip belum bisa digunakan');
- }else card('Akun toko','Google terverifikasi','Pesanan toko terpisah dari arsip anggota lama.');
+ }
  const history=add(view,'article','');
  add(history,'h2','Riwayat pesanan');
  if(!data.orders?.length)add(history,'p',Array.isArray(data.orders)?'Belum ada pesanan.':'Riwayat belum tersedia. Coba lagi nanti.');
@@ -52,6 +57,7 @@ export function show(data,exit,store=false){
    add(right,'small',Object.hasOwn(labels,o.state)?labels[o.state]:'Belum dikonfirmasi',o.state==='paid'?'paid':'');
   }
  }
+ if(store)history.classList.add('shop-orders');
  if(data.transfer){
   const pay=add(view,'article','');
   add(pay,'h2','Petunjuk pembayaran');
@@ -68,4 +74,82 @@ export function show(data,exit,store=false){
  add(view,'a','Lihat produk').href='/semua-produk/';
  container.classList.add('member-open');
  view.hidden=false;
+}
+
+// Use the original account components with shop data only. Never reuse the
+// hidden archive's values, inline actions, element IDs or session handlers.
+function component(selector){
+ const part=document.querySelector(selector).cloneNode(true);
+ for(const el of [part,...part.querySelectorAll('*')]){
+  if(el.id){el.dataset.field=el.id;el.removeAttribute('id')}
+  for(const attr of [...el.attributes])if(attr.name.startsWith('on'))el.removeAttribute(attr.name);
+ }
+ return part;
+}
+function renderAccount(data,exit){
+ const template='#registeredState ';
+ const name=data.name||'Pelanggan';
+ const hero=component(template+'.hero-profile');
+ const actions=component(template+'.quick-actions-grid');
+ const personal=component(template+'.section-card');
+ const field=(parent,id)=>parent.querySelector('[data-field="'+id+'"]');
+ const avatar=field(hero,'profileAvatar');
+ avatar.removeAttribute('style');
+ avatar.removeAttribute('title');
+ avatar.textContent=Array.from(name.trim())[0]?.toUpperCase()||'M';
+ hero.querySelector('input')?.remove();
+ field(hero,'profileName').textContent=name;
+ field(hero,'memberSinceText').textContent=data.created?'Sejak '+date(data.created):'Anggota aktif';
+ field(hero,'userPoin').textContent=Number.isSafeInteger(data.points)?String(data.points):'Belum tersedia';
+ for(const [id,value] of Object.entries({infoName:name,infoWa:data.wa||'Belum tersedia',infoEmail:data.email||'Belum tersedia',infoDate:date(data.created)})){
+  field(personal,id).textContent=value;
+ }
+ view.append(hero,actions,personal);
+ document.body.classList.add('shop-account');
+ const settings=actions.querySelector('button');
+ settings.type='button';
+ settings.onclick=()=>openAccountSettings(data,exit);
+}
+function openAccountSettings(data,exit){
+ const dialog=add(view,'dialog','','shop-settings');
+ dialog.setAttribute('aria-label','Pengaturan Akun');
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ const head=add(dialog,'div','','shop-head');
+ add(head,'h2','Pengaturan Akun');
+ const close=add(head,'button','×');
+ close.setAttribute('aria-label','Tutup pengaturan');
+ close.onclick=()=>dialog.close();
+ const body=add(dialog,'div','','shop-body');
+ const menu=add(body,'div','','shop-menu');
+ const panel=add(body,'div','','setting-card');
+ function select(tab){
+  for(const button of menu.children)button.setAttribute('aria-pressed',String(button.textContent===tab));
+  panel.replaceChildren();
+  if(tab==='Profil'){
+   add(panel,'h2',data.name||'Pelanggan');
+   add(panel,'p',data.email||'');
+   add(panel,'button','Keluar dari Akun','btn-logout').onclick=exit;
+  }else if(tab==='Pesanan'){
+   panel.append(view.querySelector('.shop-orders').cloneNode(true));
+  }else if(tab==='Tukar Poin'){
+   add(panel,'h2','Tukar Poin');
+   add(panel,'a','Buka Tukar Poin').href='/tukar-point/';
+  }else{
+   const colors=tab==='Tema Warna';
+   add(panel,'h2',tab);
+   const choices=component(colors?'#settingsPanelTheme .color-grid':'#settingsPanelLanguage .lang-grid');
+   for(const choice of choices.querySelectorAll('button')){
+    choice.onclick=()=>{
+     if(colors)window.selectColorTheme(choice.dataset.color);
+     else window.selectLanguage(choice.dataset.lang);
+    };
+   }
+   panel.append(choices);
+  }
+ }
+ for(const tab of ['Profil','Tema Warna','Bahasa','Pesanan','Tukar Poin']){
+  add(menu,'button',tab).onclick=()=>select(tab);
+ }
+ select('Profil');
+ dialog.showModal();
 }
