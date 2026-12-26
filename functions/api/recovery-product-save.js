@@ -11,7 +11,8 @@ export function validateEdit(v){
 export async function onRequest({request,env}){
  const reply=(body,status)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
  if(request.method!=="POST")return reply({ok:false},405);
- if(new URL(request.url).origin!=="https://mujaprime-biz-id.pages.dev"||request.headers.get("Origin")!=="https://mujaprime-biz-id.pages.dev"||request.headers.get("X-MP-Admin-Edit")!=="1")return reply({ok:false,code:"ADMIN_ORIGIN_REJECTED"},403);
+ const origin=new URL(request.url).origin;
+ if(!["https://www.mujaprime.biz.id","https://mujaprime-biz-id.pages.dev"].includes(origin)||request.headers.get("Origin")!==origin||request.headers.get("X-MP-Admin-Edit")!=="1")return reply({ok:false,code:"ADMIN_ORIGIN_REJECTED"},403);
  if(!await readAdminToken(request,env))return reply({ok:false,code:"ADMIN_SESSION_REQUIRED"},401);
  if(env.MP_ADMIN_PRODUCT_WRITE_ENABLED!=="true")return reply({ok:false,code:"ADMIN_WRITE_DISABLED"},503);
  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type")||""))return reply({ok:false},415);

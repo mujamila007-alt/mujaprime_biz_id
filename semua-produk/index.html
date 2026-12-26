@@ -475,20 +475,21 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
             const response=await fetch('/api/recovery-catalog',{credentials:'omit',cache:'no-store'});
             const data=await response.json();
             if(!response.ok||!data.ok||!Array.isArray(data.products))throw Error('Katalog');
-            const parents=new Set(data.products.map(p=>p.parent).filter(Boolean));
-            const names=new Map(data.products.map(p=>[p.id,p.name]));
-            const collections=new Map(data.products.filter(p=>p.productType==='collection').map(p=>[p.id,[]]));
+            const roots=data.products.filter(p=>!p.parent);
+            const collections=new Map(roots.filter(p=>['collection','collection2'].includes(p.productType||p.kind)).map(p=>[p.id,[]]));
             for(const p of data.products) collections.get(p.parent)?.push(p);
-            const prods=data.products.filter(p=>!collections.has(p.parent)&&(collections.has(p.id)||!parents.has(p.id))).map(p=>({
-              id:p.id,name:[names.get(p.parent),p.name].filter(Boolean).join(' · '),
-              price:Number(p.price),oldPrice:p.oldPrice,stock:collections.has(p.id)?collections.get(p.id).reduce((sum,item)=>sum+Number(item.stock),0):Number(p.stock),sold:p.sold,
+            const prods=roots.map(p=>({
+              id:p.id,name:p.name,
+              price:Number(p.price),oldPrice:p.oldPrice,stock:collections.has(p.id)?collections.get(p.id).reduce((sum,item)=>sum+Number(item.stock),0):Number(p.stock),sold:p.sold,poinReward:p.poinReward,
               imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),order:p.order,
-              groupName:p.groupName||p.category||'Umum',productType:collections.has(p.id)?'collection':'direct',variants:collections.get(p.id)?.map(item=>item.name)||[]
+              groupName:p.groupName||p.category||'Umum',productType:p.productType||p.kind||'direct',variants:collections.get(p.id)?.map(item=>item.name)||[]
             }));
             prods.sort(function(a,b){ return (a.order||0)-(b.order||0); });
             const query=document.getElementById('mpQuery'),group=document.getElementById('mpCategory'),sort=document.getElementById('mpSort'),stock=document.getElementById('mpAvailable');
-            query.value=new URLSearchParams(location.search).get('q')||'';
+            if(!query.dataset.initialized){query.value=new URLSearchParams(location.search).get('q')||'';query.dataset.initialized='1';}
+            const previousGroup=group.value;while(group.options.length>1)group.remove(1);
             for(const label of new Set(prods.map(p=>p.groupName||'Umum')))group.add(new Option(label,label));
+            if([...group.options].some(o=>o.value===previousGroup))group.value=previousGroup;
             function update(){
               const term=query.value.trim().toLowerCase();
               const result=prods.filter(p=>(!group.value||group.value===(p.groupName||'Umum'))&&
@@ -510,6 +511,8 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
     }
 
     document.addEventListener('DOMContentLoaded', loadProducts);
+    window.addEventListener('storage',e=>{if(e.key==='mp_catalog_revision')loadProducts();});
+    window.addEventListener('pageshow',e=>{if(e.persisted)loadProducts();});
 })();
 </script>
     <script src="/liquid-icons.js?v=20260603-theme-chat-global-v3" defer></script>

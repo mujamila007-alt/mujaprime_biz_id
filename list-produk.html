@@ -993,8 +993,8 @@ html body.store-page .collection-hero #collectionTitle {
                         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
                         </svg>
-                        <h3>Tidak Ditemukan</h3>
-                        <p>Coba kata kunci lain</p>
+                        <h3>Belum ada item tersedia</h3>
+                        <p>Silakan kembali ke katalog.</p>
                     </div>`;
                 return;
             }
@@ -1073,7 +1073,9 @@ html body.store-page .collection-hero #collectionTitle {
     window.location.href = '/';
 }
 
+        let collectionRequest=0;
         async function loadCollection() {
+            const revision=++collectionRequest;
             const grid = document.getElementById('itemGrid');
             
             if (!GROUP_ID) {
@@ -1090,9 +1092,12 @@ html body.store-page .collection-hero #collectionTitle {
             try {
                 const response=await fetch('/api/recovery-catalog',{cache:'no-store',credentials:'omit'});
                 const data=await response.json();
+                if(revision!==collectionRequest)return;
                 if(!response.ok||!data.ok||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error('Catalog unavailable');
-                const group=data.products.find(p=>p.id===GROUP_ID);
+                const group=data.products.find(p=>p.id===GROUP_ID&&!p.parent);
+                if(group&&['collection','collection2'].includes(group.productType||group.kind)&&(group.productType||group.kind)!=='collection'){location.replace('/list-produk-2.html?group='+encodeURIComponent(GROUP_ID));return;}
                 if(!group)throw Error('Collection unavailable');
+                if(!['collection','collection2'].includes(group.productType||group.kind)){location.replace('/detail-produk.html?id='+encodeURIComponent(GROUP_ID));return;}
                 document.getElementById('collectionTitle').textContent=group.name;
                 document.getElementById('collectionDesc').textContent=group.description?.trim()||'Pilih produk favorit Anda dari koleksi ini';
                 document.title=group.name+' · Muja Prime';
@@ -1101,6 +1106,7 @@ html body.store-page .collection-hero #collectionTitle {
                 allItems.sort((a, b) => (a.order || 0) - (b.order || 0));
 
                 // Tampilkan jumlah
+                document.getElementById('itemCount').style.display='none';
                 if (allItems.length > 0) {
                     document.getElementById('itemCount').style.display = 'inline-block';
                     document.getElementById('countNumber').textContent = allItems.length;
@@ -1110,6 +1116,7 @@ html body.store-page .collection-hero #collectionTitle {
                 renderItems(allItems);
 
             } catch(e) {
+                if(revision!==collectionRequest)return;
                 console.error('Error:', e);
                 grid.innerHTML = `
                     <div class="empty-state" style="grid-column:1/-1;">
@@ -1134,7 +1141,10 @@ html body.store-page .collection-hero #collectionTitle {
                 updateCartBadge();
             }
         });
-    </script>
+    
+        window.addEventListener('storage',e=>{if(e.key==='mp_catalog_revision')loadCollection();});
+        window.addEventListener('pageshow',e=>{if(e.persisted)loadCollection();});
+</script>
     <script src="/liquid-icons.js?v=20260603-theme-chat-global-v3" defer></script>
 <script src="/ai-chat-global.js?v=mp4"></script>
 </body>

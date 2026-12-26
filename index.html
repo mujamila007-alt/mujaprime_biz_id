@@ -1143,19 +1143,18 @@ async function loadAllProducts() {
  const res=await fetch('/api/recovery-catalog',{credentials:'omit',cache:'no-store',signal:controller.signal});
  const data=await res.json();
  if(!res.ok||data.ok!==true||data.checkoutEnabled!==false||!Array.isArray(data.products))throw Error();
- const ids=new Set(data.products.map(p=>p.id));
- const variants=new Map();
+  const variants=new Map();
  for(const item of data.products){
   if(!item.parent)continue;
   if(!variants.has(item.parent))variants.set(item.parent,[]);
   variants.get(item.parent).push(item);
  }
- const products=data.products.filter(p=>!p.parent||!ids.has(p.parent)).map(p=>{
+ const products=data.products.filter(p=>!p.parent).map(p=>{
  const children=variants.get(p.id)||[];
  return {id:String(p.id),name:String(p.name),groupName:String(p.groupName||p.category||'Umum'),productType:p.productType||p.kind||'direct',imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),price:children.length?Math.min(...children.map(c=>Number(c.price))):Number(p.price),stock:children.length?null:Number(p.stock),hasVariants:children.length>0,rating:p.rating,sold:p.sold,poinReward:p.poinReward,oldPrice:p.oldPrice,discount:p.discount,order:p.order};
  });
  renderCatalog(products);
- if(notice){notice.hidden=false;notice.textContent='Pilih produk untuk memeriksa stok dan membeli. Pembayaran diverifikasi admin.';}
+ if(notice){notice.hidden=false;notice.textContent='Pilih produk untuk melihat detail atau pilihan paket. Pembelian sementara ditahan.';}
  }catch{if(notice){notice.hidden=false;notice.textContent='Katalog belum dapat diperbarui. ';const retry=document.createElement('button');retry.type='button';retry.textContent='Coba lagi';retry.onclick=loadAllProducts;notice.append(retry);}}
  finally{clearTimeout(timer);refreshingCatalog=false;}
 }
@@ -1234,7 +1233,7 @@ function renderProductCardsHTML(products) {
         const terjualSvg='',stokSvg='';
         return `
             <article class="product-card">
-                <a href="${p.productType === 'collection' ? '/list-produk.html?group=' : '/detail-produk.html?id='}${encodeURIComponent(p.id)}">
+                <a href="${p.productType === 'collection2' ? '/list-produk-2.html?group=' : p.productType === 'collection' ? '/list-produk.html?group=' : '/detail-produk.html?id='}${encodeURIComponent(p.id)}">
                     <div class="product-image-wrapper">
                         <img class="product-image" alt="${escapeHtml(p.name)}" src="${escapeHtml(p.imageUrl) || '/muja-mark.webp'}" loading="lazy" decoding="async">
                         
@@ -1530,6 +1529,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Katalog dan sinkronisasi akun berjalan paralel agar first paint jauh lebih cepat.
     loadAllProducts();
     window.addEventListener("online",loadAllProducts);
+    window.addEventListener("storage",e=>{if(e.key==="mp_catalog_revision")loadAllProducts();});
+    window.addEventListener("pageshow",e=>{if(e.persisted)loadAllProducts();});
     updateCartUI();
     updateCartBadge();
     updateUserAvatar();

@@ -8,6 +8,15 @@ export function compileMetadataPatch(input){
  switch(k){
  case "image":{if(typeof v!=="string"||v.length>1600000||!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(v))throw Error("image");const b=atob(v.split(",")[1]);const mime=v.slice(11,v.indexOf(";"));if(!(mime==="png"&&b.startsWith("\x89PNG\r\n\x1a\n")||mime==="jpeg"&&b.startsWith("\xff\xd8\xff")||mime==="gif"&&/^GIF8[79]a/.test(b)||mime==="webp"&&b.startsWith("RIFF")&&b.slice(8,12)==="WEBP"))throw Error("image signature");detail.push(["public_image",v]);break;}
  case "description":product.push(["description",text(v,10000)]);break;
+ case "name":{const name=text(v,200).trim();if(!name)throw Error("name");product.push(["name",name]);break;}
+ case "price":case "stock":product.push([k,integer(v,1000000000)]);break;
+ case "order":detail.push(["position",integer(v,1000000000)]);json.push([k,v]);break;
+ case "redirectPage":if(!["status-aktif","status-whatsapp","status-whatsapp-admin2"].includes(v))throw Error("redirect");json.push([k,v]);break;
+ case "guideUrl":if(v!==""&&(typeof v!=="string"||v.length>2048||!/^\/(?![\/\\])[A-Za-z0-9_\/-]+$/.test(v)))throw Error("guide");json.push([k,v]);break;
+ case "demoUrl":{
+  if(v!==""){if(typeof v!=="string"||v.length>2048||/[\s\x00-\x1f\x7f\\<>"']/u.test(v))throw Error("demo");
+   if(!/^\/(?![\/\\])[A-Za-z0-9_\/-]+$/.test(v)){let u;try{u=new URL(v);}catch{throw Error("demo");}if(u.protocol!=="https:"||u.username||u.password||u.port||!u.hostname.includes("."))throw Error("demo");}}
+  json.push([k,v]);break;}
  case "active":product.push(["active",integer(v,1)]);break;
  case "oldPrice":detail.push(["old_price",v===null?null:integer(v,1000000000)]);break;
  case "discount":detail.push(["discount",integer(v,100)]);break;
@@ -27,6 +36,7 @@ export function metadataStatements(id,input){
  const p=compileMetadataPatch(input),out=[];
  const assert=(sql,args)=>out.push({sql:"SELECT CASE WHEN ("+sql+") THEN 1 ELSE abs(-9223372036854775808) END",args});
  assert("EXISTS(SELECT 1 FROM products WHERE id=?) AND EXISTS(SELECT 1 FROM catalog_details WHERE product=?) AND NOT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='trigger' AND tbl_name IN ('products','catalog_details','categories'))",[id,id]);
+ if(["collection","collection2"].includes(input.productType))assert("EXISTS(SELECT 1 FROM products WHERE id=? AND (parent IS NULL OR parent=''))",[id]);
  if(input.category!==undefined){
  const name=p.product.find(x=>x[0]==="category")[1];
  out.push({sql:"INSERT INTO categories(id,name,position) VALUES(lower(hex(randomblob(16))),?,0) ON CONFLICT(name) DO NOTHING",args:[name]});

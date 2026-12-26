@@ -2,9 +2,9 @@ import {readAdminToken} from "../_admin-auth.js";
 import {metadataBatch} from "../_admin-metadata-patch.js";
 export async function onRequest({request,env}){
  const reply=(body,status)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
- const origin="https://mujaprime-biz-id.pages.dev";
+ const origin=new URL(request.url).origin;
  if(request.method!=="POST")return reply({ok:false},405);
- if(new URL(request.url).origin!==origin||request.headers.get("Origin")!==origin||request.headers.get("X-MP-Admin-Edit")!=="1")return reply({ok:false},403);
+ if(!["https://www.mujaprime.biz.id","https://mujaprime-biz-id.pages.dev"].includes(origin)||request.headers.get("Origin")!==origin||request.headers.get("X-MP-Admin-Edit")!=="1")return reply({ok:false},403);
  if(!await readAdminToken(request,env))return reply({ok:false},401);
  if(env.MP_ADMIN_METADATA_WRITE_ENABLED!=="true")return reply({ok:false,code:"METADATA_WRITE_DISABLED"},503);
  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type")||""))return reply({ok:false},415);
@@ -13,6 +13,7 @@ export async function onRequest({request,env}){
  while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>1700000){await reader.cancel();return reply({ok:false},413);}chunks.push(value);}
  const bytes=new Uint8Array(n);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
  const v=JSON.parse(new TextDecoder().decode(bytes));if(Object.keys(v).sort().join(",")!=="id,patch")throw Error("fields");
+ if(v.patch&&["name","price","stock"].some(k=>Object.hasOwn(v.patch,k))&&env.MP_ADMIN_PRODUCT_WRITE_ENABLED!=="true")return reply({ok:false,code:"ADMIN_WRITE_DISABLED"},503);
  batch=metadataBatch(v.id,v.patch);
  }catch{return reply({ok:false,code:"METADATA_INPUT_INVALID"},400);}
  try{
