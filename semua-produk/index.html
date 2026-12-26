@@ -477,11 +477,13 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
             if(!response.ok||!data.ok||!Array.isArray(data.products))throw Error('Katalog');
             const parents=new Set(data.products.map(p=>p.parent).filter(Boolean));
             const names=new Map(data.products.map(p=>[p.id,p.name]));
-            const prods=data.products.filter(p=>!parents.has(p.id)).map(p=>({
+            const collections=new Map(data.products.filter(p=>p.productType==='collection').map(p=>[p.id,[]]));
+            for(const p of data.products) collections.get(p.parent)?.push(p);
+            const prods=data.products.filter(p=>!collections.has(p.parent)&&(collections.has(p.id)||!parents.has(p.id))).map(p=>({
               id:p.id,name:[names.get(p.parent),p.name].filter(Boolean).join(' · '),
-              price:Number(p.price),oldPrice:p.oldPrice,stock:Number(p.stock),sold:p.sold,
+              price:Number(p.price),oldPrice:p.oldPrice,stock:collections.has(p.id)?collections.get(p.id).reduce((sum,item)=>sum+Number(item.stock),0):Number(p.stock),sold:p.sold,
               imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),order:p.order,
-              groupName:p.groupName||p.category||'Umum',productType:'direct'
+              groupName:p.groupName||p.category||'Umum',productType:collections.has(p.id)?'collection':'direct',variants:collections.get(p.id)?.map(item=>item.name)||[]
             }));
             prods.sort(function(a,b){ return (a.order||0)-(b.order||0); });
             const query=document.getElementById('mpQuery'),group=document.getElementById('mpCategory'),sort=document.getElementById('mpSort'),stock=document.getElementById('mpAvailable');
@@ -490,7 +492,7 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
             function update(){
               const term=query.value.trim().toLowerCase();
               const result=prods.filter(p=>(!group.value||group.value===(p.groupName||'Umum'))&&
-                (!stock.checked||Number(p.stock??1)>0)&&[p.name,p.groupName].join(' ').toLowerCase().includes(term));
+                (!stock.checked||Number(p.stock??1)>0)&&[p.name,p.groupName,...p.variants].join(' ').toLowerCase().includes(term));
               if(sort.value)result.sort((a,b)=>Number(!a.productType?.startsWith('collection'))===Number(!b.productType?.startsWith('collection'))?
                 (a.price-b.price)*(sort.value==='asc'?1:-1):(a.productType?.startsWith('collection')?1:-1));
               renderProducts(result);

@@ -1234,7 +1234,7 @@ function renderProductCardsHTML(products) {
         const terjualSvg='',stokSvg='';
         return `
             <article class="product-card">
-                <a href="/detail-produk.html?id=${encodeURIComponent(p.id)}">
+                <a href="${p.productType === 'collection' ? '/list-produk.html?group=' : '/detail-produk.html?id='}${encodeURIComponent(p.id)}">
                     <div class="product-image-wrapper">
                         <img class="product-image" alt="${escapeHtml(p.name)}" src="${escapeHtml(p.imageUrl) || '/muja-mark.webp'}" loading="lazy" decoding="async">
                         

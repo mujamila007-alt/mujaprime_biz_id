@@ -726,6 +726,35 @@
     <link rel="stylesheet" href="/professional.css?v=20260907-pro-v3-adminfix">
     <script src="/professional-ui.js?v=shop-2" defer></script>
 <link rel="stylesheet" href="/toko.css?v=shop-2">
+<style>
+/* Restore the collection layout after the shared store theme. */
+html body.store-page main.list-container {max-width:900px!important;padding:0 12px 90px!important}
+.list-container .collection-hero.collection-hero {
+ align-items:center;text-align:center!important;background:none!important;border:0!important;
+ box-shadow:none!important;padding:32px 0 16px!important;margin:0 0 14px!important;gap:10px
+}
+html body.store-page main.list-container .collection-hero::after {
+ position:static;width:60px;height:3px;margin:6px auto 0;border:0;box-shadow:none;border-radius:2px;
+ background:linear-gradient(90deg,#ff6b2b,#f7d46a)!important
+}
+.list-container .collection-hero .collection-badge {
+ background:#ff6b2b19!important;border:1px solid #ff6b2b35!important;color:#ff9c59!important;
+ padding:5px 14px!important;font-size:11px!important
+}
+html body.store-page .collection-hero #collectionTitle {
+ font:800 clamp(22px,3vw,30px)/1.2 system-ui!important;overflow-wrap:anywhere;
+ background:linear-gradient(135deg,#fff 20%,#b8acf6 80%)!important;
+ background-clip:text!important;-webkit-text-fill-color:transparent!important
+}
+.list-container .collection-hero #itemCount {
+ border:1px solid #ffffff24!important;background:#ffffff08!important;
+ padding:4px 12px!important;color:inherit!important;font-size:12px!important
+}
+#itemGrid {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+@media(min-width:600px){#itemGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:768px){#itemGrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}}
+#itemGrid .product-card .product-add-cart {border-radius:10px!important;background:linear-gradient(135deg,#ff8b44,#ffaa84)!important}
+</style>
 </head>
 <body class="store-page">
 <input class="hidden" id="sidebar-toggle" type="checkbox" aria-label="Menu utama">
@@ -1065,7 +1094,7 @@
                 const group=data.products.find(p=>p.id===GROUP_ID);
                 if(!group)throw Error('Collection unavailable');
                 document.getElementById('collectionTitle').textContent=group.name;
-                document.getElementById('collectionDesc').textContent=group.description||'';
+                document.getElementById('collectionDesc').textContent=group.description?.trim()||'Pilih produk favorit Anda dari koleksi ini';
                 document.title=group.name+' · Muja Prime';
                 allItems=data.products.filter(p=>p.parent===GROUP_ID&&/^[A-Za-z0-9_-]{1,220}$/.test(p.id)).map(p=>({...p,name:p.name,imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id)}));
                 // Urutkan manual
