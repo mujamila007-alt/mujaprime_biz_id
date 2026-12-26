@@ -1,0 +1,18 @@
+name: Check public destination availability
+on:
+  push:
+    branches: [verify/v58-links-27]
+permissions:
+  contents: read
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node .github/tests/destination-links.mjs
