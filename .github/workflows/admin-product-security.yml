@@ -1,7 +1,7 @@
 name: Admin product security
 on:
   push:
-    branches: [main, patch/v51-admin-isolation, patch/v52-support, patch/v53-people]
+    branches: [main, patch/v51-admin-isolation, patch/v52-support, patch/v53-people, patch/v54-payment]
   workflow_dispatch:
 permissions:
   contents: read

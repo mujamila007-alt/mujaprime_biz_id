@@ -195,7 +195,7 @@ console.log('PASS V5 account, revision conflicts, photo privacy, membership, sea
 // Local server only. No provider URLs or real transfers.
 const staged=new Map()
 function methods(total){
- return ['GoPay','DANA','Bank BRI','QRIS'].map((name,i)=>({id:String(i),label:'Simulasi '+name,fee:i,quote:total+'-'+i}))
+ return ['GoPay','DANA','Bank BSI','QRIS'].map((name,i)=>({id:String(i),label:'Simulasi '+name,fee:i,quote:total+'-'+i}))
 }
 async function simulate(path,body,headers){
  const answer=(v,status=200)=>Response.json(v,{status})
