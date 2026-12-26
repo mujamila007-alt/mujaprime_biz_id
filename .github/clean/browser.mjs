@@ -88,6 +88,8 @@ async function run(){
   const assert=(b,msg)=>{if(!b)throw Error(tab+' '+msg)}
   const reload=async(s,label)=>{
    output.textContent=tab+' '+label
+   const errors=get('dialog[open] .err')
+   if(errors)new MutationObserver(()=>output.textContent=tab+' '+label+' '+errors.textContent).observe(errors,{childList:true})
    await new Promise(done=>{frame.onload=()=>done();get(s).click()})
    await wait('#listing')
   }
