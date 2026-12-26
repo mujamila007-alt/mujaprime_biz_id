@@ -441,7 +441,7 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
   server.emit(params.get("kind")==="complete"?"complete":"progress",params.get("key"),Buffer.concat(chunks).toString().slice(0,240))
   return
  }
- if(req.url==='/test-direct'&&admin){
+ if(req.url==='/test-direct'&&(await worker.fetch(new Request(origin+'/api/admin-session',{headers:req.headers}),env)).ok){
   db.prepare('INSERT INTO pay_config VALUES(1,?)').run(JSON.stringify({qris:{free:{size:1,bits:'AA=='}},gopay:'Local',dana:'Local',bsi:'Local'}))
   return res.end('test')
  }
