@@ -320,7 +320,7 @@
     <svg id="toastIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></svg>
     <span id="toastMsg"></span>
 </div>
-    <script src="/firebase-config.js?v=20261215-network-recovery-v1"></script>
+
 <script>
 (function(){
     'use strict';
@@ -387,7 +387,7 @@ function getSunIconInner() {
     // ── HELPERS ──
     function fmtRp(a){ return 'Rp'+new Intl.NumberFormat('id-ID').format(a||0); }
     function fmtSold(n){ if(!n)return'0'; return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'rb':n.toString(); }
-    function esc(s){ if(!s)return''; var d=document.createElement('div');d.textContent=s;return d.innerHTML; }
+    function esc(s){ if(!s)return''; var d=document.createElement('div');d.textContent=s;return d.innerHTML.replace(/"/g,'&quot;'); }
 
     // ── CART ──
     function addToCart(p){
@@ -423,14 +423,14 @@ function getSunIconInner() {
 
         grid.innerHTML = products.map(function(p, i){
             var delay = Math.min(i * 0.04, 0.6).toFixed(2);
-            var pStr = JSON.stringify(p).replace(/&/g,"&amp;").replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
             var poin = p.poinReward || 0;
 
             var linkHref = (p.productType === 'collection2')
     ? '/list-produk-2.html?group=' + encodeURIComponent(p.id)
     : ((p.productType === 'collection')
         ? '/list-produk.html?group=' + encodeURIComponent(p.id)
-        : '/detail-produk.html?id=' + p.id);
+        : '/detail-produk.html?id=' + encodeURIComponent(p.id));
 
 return '<article class="product-card" style="animation-delay:'+delay+'s">'+
     '<a href="'+linkHref+'">'+
@@ -455,11 +455,14 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
                )+
                 '</div>'+
                 '</a>'+
-                '<button class="btn-add" data-product-id="'+esc(p.id)+'" data-default-title="Simpan" onclick="event.preventDefault();event.stopPropagation();addToCart('+pStr+')" aria-label="Simpan produk" title="Simpan">'+
+                '<button class="btn-add" data-product-id="'+esc(p.id)+'" data-default-title="Simpan" aria-label="Simpan produk" title="Simpan">'+
                 '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>'+
                 '</button>'+
                 '</article>';
         }).join('');
+        grid.querySelectorAll('button.btn-add').forEach((btn,index)=>{
+          btn.addEventListener('click',()=>addToCart(products[index]));
+        });
     }
 
     // ── LOAD ──
@@ -469,9 +472,17 @@ return '<article class="product-card" style="animation-delay:'+delay+'s">'+
         grid.innerHTML='<div class="grid-placeholder"><div class="spinner"></div><p>Memuat produk...</p></div>';
         count.textContent='Memuat...';
         try{
-            var snap=await db.collection('products').where('status','==','active').get();
-            var prods=[];
-            snap.forEach(function(doc){ prods.push({id:doc.id,...doc.data()}); });
+            const response=await fetch('/api/recovery-catalog',{credentials:'omit',cache:'no-store'});
+            const data=await response.json();
+            if(!response.ok||!data.ok||!Array.isArray(data.products))throw Error('Katalog');
+            const parents=new Set(data.products.map(p=>p.parent).filter(Boolean));
+            const names=new Map(data.products.map(p=>[p.id,p.name]));
+            const prods=data.products.filter(p=>!parents.has(p.id)).map(p=>({
+              id:p.id,name:[names.get(p.parent),p.name].filter(Boolean).join(' · '),
+              price:Number(p.price),oldPrice:p.oldPrice,stock:Number(p.stock),sold:p.sold,
+              imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),order:p.order,
+              groupName:p.groupName||p.category||'Umum',productType:'direct'
+            }));
             prods.sort(function(a,b){ return (a.order||0)-(b.order||0); });
             const query=document.getElementById('mpQuery'),group=document.getElementById('mpCategory'),sort=document.getElementById('mpSort'),stock=document.getElementById('mpAvailable');
             query.value=new URLSearchParams(location.search).get('q')||'';

@@ -1155,7 +1155,7 @@ async function loadAllProducts() {
  return {id:String(p.id),name:String(p.name),groupName:String(p.groupName||p.category||'Umum'),productType:p.productType||p.kind||'direct',imageUrl:'/api/recovery-image?id='+encodeURIComponent(p.id),price:children.length?Math.min(...children.map(c=>Number(c.price))):Number(p.price),stock:children.length?null:Number(p.stock),hasVariants:children.length>0,rating:p.rating,sold:p.sold,poinReward:p.poinReward,oldPrice:p.oldPrice,discount:p.discount,order:p.order};
  });
  renderCatalog(products);
- if(notice){notice.hidden=false;notice.textContent='Pembelian sementara ditahan.';}
+ if(notice){notice.hidden=false;notice.textContent='Pilih produk untuk memeriksa stok dan membeli. Pembayaran diverifikasi admin.';}
  }catch{if(notice){notice.hidden=false;notice.textContent='Katalog belum dapat diperbarui. ';const retry=document.createElement('button');retry.type='button';retry.textContent='Coba lagi';retry.onclick=loadAllProducts;notice.append(retry);}}
  finally{clearTimeout(timer);refreshingCatalog=false;}
 }
@@ -1222,7 +1222,7 @@ function renderCatalog(products) {
 // Fungsi untuk render produk (tanpa container)
 function renderProductCardsHTML(products) {
     return products.map(p => {
-        const poinReward = p.poinReward || 0;
+        const poinReward = 0;
         const soldText = (p.sold || 0) >= 1000 ? ((p.sold / 1000).toFixed(1).replace(/\.0$/, '') + 'rb') : (p.sold || 0);
         
         // SVG Icon Terjual (tidak perlu, sudah pakai SVG di bawah)
@@ -1234,7 +1234,7 @@ function renderProductCardsHTML(products) {
         const terjualSvg='',stokSvg='';
         return `
             <article class="product-card">
-                <a href="${(p.productType === 'collection2') ? '/list-produk-2.html?group=' + encodeURIComponent(p.id) : ((p.productType === 'collection') ? '/list-produk.html?group=' + encodeURIComponent(p.id) : '/detail-produk.html?id=' + encodeURIComponent(p.id))}">
+                <a href="/detail-produk.html?id=${encodeURIComponent(p.id)}">
                     <div class="product-image-wrapper">
                         <img class="product-image" alt="${escapeHtml(p.name)}" src="${escapeHtml(p.imageUrl) || '/muja-mark.webp'}" loading="lazy" decoding="async">
                         
