@@ -1,0 +1,41 @@
+name: Production read only V57 live
+on:
+  push:
+    branches: [verify/v57-payment-live]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import {createHash} from 'node:crypto'
+          for(const [path,status] of Object.entries({'/':200,'/payment/':200,'/admin/':200,'/api/pay/order?id=missing':401,'/api/admin-proof?id=missing':404,'/api/pay/start':405,'/api/pay/review':405,'/akun-saya/':200,'/daftar/':200,'/app.js':200,'/manifest.webmanifest':200,'/api/catalog':200,'/api/faq':200,'/api/account':401,'/api/admin-session':401,'/api/admin-products':403,'/api/admin-panel?area=people':403,'/api/admin-panel?area=faq':403,'/api/admin-panel?area=member-photo':403,'/api/admin-panel?area=member-reset':403,'/api/admin-review':404,'/api/checkout':404,'/api/payment/proof':404,'/api/payment/cancel':404})){
+            const r=await fetch('https://www.mujaprime.biz.id'+path,{redirect:'error'})
+            console.log(path,r.status)
+            assert.equal(r.status,status)
+            if(status!==404&&path!='/manifest.webmanifest')assert.match(r.headers.get('cache-control')||'',/no-store/)
+            if(path==='/app.js')assert.equal(createHash('sha256').update(await r.text()).digest('hex'),'a82ce09f984a39c00851dfe1602b772b637a1d3c191b4009a8c8459a65326038')
+            if(path==='/api/faq')assert.ok((await r.json()).rows.every(x=>Object.keys(x).sort().join()==='name,note'))
+          }
+          const origin='https://www.mujaprime.biz.id'
+          const {products}=await (await fetch(origin+'/api/catalog')).json()
+          const product=products.find(p=>p.method==='direct')||products[0]
+          if(product){
+            const response=await fetch(origin+'/api/quote',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({items:[{id:product.id,qty:1}]})})
+            console.log('/api/quote',response.status)
+            assert.equal(response.status,200)
+            const quote=await response.json()
+            assert.equal(quote.transactionHold,true)
+            assert.equal(quote.methods,undefined)
+            if(quote.valid){assert.equal(quote.total,product.price);assert.equal(quote.points,product.points)}
+            else assert.equal(quote.total,null)
+            console.log('/guest hold confirmed, valid product:',quote.valid)
+          }
+          JS
