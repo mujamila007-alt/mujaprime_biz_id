@@ -342,6 +342,30 @@ assert.equal('isAdmin' in await call('account',null,fresh.cookie),false)
 await call('admin-session',null,cookie)
 const group2=(await save({...base,method:'list',name:'Alternative',position:9})).id
 console.log('PASS password confirmation, session revocation, order timeline, narrow edits, locked production routes')
+{
+const resetMember='admin-panel?area=member-reset'
+const target=(await readArea('people')).find(x=>x.Email===newLogin.email)
+const temp=crypto.randomUUID()
+const resetBody={id:target.Akun,email:target.Email,password:temp,confirm:temp,verified:true}
+for(const actor of ['',fresh.cookie])await call(resetMember,resetBody,actor,403)
+await call(resetMember,resetBody,cookie,403,'https://example.invalid')
+await call(resetMember,{...resetBody,verified:false},cookie,400)
+await call(resetMember,{...resetBody,confirm:'bad'},cookie,400)
+await call(resetMember,{...resetBody,password:'short',confirm:'short'},cookie,400)
+await call(resetMember,{...resetBody,id:a.accountId},cookie,404)
+const photoURL='/api/admin-panel?area=member-photo&id='+a.accountId
+assert.equal(await mediaStatus(photoURL,fresh.cookie),403)
+assert.equal(await mediaStatus(photoURL,cookie),200)
+await call('account',null,fresh.cookie)
+await call(resetMember,resetBody,cookie)
+await call('account',null,fresh.cookie,401)
+await call('login',{...newLogin,password:pwd},'',400)
+const renewed=await call('login',{...newLogin,password:temp})
+await call('admin-session',null,renewed.cookie,401)
+await call('admin-session',null,cookie)
+await call('account',null,customer)
+console.log('PASS isolated member reset, matching identity, private photo and session revocation')
+}
 let choicesEnabled=false
 let browserProof
 

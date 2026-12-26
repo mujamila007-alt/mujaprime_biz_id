@@ -226,6 +226,22 @@ async function run(){
    get('#clear').click()
    assert(!state.value,'reset status')
   }
+  if(tab==='people'){
+   fits('people')
+   assert(get('.resetBox')&&get('.metrics strong').textContent==='2','people summary')
+   assert(get('.danger:disabled')&&get('.face'),'guard and photo')
+   const reset=get('.resetBox')
+   reset.elements.password.value='temporary-only'
+   get('#reveal').click()
+   assert(reset.elements.password.type==='text','reveal')
+   get('#reveal').click()
+   assert(reset.elements.password.type==='password','mask')
+   reset.reset()
+   get('[data-detail]').click()
+   get('#fillEmail').click()
+   assert(reset.elements.email.value.includes('@'),'selected member')
+   reset.reset()
+  }
   if(tab==='chat')assert(get('#csv').disabled&&!get('[data-detail]')&&get('#add'),'privacy and FAQ')
   if(get('#add')){
    get('#add').click()
