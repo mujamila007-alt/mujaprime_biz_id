@@ -1,3 +1,30 @@
+# MUJAPRIME V5.1 — Konfigurasi aktif
+
+26 Desember 2026, 21.10.57 WIB · main · commit aplikasi 40de4c17c8f3c37a3cf5a0990d58c1ee2545c732
+
+## Implementasi dan batas operasi
+
+- .github/clean/clean.mjs memisahkan login, pemeriksaan sesi dan logout admin melalui POST /api/admin-login, GET /api/admin-session dan POST /api/admin-logout. Halaman /admin/ hanya meminta password. Worker memverifikasi ADMIN_PASSWORD dengan Web Crypto dan menolak akses bila secret tidak tersedia. Pembatasan atomik 8 percobaan per IP dalam 10 menit, validasi Origin, metode dan isi permintaan.
+- Cookie __Host-mpadmin berlaku 8 jam, Secure, HttpOnly, SameSite=Strict, Path=/ tanpa Domain. D1 hanya menyimpan digest SHA-256 token acak 256 bit. Operasi admin, cakupan SQL dan media privat memeriksa sesi admin. catalog_admins tersimpan sebagai arsip tanpa hak akses.
+- Registrasi dan login email pelanggan tetap memakai sessions dan __Host-mpnew. Tidak ada isAdmin pada akun. Kedua sesi dapat aktif bersamaan dan logout terpisah.
+- Desain V5.0 dan 14 menu dipertahankan — Dashboard, Produk, Section Header, Pendaftar, Member Canva, Member CapCut, Top Pembeli, Tukar Poin, User Tukar Poin, Item Koleksi, Pesanan, Log Poin, Install APK, Chat AI. Transaction hold tetap aktif. Pembayaran, pemenuhan, refund dan penukaran poin tetap terkunci.
+- .github/clean/006.sql diterapkan sekali pada CLEAN_DB, D1 mujaprime-clean-20261226 (e08752a0-a57a-4798-97ff-4a6ce493f911). Dua tabel admin_sessions dan admin_login_limits serta dua indeks kedaluwarsa terverifikasi. Hitungan sebelum dan sesudah sama, 2 pelanggan, 1 produk, 0 pesanan. Tidak ada data uji yang dimasukkan ke produksi.
+
+## Bukti verifikasi dan rilis
+
+- .github/clean/check.mjs, .github/clean/browser.mjs dan .github/workflows/admin-product-security.yml diperbarui. GitHub Actions Node 22 patch 51958843429 dan main 51959079285 berhasil. Syntax check clean.mjs dan build pages.mjs berhasil. node --test 141 lulus, 0 gagal, 0 dilewati. Chrome 360, 390, 452, 1366, 1440 dan 1816 px. Basis data terisolasi untuk registrasi, login, pemisahan sesi, logout, kedaluwarsa, percobaan serentak, 14 menu, CRUD, media dan hold.
+- Pages mujaprime-biz-id deployment aplikasi 77693729-90aa-4496-a907-daf240ea95a1. Worker mujaprime-clean-api deployment e674ef3e-16d0-4586-9051-c431389af473, versi d9b25688-4d77-43f2-bffe-651dcee46080 menerima 100% trafik www.mujaprime.biz.id/*. SHA-256 kode aktif cocok dengan berkas aplikasi. Binding CLEAN_DB dan secret ADMIN_PASSWORD tetap tersedia.
+- Pemeriksaan produksi hanya baca melalui Actions 51959486391 pada branch sementara. HTTPS /, /admin/, /app.js dan /api/catalog menghasilkan 200. Chrome menampilkan Masuk Admin dengan satu password tanpa email. Tanpa sesi, /api/admin-session dan /api/account menghasilkan 401, /api/admin-products dan /api/admin-panel?area=people menghasilkan 403. Seluruh respons tersebut no-store.
+- Sampel Workers Analytics sejak deployment hingga sekitar 21.14 WIB mencatat 23 permintaan dan 0 error runtime. Query log peristiwa kosong sehingga detail log belum dapat diverifikasi. Pemilik perlu menguji login dan logout di /admin/ secara langsung. Registrasi, login pelanggan dan operasi dashboard yang membutuhkan sesi belum diuji di produksi.
+
+## Rollback
+
+Jika terjadi kegagalan kritis, tutup akses admin termasuk API dan media privat sebelum kembali ke kode lama yang memakai hak pelanggan. Pertahankan hold. Di Cloudflare Workers pilih mujaprime-clean-api dan pulihkan versi f7896990-621f-4403-a0de-abb93ba5e439 dari deployment 58effbbc-3774-4100-8579-c15489881de5 bila diperlukan. Untuk regresi Pages pulihkan 38b83351-b8f4-4959-b6ff-37bdb48eeb29. Acuan Git sebelum patch 4c857c04f00d927c823decbd43412afcf354e2c0. Pertahankan D1, tabel tambahan, binding dan secret. Verifikasi rute, HTTPS, katalog, penolakan akses tanpa sesi dan hold. Buka kembali akses admin hanya setelah versi dengan isolasi sesi lulus regresi dan aktif.
+
+---
+
+# Arsip sebelum V5.1 — instruksi di bawah tidak berlaku untuk produksi aktif
+
 # MUJAPRIME — V5.0 · Arsitektur aktif
 26 Desember 2026 · main · rilis bertahap · penerimaan lengkap masih terbuka
 
