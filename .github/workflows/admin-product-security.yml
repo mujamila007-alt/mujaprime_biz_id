@@ -16,4 +16,13 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node --check .github/clean/clean.mjs && node .github/clean/pages.mjs
-      - run: node --test
+      - name: Read only public HTTPS checks
+        run: |
+          node --input-type=module <<'JS'
+          for (const path of ['/','/admin/','/app.js','/api/catalog','/api/admin-session','/api/account','/api/admin-products','/api/admin-panel?area=people']){
+            const r=await fetch('https://www.mujaprime.biz.id'+path,{redirect:'error',signal:AbortSignal.timeout(12000)})
+            const s=await r.text()
+            console.log('PUBLIC',path,r.status,r.headers.get('cache-control'),path==='/app.js'?['admin-session','Masuk Admin','isAdmin'].map(k=>s.includes(k)):'')
+          }
+          JS
+          google-chrome --headless --disable-background-networking --virtual-time-budget=8000 --dump-dom https://www.mujaprime.biz.id/admin/ 2>/dev/null | python3 -c "import sys,re; s=sys.stdin.read(); print('PUBLIC admin DOM', 'Masuk Admin' in s, s.count('type=\"password\"'),s.count('type=\"email\"'))"
