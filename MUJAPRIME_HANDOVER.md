@@ -12,3 +12,8 @@ www.mujaprime.biz.id/* diarahkan ke mujaprime-clean-api, tanpa bergantung pada P
 
 ## Beranda pada 26 Desember 2026
 Migrasi 0004 sudah diterapkan di D1. Grup produk ditetapkan admin, kategori dan kartu hanya muncul jika ada produk aktif. Tampilan memakai logo asli, header pencarian, navigasi, dua banner dan tema sesuai rekaman. Instalasi memakai browser tanpa EXE. Keranjang dan penukaran poin belum memproses transaksi. Tidak ada impor atau produk contoh di produksi. Uji lokal menggunakan SQLite sementara. Jalankan node build.mjs sebelum node --test dan deploy worker.js.
+
+## Admin · 26 Desember 2026
+
+Migrasi 0005 diterapkan. /admin/ memakai sesi pelanggan dengan otorisasi catalog_admins di server. Tidak ada admin otomatis atau hak khusus bagi pendaftar pertama. Verifikasi akun pemilik melalui ID akun yang diberikan sendiri oleh pemilik. Jangan meminta sandi. /admin/?tab=products&layout=1 dan /admin/?tab=items&layout=1 menampilkan tata letak kosong tanpa data dan tanpa simpan.
+Produk, item, header, member manual, pembeli VIP dan hadiah poin memakai D1. Gambar hingga 1,5 MB dikonversi ke WebP di browser. Laporan pesanan, penukaran, log poin, instalasi dan percakapan membaca data yang tersedia. Belum ada integrasi penghasil data untuk checkout, pengiriman hadiah, telemetri APK atau AI. Tidak ada produk produksi yang ditambahkan. Uji simpan lokal di SQLite dalam memori. Uji browser produksi hanya halaman masuk dan pratinjau, belum menggunakan akun admin.

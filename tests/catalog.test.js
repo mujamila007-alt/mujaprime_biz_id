@@ -8,6 +8,7 @@ const db=new DatabaseSync(':memory:')
 db.exec(readFileSync('migrations/0001.sql','utf8'))
 db.exec(readFileSync('migrations/0003.sql','utf8'))
 db.exec(readFileSync('migrations/0004.sql','utf8'))
+db.exec(readFileSync('migrations/0005.sql','utf8'))
 const key=crypto.randomUUID()
 const env={CLEAN_ADMIN_KEY:key,CLEAN_DB:{prepare:sql=>({bind:(...args)=>({all:()=>({results:db.prepare(sql).all(...args)}),run:()=>({meta:db.prepare(sql).run(...args)})})})}}
 const get=async(q='')=>(await read({env,request:new Request('https://example.org/'+q)})).json()

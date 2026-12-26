@@ -48,20 +48,21 @@ document.addEventListener('click',e=>{
  if(info[k])panel(k,info[k])
 })
 modal.onclick=e=>{if(e.target===modal)modal.close()}
-function hero(){
+async function hero(){
  const banner=el('.hero')
- const slides=[['Resmi Mujahid Store','BELANJA AMAN & TERPERCAYA','Produk berkualitas langsung dari Mujahid Official Store'],['Free Shipping','SUPER MURAH CUYY!','Semua Produk Yang Disediakan Mujahid Pastinya Murah']]
+ let slides=[['Resmi Mujahid Store','BELANJA AMAN & TERPERCAYA','Produk berkualitas langsung dari Mujahid Official Store'],['Free Shipping','SUPER MURAH CUYY!','Semua Produk Yang Disediakan Mujahid Pastinya Murah']]
  let active=0
  function render(i){
   active=i;banner.classList.toggle('alt',!!i)
   const [tag,title,copy]=slides[i]
-  banner.querySelector('.tag').innerHTML=icon(i?'rocket':'spark')+tag.toUpperCase()
+  banner.querySelector('.tag').innerHTML=icon(i?'rocket':'spark')+esc(tag.toUpperCase())
   banner.querySelector('h1').textContent=title
   banner.querySelector('p').textContent=copy
   banner.querySelectorAll('button').forEach((b,n)=>{b.setAttribute('aria-pressed',String(i===n));b.onclick=()=>render(n)})
  }
  render(0)
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{if(!document.hidden&&!banner.matches(':hover,:focus-within')&&!modal.open)render(1-active)},6000)
+ try{const res=await api("banners");if(res.slides.length){slides=res.slides;banner.querySelector(".dots").innerHTML=slides.map((s,i)=>'<button aria-label="Banner '+(i+1)+'"></button>').join("");render(0)}}catch{}
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{if(!document.hidden&&!banner.matches(':hover,:focus-within')&&!modal.open)render((active+1)%slides.length)},6000)
 }
 function storefront(products){
  const query=(url.searchParams.get('q')||'').trim().slice(0,100)
