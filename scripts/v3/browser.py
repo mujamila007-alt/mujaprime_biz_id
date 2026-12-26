@@ -66,6 +66,8 @@ try:
    click('#chooseRegister')
    email=str(uuid.uuid4())+'@example.invalid'
    for k,v in [('regName','Nama Tes'),('regWa','08123456789'),('regEmail',email),('regPassword',pw),('regPasswordConfirm',pw)]:fill(k,v)
+   page.set_input_files('#regPhoto','test.jpg')
+   page.wait_for_selector('#regPhotoPreview')
    click('#regBtn')
    click('dialog[open] button')
    fill('loginPassword',pw); click('#loginBtn')
@@ -74,6 +76,7 @@ try:
    click('[onclick="openSettingsModal()"]');click('[onclick*="openEditModal"]')
    fill('editName','Profil Tes');click('[onclick="saveEdit()"]')
    page.wait_for_function("document.getElementById('profileName')?.textContent==='Profil Tes'")
+   assert 'data:image/jpeg' in page.locator('#profileAvatar').evaluate('e=>e.style.backgroundImage')
    capture('account')
    goto('/user-join/')
    page.wait_for_function("!document.getElementById('joinButton').disabled")
@@ -83,6 +86,7 @@ try:
    print('account',w)
    for method in ['qris','dana','gopay','bsi']:
     goto('/detail-produk.html?id='+product);click('.buy-card .btn-buy')
+    if method=='qris':capture('methods')
     click('[data-method="'+method+'"]')
     click('#paymentOverlay button[type=submit]')
     page.wait_for_selector('#qrCode svg' if method=='qris' else '#targetNumber')
@@ -92,6 +96,8 @@ try:
     click('#verifyBtn');page.wait_for_selector('#registeredState')
    goto('/admin.html');fill('passwordInput',pw);click('#loginScreen button')
    page.wait_for_selector('#mainPanel')
+   page.wait_for_selector('#rows article')
+   assert page.evaluate('document.documentElement.scrollWidth')<=w+1
    capture('admin')
    card=page.locator('article').filter(has_text=order_id).filter(has_text='Bukti sedang diperiksa')
    card.get_by_text('Periksa bukti').click()

@@ -37,3 +37,13 @@ html body #registeredState .btn-install-wide{cursor:pointer;width:100%}
  html body .mp-home .hero-banner{padding:20px 15px}
  html body .mp-home .hero-banner h2{font-size:clamp(14px,4.5vw,19px)}
 }
+html body .mp-home #heroDots .hero-dot{height:6px!important;min-height:0!important;min-width:0!important;width:6px!important}
+html body .mp-home #heroDots .hero-dot.active{width:20px!important}
+html body .mp-home #heroDots .hero-dot:focus-visible{outline:2px solid var(--mp-type);outline-offset:3px}
+@media(max-width:760px){
+ html body.store-page #contentState .price-card{order:-4;background:var(--mp-surface)!important}
+ html body.store-page #contentState .poin-banner{order:-3}
+ html body.store-page #contentState .info-card{order:-2}
+ html body.store-page #contentState .price-main{color:var(--mp-type)!important}
+ html body.store-page #contentState .buy-card .btn-buy{border-radius:14px!important;background:linear-gradient(110deg,#ff7038,#ff9643)!important;color:#24150c!important}
+}
