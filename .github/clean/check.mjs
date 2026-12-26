@@ -8,6 +8,7 @@ import {createServer} from 'node:http'
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('./005.sql',import.meta.url),'utf8'))
+for(let i=0;i<2;i++)db.exec(readFileSync(new URL('./007.sql',import.meta.url),'utf8'))
 const CLEAN_DB={
  prepare(sql){
   const s=db.prepare(sql)
@@ -130,6 +131,57 @@ await call('checkout',{},cookie,404)
 // These checks run only against the private in-memory database above.
 const webp='data:image/webp;base64,UklGRkAAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAAQUxQSAIAAAAAAFZQOCAYAAAAMAEAnQEqAQABAAIANCWkAANwAP77/VAA'
 const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+image,{headers:{cookie:as}}),env)).status
+{
+ const item=crypto.randomUUID()
+ db.prepare("INSERT INTO products(id,name,method,price,stock,active,points) VALUES(?,'Payment test','direct',12000,2,1,9)").run(item)
+ db.prepare("INSERT INTO pay_config VALUES(1,?)").run(JSON.stringify({qris:{12420:{size:1,bits:'AA=='}},gopay:'test',bsi:'test',dana:'test'}))
+ const owner=(await call('account',null,customer)).accountId
+ const items=[{id:item,qty:1}]
+ const offer=await call('quote',{items,direct:true},customer)
+ assert.equal(offer.transactionHold,false)
+ assert.deepEqual(offer.methods.map(x=>x.fee),[0,0,0,420])
+ const body={key:crypto.randomUUID(),owner,items,method:'qris',quote:offer.methods[3].quote}
+ await call('pay/start',body,'',401)
+ await call('pay/start',body,other.cookie,400)
+ await call('pay/start',{...body,quote:'wrong'},customer,409)
+ await call('pay/start',body,customer,403,'https://example.org')
+ const order=await call('pay/start',body,customer)
+ assert.equal(order.total,12420);assert.equal(order.expires-order.now,900)
+ assert.equal(order.matrix.size,1)
+ const oid=order.id
+ assert.equal((await call('pay/start',body,customer)).id,oid)
+ await call('pay/order?id='+oid,null,other.cookie,404)
+ await call('pay/proof',{id:oid,image:webp},other.cookie,409)
+ await call('pay/proof',{id:oid,image:'bad'},customer,400)
+ await call('pay/proof',{id:oid,image:webp},customer)
+ await call('pay/proof',{id:oid,image:webp},customer,409)
+ await call('pay/cancel',{id:oid},customer,409)
+ assert.equal(await mediaStatus('/api/admin-proof?id='+oid,customer),404)
+ assert.equal(await mediaStatus('/api/admin-proof?id='+oid,cookie),200)
+ const review={id:oid,choice:'paid',amount:12420,reference:'TEST-001'}
+ await call('pay/review',review,customer,404)
+ await call('pay/review',{...review,amount:12000},cookie,409)
+ await call('pay/review',review,cookie)
+ await call('pay/review',review,cookie,409)
+ assert.equal((await call('pay/order?id='+oid,null,customer)).status,'Lunas')
+ assert.equal(db.prepare('SELECT stock FROM products WHERE id=?').get(item).stock,1)
+ const start=async()=>await call('pay/start',{...body,key:crypto.randomUUID()},customer)
+ const next=await start()
+ db.prepare('UPDATE pay_requests SET expires=0 WHERE order_id=?').run(next.id)
+ await call('pay/proof',{id:next.id,image:webp},customer,409)
+ const again=await start()
+ await call('pay/cancel',{id:again.id},customer)
+ const last=await start()
+ await call('pay/proof',{id:last.id,image:webp},customer)
+ await call('pay/review',{...review,id:last.id},cookie,409)
+ await call('pay/review',{choice:'cancelled',id:last.id},cookie)
+ for(const tbl of ['pay_requests','payments','order_items'])db.prepare('DELETE FROM '+tbl+' WHERE order_id IN (SELECT order_id FROM order_items WHERE product_id=?)').run(item)
+ for(const o of [order,next,again,last])db.prepare('DELETE FROM orders WHERE id=?').run(o.id)
+ db.prepare('DELETE FROM products WHERE id=?').run(item)
+ db.exec('DELETE FROM pay_config')
+ console.log('PASS manual payment, QRIS fee, replay, ownership, expiration, proof and admin reconciliation')
+}
+
 const stockProduct={...child,parent_id:'',image:webp}
 await save({...stockProduct,image:'data:image/webp;base64,AAAA'},400)
 const asset=(await save(stockProduct)).id
@@ -389,6 +441,10 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
   server.emit(params.get("kind")==="complete"?"complete":"progress",params.get("key"),Buffer.concat(chunks).toString().slice(0,240))
   return
  }
+ if(req.url==='/test-direct'&&admin){
+  db.prepare('INSERT INTO pay_config VALUES(1,?)').run(JSON.stringify({qris:{free:{size:1,bits:'AA=='}},gopay:'Local',dana:'Local',bsi:'Local'}))
+  return res.end('test')
+ }
  if(req.url==='/test-session'){res.setHeader('Set-Cookie',customer+'; Path=/; Secure; HttpOnly; SameSite=Strict');return res.end('local')}
  // In-memory review exercise, strictly limited to the local browser test server.
  if(req.url==='/test-member'){res.setHeader('Set-Cookie',fresh.cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict');return res.end('member')}
@@ -426,6 +482,7 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
  }
  if(req.url==='/api/quote'&&req.headers.cookie?.includes(customer)&&!req.headers.cookie.includes('previewOnly=yes')){
   const data=await response.json()
+  if(data.live)return json(data)
   res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({...data,transactionHold:false,methods:methods(data.total)}))
  }
  const headers=new Headers(response.headers); headers.set('Content-Security-Policy',(response.headers.get('Content-Security-Policy')||'').replace("frame-ancestors 'none'","frame-ancestors 'self'"))

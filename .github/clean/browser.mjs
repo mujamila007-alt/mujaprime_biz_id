@@ -414,7 +414,28 @@ async function run(){
   }
  }
 
- if(+frame.width===1816){getLogout();await wait('.gate')}
+ if(+frame.width===1816){
+  await fetch('/test-direct')
+  await go(product)
+  ;(await wait('#buy')).click()
+  ;(await wait('.m3')).click()
+  ;(await wait('#continue:not(:disabled)')).click()
+  await wait('#qrCanvas')
+  if(frame.contentWindow.location.pathname!=='/payment/'||!frame.contentWindow.location.search.includes('order='))throw Error('live order navigation')
+  await new Promise(done=>{frame.onload=done;frame.contentWindow.location.reload()})
+  await wait('#qrCanvas')
+  await uploadFile(await wait('#proof:not(:disabled)'))
+  ;(await wait('#sendProof:not(:disabled)')).click()
+  await wait('.payment-card','Menunggu verifikasi admin')
+  await go('/admin/?tab=orders')
+  await wait('#listing','Menunggu verifikasi')
+  ;(await wait('[data-detail]')).click()
+  ;(await wait('#viewProof')).click()
+  await wait('#approvePay')
+  await wait('#rejectPay')
+  frame.contentDocument.querySelector('dialog').close()
+  getLogout();await wait('.gate')
+ }
  function getLogout(){frame.contentDocument.querySelector('#signout').click()}
  output.textContent='PASS'
 }
