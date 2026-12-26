@@ -102,7 +102,7 @@ async function run(){
    const pwd=await wait('#passwordChange')
    for(const k of ['current','password','confirm'])pwd.elements.namedItem(k).value=crypto.randomUUID()
    pwd.requestSubmit()
-   await wait('#issue','Periksa')
+   await wait('#issue',frame.contentDocument.documentElement.lang==='en'?'Check your new password':'Periksa password baru')
   }
  }
  frame.contentDocument.querySelector('dialog').close()
