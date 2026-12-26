@@ -1,3 +1,17 @@
+# MUJAPRIME V5.3 — Data Pendaftar
+
+26 Desember 2026, 22.00.38 WIB · aplikasi 9497507722342009de6d097d6bc34920a42cef05 · main
+
+- .github/clean/clean.mjs mengembalikan susunan Data Pendaftar berdasarkan gambar pemilik. Pencarian, CSV, refresh, panel reset, statistik total/hari/minggu/bulan WIB (Senin awal minggu), foto privat atau inisial, waktu daftar, nama, WhatsApp, email, poin dan detail akun. Tombol bintang membuka detail dan pilihan mengisi alamat email. Hapus, Hapus Semua dan Init Poin dinonaktifkan. Transaction hold tetap aktif.
+- Reset anggota menggunakan sesi admin, pemeriksaan Origin, ID dan email yang harus sesuai, dua isian password 12–128 karakter serta konfirmasi verifikasi identitas oleh admin. Verifikasi identitas dilakukan manual. Hanya password baru yang diketik dapat ditampilkan atau disalin sebelum penyimpanan. Setelah reset, sesi anggota terkait dicabut dalam batch yang sama. Pergantian password setelah masuk dianjurkan, belum dipaksakan.
+- Tanpa migrasi. CLEAN_DB tetap mujaprime-clean-20261226 dan ADMIN_PASSWORD dipertahankan. D1 sebelum/sesudah 2 pelanggan, 1 produk, 0 pesanan. Tidak ada reset, perubahan poin atau penghapusan anggota produksi.
+- .github/clean/check.mjs dan .github/clean/browser.mjs menambah uji otorisasi foto, reset, pencabutan sesi dan kontrol Pendaftar. .github/workflows/admin-product-security.yml mencakup patch/v53-people. Lokal Node 24 syntax, build Pages dan SQLite terisolasi lulus. Actions Node 22 cabang 51964651984 dan main 51964808809 masing-masing 141 lulus, 0 gagal, 0 dilewati. Chrome 360, 390, 452, 1366, 1440, 1816 px.
+- Pages 7a42323a-4cb9-4430-a0fd-172f9117382c. Worker mujaprime-clean-api deployment 7337debe-2670-4138-a650-6031cbb6de7a versi 2ccd3f87-edcb-4a99-b600-2bbbea3cf218 aktif 100%. Modul aktif cocok dengan GitHub. Actions verify/v53-readonly 51964984301 lulus 17 GET HTTPS termasuk hash app.js dan 403 anonim untuk people, member-photo dan member-reset. Sampel Workers Analytics 17 permintaan, 0 error.
+- Tersisa tinjauan visual pemilik setelah login ulang ke /admin/?tab=people. Angka dan identitas di gambar tidak disalin. Pengujian reset hanya di database terisolasi.
+- Rollback ke V5.2 dengan Worker e8978aeb-79cb-4ce9-b850-567e0e1128b0 (deployment 5c0d1d51-10cb-47b3-bb08-9664a76f4a96) dan Pages e591d763-8304-4314-8bbd-11a8e74bbbbf. Acuan Git 56f4c36c968b55f37240ff52f1e6da4f9881a2d4. Pertahankan D1, secret, binding dan hold. Verifikasi HTTPS dan isolasi sesi setelah rollback.
+
+---
+
 # MUJAPRIME V5.2 — Verifikasi sesi produksi dengan pemilik
 
 26 Desember 2026, 21.53.59 WIB · aplikasi 55b502d4d351b86566325220fe0b1e833cba61af · acuan main 06aeec5ba5dc224f0552677c05cc7587cc7494fb
