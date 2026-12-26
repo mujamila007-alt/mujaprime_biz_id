@@ -72,6 +72,37 @@ const other=await call('register',{...creds,email:'other@example.invalid',wa:'08
 assert.equal((await call('account',null,other.cookie)).orders.length,0)
 await call('admin-products',base,other.cookie,403)
 await call('checkout',{},cookie,404)
+// These checks run only against the private in-memory database above.
+const webp='data:image/webp;base64,UklGRkAAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAAQUxQSAIAAAAAAFZQOCAYAAAAMAEAnQEqAQABAAIANCWkAANwAP77/VAA'
+const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+image,{headers:{cookie:as}}),{CLEAN_DB})).status
+const stockProduct={...child,parent_id:'',image:webp}
+await save({...stockProduct,image:'data:image/webp;base64,AAAA'},400)
+const asset=(await save(stockProduct)).id
+const readImage=()=>db.prepare('SELECT image FROM products WHERE id=?').get(asset).image
+const src=readImage()
+assert.equal(await mediaStatus(src),200)
+const linked=(await save({...stockProduct,image:src,active:0})).id
+await save({...stockProduct,id:asset,revision:1,active:0})
+const replaced=readImage()
+assert.notEqual(src,replaced)
+assert.equal(await mediaStatus(src),404)
+assert.equal(await mediaStatus(src,cookie),200)
+assert.equal(await mediaStatus(replaced),404)
+await save({id:linked,revision:1,remove:true})
+assert.equal(await mediaStatus(src,cookie),404)
+await save({id:asset,revision:2,remove:true})
+assert.equal(db.prepare('SELECT count(*) n FROM catalog_media').get().n,0)
+await call('admin-products',base,cookie,403,'https://example.invalid')
+await call('admin-panel?area=rewards',{...reward,points:'0'},cookie,400)
+await call('admin-panel?area=canva',{name:'Local',wa:creds.wa,email:'',plan:'',note:'',start:'2026-02-30',end:'2026-03-01'},cookie,400)
+db.exec("INSERT INTO payments(id,order_id,provider_ref,amount,status) VALUES('local','local','unique-ref',2400,'confirmed')")
+assert.throws(()=>db.exec("INSERT INTO payments(id,order_id,provider_ref,amount,status) VALUES('again','local','unique-ref',2400,'confirmed')"),/UNIQUE/)
+assert.throws(()=>db.exec("INSERT INTO orders SELECT 'again',customer_id,request_id,status,total,created_at FROM orders WHERE id='local'"),/UNIQUE/)
+db.exec("INSERT INTO ledger(id,customer_id,reference,unit,amount) SELECT 'l1',customer_id,'order-local','points',8 FROM orders")
+assert.throws(()=>db.exec("INSERT INTO ledger SELECT 'l2',customer_id,reference,unit,amount,created_at FROM ledger"),/UNIQUE/)
+assert.equal((await call('account',null,cookie)).points,8)
+assert.equal((await call('account',null,other.cookie)).points,0)
+console.log('PASS media references, input validation, unique payment references, order requests and ledger credits')
 for(const area of 'overview people orders logs ranking sections canva capcut vip rewards redeems installs chat'.split(' '))await call('admin-panel?area='+area,null,cookie)
 console.log('PASS isolated Worker, auth, admin, quote, stock, rewards, customer isolation, transaction lock')
 if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){

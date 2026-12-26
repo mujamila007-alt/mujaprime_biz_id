@@ -1,3 +1,50 @@
+# MUJAPRIME CLEAN REBUILD V4.0 — ACTIVE ARCHITECTURE
+
+26 Desember 2026 · Produksi · main · mujamila007-alt/mujaprime_biz_id
+
+Gunakan Patch V4.0 dan pertahankan desain yang disetujui. Dilarang mengaktifkan kembali sumber historis, memulihkan data, membuat produk contoh, mengimpor akun, atau menyisipkan transaksi uji di produksi. Tidak ada upgrade berbayar. Semua fixture hanya di SQLite dalam memori pada proses tes.
+
+## Konfigurasi aktif
+
+- https://www.mujaprime.biz.id/* dilayani penuh oleh mujaprime-clean-api melalui route 4e0b36fc1886440284404dc471bf423a. Sumber .github/clean/clean.mjs mencakup HTML, JS dan API. Halaman /, /semua-produk/, /?parent=…, /?item=…, /daftar/, /akun-saya/ dan /admin/. Media WebP melalui /media/ dan tabel catalog_media.
+- CLEAN_DB satu-satunya binding Worker, menuju D1 mujaprime-clean-20261226 (e08752a0-a57a-4798-97ff-4a6ce493f911). Tidak ada perubahan skema produksi. schema.sql hanya untuk pengujian.
+- Pemilik 3ee136e3-da0d-4f75-adfc-a56f5023c9a2 tetap terhubung ke profil dan catalog_admins. Tepat satu admin. Jangan reset atau buat ulang. Server memeriksa sesi yang berlaku dan peran admin. Setelah deploy, pembacaan D1 menunjukkan satu akun, nol produk termasuk item, nol pesanan, pembayaran dan entri ledger.
+- Pages mujaprime-biz-id membangun shell statis dari .github/clean dengan node pages.mjs ke dist. Host pages.dev utama diarahkan ke www. Binding Pages DB dan SHOP dilepas dari konfigurasi produksi setelah deploy gagal karena DB historis tidak ditemukan. Fungsi lama di root, HTML lama, middleware dan service worker lama tidak dikirim ke dist. Variabel lama dan R2 Pages tidak dipakai build ini. Jangan publikasikan root repo.
+- Worker lain di akun berada di luar route www. mujaprime-member-auth masih merujuk D1 lama, mujaprime-image-store memakai R2 dan mp-reset-check-7450544 merujuk TEST_ONLY. Tidak dipanggil Worker aktif. Jangan sambungkan atau hapus tanpa audit terpisah.
+
+## Bukti rilis
+
+- Sumber Worker 7d8f144e769085b340760203683ceaa8e795af9d. Perbaikan server uji 744b0c793064f37128624f125d2f548c85237caa. CI 51935485414 PASS sebelum deploy. Deployment Worker aecea236-3a44-40e1-92fa-325397b2a812, versi 61b5ebae-03ed-464b-b47d-1939dd0baeaf, 100%. Kode unduhan sesuai sumber. Metrik Cloudflare setelah deploy pada saat pemeriksaan menunjukkan 23 request, 0 error. Log per request NOT TESTED.
+- Build Pages 9f684f7318336cd98322cca4482fd1f4bc6764e2, deployment b21c578a-1b90-431e-a5f7-2a69f9ded976 PASS. CI 51935704315 PASS 141/141. Commit dokumentasi dan tes lanjutan tidak mengubah artefak runtime.
+- Ulangi dengan Node 22.24 atau 24, node --check .github/clean/clean.mjs, node .github/clean/pages.mjs dan node --test. Chrome di GitHub Actions menguji aplikasi lokal pada 390 dan 1440 px. tests/member-view.test.js kini menguji dialog logout dan pembersihan profil. Lint khusus proyek NOT TESTED, tidak ada skrip lint di package.json.
+
+## Acuan visual dan cakupan
+
+Dua lampiran aktual berbeda nama dari daftar di patch. Waktu berikut perkiraan dari cuplikan sepanjang kedua video. HTML dan CSS dasar Worker dipertahankan. Katalog produksi kosong sehingga perbandingan visual berisi produk dan kesamaan piksel penuh NOT TESTED.
+
+| Referensi | Alur dan hasil |
+|---|---|
+| Rekaman 125131, 00:08–00:56 | Form produk, daftar, detail, pemilihan gambar. API CRUD, revisi dan media PASS lokal. File picker produksi NOT TESTED. |
+| Rekaman 125131, 01:04–02:00 | Katalog, koleksi dan item. Metode direct, list dan list2 tersedia. Pencarian item ditambahkan. Navigasi list2 PASS CI. Semua variasi formulir NOT TESTED. |
+| Rekaman 125131, 02:08–03:14 | Pengelolaan item dan tampilan kartu. Pemilihan item dan keranjang PASS CI. |
+| Tutorial Final, 00:08–00:40 | Beranda, kategori dan detail. HTTPS dan keadaan kosong PASS produksi. |
+| Tutorial Final, 00:48–01:12 | Pendaftaran, login, akun, logout dan pembatasan peran PASS lokal. Login pemilik melalui browser produksi NOT TESTED. |
+| Tutorial Final, 01:20–01:44 | Paket, stok, harga server, kuantitas, poin dan ringkasan checkout PASS terisolasi. Keranjang per browser menyimpan ID dan kuantitas, maksimal 40 baris dan 99 unit per baris. Tidak mereservasi stok. |
+| Tutorial Final, 01:52–02:16 | Pembayaran BLOCKED. Referensi pembayaran, request dan ledger duplikat ditolak pada tes lokal. Belum ada integrasi penyedia teruji. Jangan buka transaksi, mutasi saldo atau penukaran sebelum pengujian dan otorisasi. |
+| Tutorial Final, 02:24–03:04 | Kontak WhatsApp tersedia. Pengiriman NOT TESTED. Chat AI pelanggan belum tersambung. |
+
+Dashboard, Pendaftar, Pesanan dan Log Poin membaca D1. Produk, Item Koleksi, Section Header, Member Canva, Member CapCut, Top Pembeli dan Tukar Poin memiliki pengelolaan admin. User Tukar Poin, Install APK dan Chat AI membaca laporan saja. Uji baca endpoint PASS lokal, pengisian seluruh menu secara interaktif NOT TESTED. Top Pembeli publik menghitung pesanan paid dengan nama tersamarkan. Hadiah aktif dan status poin berasal dari D1. Kedua dialog publik PASS pada kondisi kosong. Riwayat akun memuat rincian 50 pesanan terakhir milik sesi.
+
+## Rollback
+
+Jika Worker bermasalah, kembalikan 100% trafik ke versi 498cf4cb-a415-4e53-873f-2171e5e34cda dari deployment f936ba32-adfe-4a14-a65d-e45325263115 setelah memeriksa CLEAN_DB yang sama. Untuk Pages gunakan build statis bersih b21c578a-1b90-431e-a5f7-2a69f9ded976. Pertahankan route www dan blokir transaksi. Periksa HTTPS, akun dan katalog ulang. Jangan memulihkan database atau Functions lama.
+
+---
+
+# Arsip historis nonaktif
+
+Semua bagian di bawah ini hanya untuk riwayat. Instruksi dan konfigurasi lama tidak berlaku untuk produksi.
+
 # MUJA PRIME — Handover
 
 ## 22 Desember 2026 — local proxy and bridge regression
