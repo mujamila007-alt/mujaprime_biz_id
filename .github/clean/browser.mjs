@@ -58,6 +58,12 @@ async function run(){
  await wait('#body','Keranjang masih kosong')
  await go('/admin/?layout=1&tab=items')
  await wait('#filter')
+ await go('/daftar/')
+ await wait('.auth [name=confirm]')
+ fits('registration')
+ await go('/kebijakan-privasi/')
+ await wait('#part-1')
+ fits('privacy')
  await go('/test-session')
  await go('/akun-saya/')
  ;(await wait('#settings')).click()
@@ -152,12 +158,15 @@ async function run(){
    search(name)
    assert(get('tbody').textContent.includes(name),'added')
    exportRows()
+   if(get('[data-detail]')){get('[data-detail]').click();assert(get('dialog[open] .record'),'row detail');get('dialog').close()}
    get('[data-edit]').click()
    const edit=get('dialog form').elements
    edit.namedItem('name').value=name+'-edited'
    if(edit.namedItem('position'))edit.namedItem('position').value=3
    if(edit.namedItem('active'))edit.namedItem('active').value='0'
    if(edit.namedItem('status'))edit.namedItem('status').value='Nonaktif'
+   if(tab==='items')assert(edit.namedItem('guide').value==='/guide'&&edit.namedItem('demo').value==='/demo','links')
+   if(['products','items','rewards'].includes(tab))assert(get('#preview img')?.src.includes('/media/'),'image persistence')
    if(get('#preview button'))get('#preview button').click()
    await reload('dialog [type=submit]','edit')
    search(name+'-edited')
