@@ -37,7 +37,7 @@
     <link rel="apple-touch-icon" href="muja.png?v=20260603-theme-persist-v4">
     <meta name="theme-color" content="#0a0a0f">
     <meta name="application-name" content="Mujahid">
-        <script src="/firebase-config.js?v=20261215-network-recovery-v1"></script>
+        
     <script src="/theme.js?v=20260603-theme-persist-v4" defer></script>
     <script>
         // Simpan versi build tanpa memaksa refresh halaman.
@@ -815,7 +815,7 @@
            <div class="reg-form-group"><label>Password <span style="color:#ef4444;">*</span></label><input id="loginPassword" placeholder="Password akun" type="password" autocomplete="current-password"/></div>
             <button class="reg-btn" id="loginSubmitBtn" onclick="submitLogin()">Login →</button>
             <div id="googleMemberLogin" style="text-align:center"></div>
-            <script defer src="/google-member.js"></script>
+            
              <a class="auth-contact-admin" href="https://wa.me/6285148247382?text=Halo%20Admin%20MUJA%20PRIME" onclick="return contactAdminWhatsApp(event)" target="_blank" rel="noopener noreferrer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.7 7.4L3 20l1.2-4.5A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M8.7 8.5c.2-.5.5-.6.8-.6h.4c.2 0 .3.1.4.4l.6 1.4c.1.2.1.4 0 .5l-.4.5c-.2.2-.2.4-.1.6.4.7 1 1.2 1.7 1.6.2.1.4.1.6-.1l.5-.4c.2-.1.3-.1.5 0l1.4.6c.3.1.4.2.4.4v.4c0 .3-.1.6-.6.8-.5.3-1 .4-1.6.2-1.1-.3-2.4-1-3.5-2.1-1.1-1.1-1.8-2.4-2.1-3.5-.2-.6-.1-1.1.2-1.6Z"/></svg>
                 <span class="auth-contact-copy"><strong>Hubungi Admin</strong><small>Chat WhatsApp • 085148247382</small></span>
@@ -1019,7 +1019,7 @@ function updateUserAvatar() {
     var btn = document.getElementById('userAvatarBtn');
     var span = document.getElementById('userAvatar');
     var defaultIcon = btn ? btn.querySelector('.user-icon-default') : null;
-    var isReg = localStorage.getItem(USER_REGISTERED) === 'true';
+    var isReg = false;
     var photo = localStorage.getItem('muja_user_photo') || '';
 
     if (isReg && span) {
@@ -1275,194 +1275,6 @@ function escapeHtml(str) {
     });
 } 
             
-            // ✅ Fungsi untuk refresh data user dari Firestore
-async function refreshUserDataFromFirestore() {
-    var hadLegacyLocalSession=localStorage.getItem(USER_REGISTERED)==='true';
-    var previousEmail=localStorage.getItem('muja_user_email')||'';
-    try {
-        var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:session'})});
-        var data=await response.json().catch(function(){return {};});
-        if(!response.ok)throw new Error(data.error||'Layanan akun belum tersedia.');
-        if(!data.authenticated||!data.user){
-            if(hadLegacyLocalSession){sessionStorage.setItem('muja_legacy_member_login','1');sessionStorage.setItem('muja_legacy_member_email',previousEmail);}
-            ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
-            updateUserAvatar();return;
-        }
-        var user=data.user;
-        localStorage.setItem('muja_user_registered','true');localStorage.setItem('muja_user_name',user.name||'');
-        localStorage.setItem('muja_user_email',user.email||'');localStorage.setItem('muja_user_whatsapp',user.whatsapp||'');
-        localStorage.setItem('muja_user_poin',String(user.poin||0));
-        if(user.photo)localStorage.setItem('muja_user_photo',user.photo);else localStorage.removeItem('muja_user_photo');
-        if(user.registeredAt)localStorage.setItem('muja_user_registered_date',new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}));
-        ['muja_deleted_by_admin','muja_deleted_wa','muja_deleted_email','muja_deleted_email_'+String(user.email||'').toLowerCase()].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
-    }catch(e){
-        console.warn('Sinkron akun:',e.message);
-        if(hadLegacyLocalSession){sessionStorage.setItem('muja_legacy_member_login','1');sessionStorage.setItem('muja_legacy_member_email',previousEmail);}
-        ['muja_user_registered','muja_user_name','muja_user_email','muja_user_whatsapp','muja_user_registered_date','muja_user_photo','muja_user_poin'].forEach(function(k){try{localStorage.removeItem(k);}catch(_){}});
-    }
-    updateUserAvatar();
-}
-
-
-function checkRegistrationDialog(){
-    var urlParams=new URLSearchParams(window.location.search),showRegister=urlParams.get('show_register')==='true',deleted=urlParams.get('deleted');
-    if(deleted){if(window.history&&window.history.replaceState)window.history.replaceState({},document.title,'/');return;}
-    var legacyLogin=sessionStorage.getItem('muja_legacy_member_login')==='1';
-    var shown=sessionStorage.getItem(REGISTRATION_SHOWN),isReg=localStorage.getItem(USER_REGISTERED)==='true';
-    if(legacyLogin){
-        setTimeout(function(){
-            var o=document.getElementById('registrationOverlay');
-            if(o){o.classList.add('active');var r=document.getElementById('registerFormState'),l=document.getElementById('loginFormState');if(r)r.style.display='none';if(l)l.style.display='block';}
-            var email=document.getElementById('loginEmail');if(email)email.value=sessionStorage.getItem('muja_legacy_member_email')||'';
-            sessionStorage.removeItem('muja_legacy_member_login');sessionStorage.removeItem('muja_legacy_member_email');sessionStorage.setItem(REGISTRATION_SHOWN,'true');
-        },100);
-        return;
-    }
-    if(showRegister||(!shown&&!isReg)){setTimeout(function(){var o=document.getElementById('registrationOverlay');if(o){o.classList.add('active');sessionStorage.setItem(REGISTRATION_SHOWN,'true');}},showRegister?100:1800);}
-    if(showRegister&&window.history&&window.history.replaceState)window.history.replaceState({},document.title,'/');
-}
-
-
-function skipRegistration() {
-    document.getElementById('registrationOverlay')?.classList.remove('active');
-    tempRegPhoto = null;
-    var preview = document.getElementById('regPhotoPreview');
-    var placeholder = document.getElementById('regPhotoPlaceholder');
-    if(preview) preview.style.display = 'none';
-    if(placeholder) placeholder.style.display = 'block';
-    var input = document.getElementById('regPhotoInput');
-    if(input) input.value = '';
-    document.getElementById('regName').value = '';
-    document.getElementById('regWhatsapp').value = '';
-    document.getElementById('regEmail').value = '';
-}
-
-function closeRegistration() {
-    document.getElementById('registrationOverlay')?.classList.remove('active');
-    switchAuthTab('register');
-    tempRegPhoto = null;
-}
-
-// Variabel untuk menyimpan foto sementara saat daftar
-var tempRegPhoto = null;
-
-// Fungsi handle foto saat registrasi
-function handleRegPhotoSelect(event) {
-    var file = event.target.files[0];
-    if(!file) return;
-    if(file.size > 500 * 1024) { 
-        alert('⚠️ Ukuran foto maksimal 500KB!'); 
-        event.target.value = ''; 
-        return; 
-    }
-    var reader = new FileReader();
-    reader.onload = function(e) {
-        tempRegPhoto = e.target.result;
-        var preview = document.getElementById('regPhotoPreview');
-        var placeholder = document.getElementById('regPhotoPlaceholder');
-        if(preview) {
-            preview.src = tempRegPhoto;
-            preview.style.display = 'block';
-        }
-        if(placeholder) placeholder.style.display = 'none';
-    };
-    reader.readAsDataURL(file);
-}
-
-// Switch tab antara Daftar dan Login
-function switchAuthTab(tab) {
-    var registerForm = document.getElementById('registerFormState');
-    var loginForm = document.getElementById('loginFormState');
-    var registerBtn = document.getElementById('tabRegisterBtn');
-    var loginBtn = document.getElementById('tabLoginBtn');
-    
-    if(tab === 'register') {
-        registerForm.style.display = 'block';
-        loginForm.style.display = 'none';
-        registerBtn.style.color = 'var(--text-primary)';
-        registerBtn.style.borderBottom = '2px solid var(--ember-500)';
-        loginBtn.style.color = '#242433';
-        loginBtn.style.borderBottom = 'none';
-    } else {
-        registerForm.style.display = 'none';
-        loginForm.style.display = 'block';
-        loginBtn.style.color = 'var(--text-primary)';
-        loginBtn.style.borderBottom = '2px solid var(--ember-500)';
-        registerBtn.style.color = '#242433';
-        registerBtn.style.borderBottom = 'none';
-    }
-}
-
-// Chat WhatsApp admin dengan pesan otomatis dan email akun bila sudah diisi.
-function contactAdminWhatsApp(event) {
-    if(event) event.preventDefault();
-    var email=(document.getElementById('loginEmail')?.value||'').trim().toLowerCase();
-    var message='Halo Admin MUJA PRIME, saya membutuhkan bantuan terkait akun saya.'+(email?'\nEmail akun: '+email:'')+'\nMohon bantu pengaturan password awal atau reset password. Terima kasih.';
-    window.open('https://wa.me/6285148247382?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
-    return false;
-}
-window.contactAdminWhatsApp=contactAdminWhatsApp;
-
-// Fungsi LOGIN
-async function submitLogin() {
-    var email=document.getElementById('loginEmail').value.trim().toLowerCase();
-    var password=document.getElementById('loginPassword')?.value||'';
-    if(!email||!email.includes('@')){alert('Masukkan email yang valid!');return;}
-    var btn=document.getElementById('loginSubmitBtn');btn.disabled=true;btn.innerHTML='⏳ Memeriksa...';
-    try{
-        var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:login',email,password})});
-        var data=await response.json().catch(function(){return {};});
-        if(!response.ok){
-            if(data.code==='LEGACY_PASSWORD_NOT_SET'){window.location.href='/akun-saya/?secure=1&email='+encodeURIComponent(email);return;}
-            throw new Error(data.error||'Login gagal.');
-        }
-        var user=data.user||{};
-        localStorage.setItem('muja_user_registered','true');localStorage.setItem('muja_user_name',user.name||'');
-        localStorage.setItem('muja_user_email',user.email||email);localStorage.setItem('muja_user_whatsapp',user.whatsapp||'');
-        localStorage.setItem('muja_user_poin',String(user.poin||0));
-        if(user.photo)localStorage.setItem('muja_user_photo',user.photo);
-        if(user.registeredAt)localStorage.setItem('muja_user_registered_date',new Date(user.registeredAt).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}));
-        document.getElementById('loginFormState').style.display='none';
-        document.getElementById('regSuccessState').style.display='block';
-        document.getElementById('successMessage').textContent='Selamat datang kembali, '+(user.name||'Pengguna')+'!';
-        updateUserAvatar();setTimeout(function(){window.location.reload();},1000);
-    }catch(e){alert(e.message||'Login gagal.');}
-    finally{btn.disabled=false;btn.innerHTML='Login →';}
-}
-
-
-// MODIFIKASI fungsi submitRegistration (tambahkan simpan foto)
-window.submitRegistration = async function(event) {
-    event.preventDefault();
-    var ni=document.getElementById('regName'),wi=document.getElementById('regWhatsapp'),ei=document.getElementById('regEmail');
-    var pi=document.getElementById('regPassword'),ci=document.getElementById('regPasswordConfirm');
-    if(!ni||!wi||!ei||!pi||!ci){window.location.href='/akun-saya/?register=1';return;}
-    var name=ni.value.trim(),whatsapp=wi.value.trim(),email=ei.value.trim().toLowerCase(),password=pi.value,confirmPassword=ci.value;
-    if(!name||!whatsapp||!email||!password||!confirmPassword){alert('Semua field wajib diisi!');return;}
-    if(password.length<10){alert('Password minimal 10 karakter!');return;}
-    if(password!==confirmPassword){alert('Konfirmasi password tidak sama!');return;}
-    var btn=document.getElementById('regSubmitBtn');if(btn){btn.disabled=true;btn.textContent='Mendaftarkan...';}
-    try{
-        var response=await fetch('/api/db',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'member:register',name,whatsapp,email,password,photo:tempRegPhoto||''})});
-        var data=await response.json().catch(function(){return {};});if(!response.ok)throw new Error(data.error||'Pendaftaran gagal.');
-        var user=data.user||{};localStorage.setItem('muja_user_registered','true');localStorage.setItem('muja_user_name',user.name||name);
-        localStorage.setItem('muja_user_email',user.email||email);localStorage.setItem('muja_user_whatsapp',user.whatsapp||whatsapp);localStorage.setItem('muja_user_poin',String(user.poin||0));
-        if(user.photo)localStorage.setItem('muja_user_photo',user.photo);
-        document.getElementById('registerFormState').style.display='none';document.getElementById('regSuccessState').style.display='block';
-        document.getElementById('successMessage').textContent='Selamat, '+name+'! Akun berhasil dibuat dan diamankan.';
-        updateUserAvatar();setTimeout(function(){window.location.reload();},1000);
-    }catch(e){alert(e.message||'Pendaftaran gagal.');}
-    finally{if(btn){btn.disabled=false;btn.innerHTML='Daftar Sekarang →';}}
-};
-
-// Ekspos fungsi ke global
-window.handleRegPhotoSelect = handleRegPhotoSelect;
-window.switchAuthTab = switchAuthTab;
-window.submitLogin = submitLogin;
-window.submitRegistration=submitRegistration;window.skipRegistration=skipRegistration;window.closeRegistration=closeRegistration;
-            window.refreshUserDataFromFirestore = refreshUserDataFromFirestore;
-
-
 // ========== THEME TOGGLE DENGAN SVG ==========
 const moonIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" width="20" height="20">
   <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.63 20a9 9 0 0 1-9.12-8.78A8.61 8.61 0 0 1 14.17 5 10.17 10.17 0 0 0 5 15a10.23 10.23 0 0 0 10.42 10A10.43 10.43 0 0 0 25 18.9a9.3 9.3 0 0 1-4.37 1.1Z"></path>
@@ -1544,22 +1356,6 @@ window.toggleTheme = toggleTheme;
 window.loadTheme = loadTheme;
 })();
 
-async function confirmedOrders(){
- try{
-   const r=await fetch('/api/db',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'shop:recent'})});
-   if(!r.ok)return;
-   const {items}=await r.json();
-   if(!items?.length)return;
-   const recent=document.getElementById('confirmedOrders');
-   for(const item of items){
-     const line=document.createElement('li');
-     line.textContent=item.buyer+' · '+item.product;
-     recent.querySelector('ul').append(line);
-   }
-   recent.hidden=false;
- }catch{}
-}
-// Legacy recent-order fetch disabled during recovery.
 </script>
     
 
@@ -1574,6 +1370,6 @@ if ('serviceWorker' in navigator) {
 
 <!-- Install APK mengambang dihapus. Tombol install dipindahkan ke halaman akun-saya. -->
     <script src="/liquid-icons.js?v=20260603-theme-persist-v4" defer></script>
-    <script src="/ai-chat-global.js?v=mp4"></script>
+    
 </body>
 </html>

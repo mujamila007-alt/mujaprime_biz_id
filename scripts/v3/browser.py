@@ -1,0 +1,68 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import subprocess,urllib.request,mimetypes,json,os
+from urllib.parse import urlparse
+from PIL import Image
+Image.new('RGB',(80,80),'navy').save('test.jpg')
+server=subprocess.Popen(['node','scripts/v3/server.mjs'],stdout=subprocess.PIPE,text=True)
+pw=server.stdout.readline().strip()
+host='https://www.mujaprime.biz.id'
+def serve(route):
+ r=route.request
+ path=urlparse(r.url).path
+ if not r.url.startswith(host+'/'):return route.abort()
+ if path=='/api/recovery-catalog':return route.fulfill(json={'ok':True,'checkoutEnabled':False,'products':[dict(id='p',name='Produk Uji',price=10000,stock=8,category='Demo',kind='direct',poinReward=50)]})
+ if path.startswith('/api/') and r.method=='POST':
+  h={'origin':host,'cookie':r.all_headers().get('cookie',''),'content-type':'application/json'}
+  try:res=urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8176'+path,data=r.post_data_buffer,headers=h))
+  except urllib.error.HTTPError as e:res=e
+  if res.status>=400:print(path,json.loads(r.post_data)['action'],res.status)
+  return route.fulfill(status=res.status,body=res.read(),headers=dict(res.headers))
+ f=Path('.'+path+('index.html' if path.endswith('/') else ''))
+ if f.is_file():return route.fulfill(path=str(f))
+ route.fulfill(status=404,body='')
+try:
+ with sync_playwright() as p:
+  browser=p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--no-sandbox'])
+  for w in [360,1366]:
+   page=browser.new_page(viewport={'width':w,'height':820})
+   page.route('**/*',serve)
+   page.set_default_timeout(8000)
+   page.on('pageerror',lambda e: print('ERROR',e))
+   page.on('dialog',lambda d:(print(d.type),d.accept()))
+   goto=lambda u:page.goto(host+u)
+   click=lambda i:page.locator(i).first.click()
+   fill=lambda i,t:page.fill('#'+i,t)
+   goto('/')
+   goto('/akun-saya/')
+   click('#chooseRegister')
+   email=str(w)+'@example.invalid'
+   for k,v in [('regName','Nama Tes'),('regWa','08123456789'),('regEmail',email),('regPassword',pw),('regPasswordConfirm',pw)]:fill(k,v)
+   click('#regBtn')
+   click('dialog[open] button')
+   fill('loginPassword',pw); click('#loginBtn')
+   page.wait_for_selector('#registeredState')
+   page.reload();page.wait_for_selector('#registeredState')
+   click('[onclick="openSettingsModal()"]');click('[onclick*="openEditModal"]')
+   fill('editName','Profil Tes');click('[onclick="saveEdit()"]')
+   page.wait_for_function("document.getElementById('profileName')?.textContent==='Profil Tes'")
+   print('account',w)
+   for method in ['qris','dana','gopay','bsi']:
+    goto('/detail-produk.html?id=p');click('.buy-card .btn-buy')
+    click('[data-method="'+method+'"]')
+    click('#paymentOverlay button[type=submit]')
+    page.wait_for_selector('#qrCode svg' if method=='qris' else '#targetNumber')
+    page.set_input_files('#paymentProof','test.jpg')
+    assert page.evaluate("document.documentElement.scrollWidth")<=w+1;print(w,method,page.inner_text('#totalAmount'),page.evaluate('document.documentElement.scrollWidth'))
+    click('#verifyBtn');page.wait_for_selector('#registeredState')
+   goto('/admin.html');fill('passwordInput',pw);click('#loginScreen button')
+   page.get_by_text('Periksa bukti').first.click()
+   page.get_by_text('Dana sudah masuk, setujui').first.click()
+   page.get_by_text('Lunas',exact=False).first.wait_for()
+   goto('/akun-saya/');page.wait_for_selector('#registeredState')
+   assert page.inner_text('#userPoin')=='50'
+   click('[onclick="openSettingsModal()"]');click('[onclick="doLogout()"]');page.wait_for_selector('#chooseRegister')
+   page.close()
+except Exception as e:
+ import traceback;print(type(e).__name__,traceback.extract_tb(e.__traceback__)[0].lineno);raise SystemExit(1)
+finally:server.terminate()

@@ -1,17 +1,6 @@
 (() => {
   const el=id=>document.getElementById(id);
   const {methods,rupiah,total}=MujaMethods;
-  const loadOrder=window.loadPaymentData;
-  window.loadPaymentData=async()=>{
-    const method=sessionStorage.getItem('payment_method');
-    if(!sessionStorage.getItem('payment_product_id')||!Object.hasOwn(methods,method)){
-      el('emptyPayment').hidden=false;
-      return false;
-    }
-    const loaded=await loadOrder();
-    el('paymentContainer').hidden=!loaded;
-    return loaded;
-  };
   const configuredDetail=window.renderPaymentDetail;
   const button=el('verifyBtn');
   let valid=false,reading=false,tipTimer;
@@ -60,10 +49,12 @@
     el('adjustment').hidden=price===amount;
     const source=el('paymentDetail');
     try{
-      if(!Object.hasOwn(methods,method))throw Error();
+      if(amount!==paymentData.amount||!Object.hasOwn(methods,method))throw Error();
       // Reuse the configured destination and exact original QR matrix. Never interpolate a product name as HTML.
       paymentData.productName='';
       configuredDetail();
+      const logo=source.querySelector('img');
+      if(logo)el('payTitle').prepend(logo);
       const value=source.querySelector('div')?.textContent.trim();
       if(qr){
         const svg=source.querySelector('svg.qris-image');
@@ -94,9 +85,9 @@
   window.renderPaymentDetail=showDetail;
   el('changeMethod').onclick=()=>{
     if(uploadedImageBase64||reading||isTimeUp)return;
-    MujaMethods.open({name:paymentData.productName,price:paymentData.price},paymentData.method,key=>{
+    MujaMethods.open({name:paymentData.productName,price:paymentData.price},paymentData.method,async key=>{
       if(isTimeUp)throw Error('Waktu pembayaran habis.');
-      sessionStorage.setItem('payment_method',key);
+      const updated=await muja('method',{id:paymentData.id,method:key});paymentData.amount=updated.amount;
       paymentData.method=key;
       showDetail();
     },'Gunakan metode ini');
@@ -167,4 +158,30 @@
     el('warningText').textContent='Waktu habis. Jika sudah transfer, jangan bayar ulang. Hubungi admin melalui Bantuan.';
     updateControls();
   }).observe(el('countdownTimer'),{childList:true});
+
+  async function start(){
+    const id=new URLSearchParams(location.search).get('id');
+    if(!id)throw Error('Pesanan tidak ditemukan.');
+    const o=await muja('order',{id});
+    paymentData={...o,productName:o.title};
+    el('paymentContainer').hidden=false;
+    el('productName').textContent=o.title;
+    if(o.state!=='waiting'){location.replace('/akun-saya/');return}
+    function tick(){
+      const left=Math.max(0,Math.ceil((o.expires-Date.now())/1000));
+      isTimeUp=!left;
+      el('countdownTimer').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+      if(isTimeUp){clearInterval(countdownInterval);updateControls()}
+    }
+    countdownInterval=setInterval(tick,1000);tick();showDetail();
+    button.onclick=async()=>{
+      if(button.disabled)return;
+      button.dataset.submitting='1';updateControls();
+      try{
+        await muja('proof',{id,method:paymentData.method,amount:paymentData.amount,photo:uploadedImageBase64});
+        location.replace('/akun-saya/');
+      }catch(e){el('warningText').textContent=e.message;button.dataset.submitting='0';updateControls()}
+    };
+  }
+  start().catch(e=>{el('emptyPayment').hidden=false;el('statusMessage').textContent=e.message});
 })();

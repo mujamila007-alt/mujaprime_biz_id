@@ -3,6 +3,10 @@ const allowedPost=new Set(["/api/auth/login","/api/auth/logout","/api/ai"]);
 export async function onRequest(context){
  const {request}=context;
  const path=new URL(request.url).pathname.replace(/\/+$/,"");
+ if(context.env?.MP_V3==="true"){
+  if(["/api/v3","/api/auth/login","/api/auth/logout","/api/recovery-catalog","/api/recovery-image"].includes(path))return context.next();
+  return Response.json({error:"Endpoint nonaktif"},{status:410,headers:{"Cache-Control":"no-store"}});
+ }
  if(path==="/api/shop"&&context.env?.SHOP_ENABLED==="true"&&request.method==="POST"&&new URL(request.url).origin==="https://www.mujaprime.biz.id"&&request.headers.get("Origin")==="https://www.mujaprime.biz.id")return context.next();
  if(request.method==="POST"&&path==="/api/customer-login"&&context.env?.LEGACY_RECOVERY_ENABLED==="true"&&context.env?.LEGACY_PILOT_ENABLED==="true"&&new URL(request.url).origin==="https://www.mujaprime.biz.id"&&request.headers.get("Origin")===new URL(request.url).origin)return context.next();
  if(request.method==="POST"&&path==="/api/recovery-reset"&&context.env?.LEGACY_PASSWORD_RESET_ENABLED==="true"&&new URL(request.url).origin==="https://www.mujaprime.biz.id"&&request.headers.get("Origin")===new URL(request.url).origin)return context.next();
