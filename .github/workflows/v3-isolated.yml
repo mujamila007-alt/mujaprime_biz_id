@@ -18,3 +18,12 @@ jobs:
       - run: node --test tests/v3.test.mjs
       - run: python -m pip install playwright pillow
       - run: CHROME=$(which google-chrome) python scripts/v3/browser.py
+      - name: Browser integration with isolated Turso lab when configured
+        env:
+          MP_V3_LAB_TOKEN: ${{ secrets.MP_V3_LAB_TOKEN }}
+        run: |
+          if [ -z "$MP_V3_LAB_TOKEN" ]; then
+            echo "::notice::Turso integration skipped (missing lab credential)"
+            exit 0
+          fi
+          CHROME=$(which google-chrome) python scripts/v3/browser.py --lab
