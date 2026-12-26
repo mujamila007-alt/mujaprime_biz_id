@@ -183,5 +183,5 @@ async function handle({request:r,env}){
  }else requireOk(a==='order');
  const order=await one('SELECT '+fields+' FROM v3_orders WHERE id=? AND member=?',id,u.id);
  requireOk(order,404);
- return reply(order);
+ return reply({...order,serverTime:Date.now()});
 }

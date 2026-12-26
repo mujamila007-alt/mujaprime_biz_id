@@ -114,3 +114,31 @@ test('legacy routes closed only after cutover, off switch blocks V3',async()=>{
  const off=await onRequest({request:new Request(origin+'/api/v3'),env:{MP_V3:'false'}});
  assert.equal(off.status,503);
 });
+
+test('last unit, expired reservation, disabled method and changed amount',async t=>{
+ t.mock.method(globalThis,'fetch',transport);
+ const previous=env.TRANSACTION_HOLD;
+ env.TRANSACTION_HOLD="false";
+ t.after(()=>{env.TRANSACTION_HOLD=previous;db.exec('UPDATE v3_methods SET enabled=1')});
+ const creds={email:'stock@example.invalid',name:'Stock test',wa:'08123456789',password:crypto.randomUUID()};
+ await call('register',creds);
+ const {cookie}=await call('login',creds);
+ db.exec("INSERT INTO products VALUES('last','Final unit',10000,1,1,NULL,'direct')");
+ const buy={product:'last',key:crypto.randomUUID(),method:'dana',price:10000};
+ const first=await call('buy',buy,cookie);
+ await call('buy',{...buy,key:crypto.randomUUID()},cookie,409);
+ db.prepare('UPDATE v3_orders SET expires=1 WHERE id=?').run(first.id);
+ assert.equal((await call('order',{id:first.id},cookie)).state,'expired');
+ await call('method',{id:first.id,method:'qris'},cookie,409);
+ db.exec("UPDATE v3_methods SET enabled=0 WHERE id='bsi'");
+ await call('buy',{...buy,key:crypto.randomUUID(),method:'bsi'},cookie,409);
+ const {id}=await call('buy',{...buy,key:crypto.randomUUID()},cookie);
+ await call('method',{id,method:'bsi'},cookie,409);
+ const updated=await call('method',{id,method:'qris'},cookie);
+ assert.equal(updated.amount,10452);
+ assert.ok(updated.serverTime>=updated.created && updated.serverTime<updated.expires);
+ const photo='data:image/jpeg;base64,'+Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(110),Buffer.from([255,217])]).toString('base64');
+ await call('proof',{id,method:'qris',amount:10000,photo},cookie,409);
+ await call('proof',{id,method:'dana',amount:10000,photo},cookie,409);
+ await call('proof',{id,method:'qris',amount:10452,photo},cookie);
+});

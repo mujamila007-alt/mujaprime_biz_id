@@ -27,7 +27,7 @@
   copyWith('copyTotal','totalAmount');
   copyWith('copyTarget','targetNumber');
   el('getHelp').onclick=()=>el('support').showModal();
-  el('talk').onclick=()=>{el('support').close();window.toggleChat()};
+  el('talk').onclick=()=>{location.assign('/kontak/')};
   function updateControls(){
     const locked=isTimeUp||button.dataset.submitting==='1';
     el('changeMethod').disabled=locked||reading||!!uploadedImageBase64;
@@ -88,7 +88,8 @@
     if(uploadedImageBase64||reading||isTimeUp)return;
     MujaMethods.open({name:paymentData.productName,price:paymentData.price},paymentData.method,async key=>{
       if(isTimeUp)throw Error('Waktu pembayaran habis.');
-      const updated=await muja('method',{id:paymentData.id,method:key});paymentData.amount=updated.amount;
+      const updated=await muja('method',{id:paymentData.id,method:key});if(isTimeUp||updated.state!=='waiting')throw Error('Periksa status pesanan di Akun Saya.');
+      paymentData.amount=updated.amount;
       paymentData.method=key;
       showDetail();
     },'Gunakan metode ini',available);
@@ -163,27 +164,41 @@
   async function start(){
     const id=new URLSearchParams(location.search).get('id');
     if(!id)throw Error('Pesanan tidak ditemukan.');
+    const requestedAt=performance.now();
     const o=await muja('order',{id});
+    if(o.state!=='waiting'){location.replace('/akun-saya/');return}
+    const deadline=requestedAt+o.expires-o.serverTime;
     available=(await muja('methods')).methods;
     if(o.state==='waiting'&&!available.includes(o.method))throw Error('Metode nonaktif. Jika sudah membayar, hubungi admin.');
     paymentData={...o,productName:o.title};
     el('paymentContainer').hidden=false;
     el('productName').textContent=o.title;
-    if(o.state!=='waiting'){location.replace('/akun-saya/');return}
     function tick(){
-      const left=Math.max(0,Math.ceil((o.expires-Date.now())/1000));
+      const left=Math.max(0,Math.ceil((deadline-performance.now())/1000));
       isTimeUp=!left;
       el('countdownTimer').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-      if(isTimeUp){clearInterval(countdownInterval);updateControls()}
+      if(isTimeUp){
+        clearInterval(countdownInterval);
+        el('qrBlock').hidden=el('transferBlock').hidden=true;
+        el('copyTarget').disabled=el('copyTotal').disabled=true;
+        el('paymentOverlay')?.close();
+        updateControls();
+      }
     }
-    countdownInterval=setInterval(tick,1000);tick();showDetail();
+    countdownInterval=setInterval(tick,1000);tick();if(!isTimeUp)showDetail();
     button.onclick=async()=>{
       if(button.disabled)return;
       button.dataset.submitting='1';updateControls();
       try{
         await muja('proof',{id,method:paymentData.method,amount:paymentData.amount,photo:uploadedImageBase64});
         location.replace('/akun-saya/');
-      }catch(e){el('warningText').textContent=e.message;button.dataset.submitting='0';updateControls()}
+      }catch(e){
+        // A lost response may follow a successful insert. Read back before allowing a retry.
+        const current=await muja('order',{id}).catch(()=>null);
+        if(current&&current.state!=='waiting'){location.replace('/akun-saya/');return}
+        el('warningText').textContent=e.message+' Periksa Akun Saya sebelum mencoba lagi. Jangan transfer ulang.';
+        button.dataset.submitting='0';updateControls();
+      }
     };
   }
   start().catch(e=>{el('emptyPayment').hidden=false;el('statusMessage').textContent=e.message});
