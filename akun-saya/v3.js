@@ -15,7 +15,7 @@ function switchTab(tab){
   else el(id).style.display=on?'block':'none';
  }
  el('accessTitle').textContent=login?'Masuk ke akun':'Buat akun';
- el('accessLead').textContent=login?'Gunakan metode yang dipilih saat mendaftar.':'Akun baru dimulai tanpa riwayat transaksi lama.';
+ el('accessLead').textContent=login?'Masuk dengan email atau Google sesuai pilihan saat daftar.':'Daftar sekali. Kamu tetap masuk selama 7 hari di perangkat ini.';
 }
 async function resize(file){
  if(!file)return null;
@@ -26,14 +26,14 @@ async function resize(file){
  img.close();
  return canvas.toDataURL('image/jpeg',.8);
 }
-function saveCode(code){
+function saveCode(code,afterSave){
  const panel=document.createElement('dialog'),text=document.createElement('p'),button=document.createElement('button');
  text.textContent='Simpan kode pemulihan sekali pakai ini di tempat aman. Kode hanya ditampilkan sekali.';
  const field=document.createElement('input');
  field.value=code;field.readOnly=true;field.onclick=()=>field.select();
- field.style.width='100%';button.textContent='Sudah disimpan, lanjut masuk';button.className='submit-access';
+ field.style.width='100%';button.textContent=afterSave?'Sudah disimpan, lanjutkan':'Sudah disimpan, lanjut masuk';button.className='submit-access';
  button.onclick=()=>panel.close();panel.oncancel=e=>e.preventDefault();
- panel.onclose=()=>{panel.remove();switchTab('login');el('manualLogin').hidden=false;el('chooseLogin').hidden=true};
+ panel.onclose=()=>{panel.remove();if(afterSave)return afterSave();switchTab('login');el('manualLogin').hidden=false;el('chooseLogin').hidden=true};
  panel.append(text,field,button);document.body.append(panel);panel.showModal();
 }
 async function googleEntry(){
@@ -68,9 +68,18 @@ function entry(){
  });
  el('manualRegister').onsubmit=handle(async()=>{
   if(value('regPassword')!==value('regPasswordConfirm'))throw Error('Kata sandi tidak sama.');
-  const email=value('regEmail');
-  const {recovery}=await muja('register',{name:value('regName'),wa:value('regWa'),email,credential:await customerCredential(email,value('regPassword')),photo:await resize(el('regPhoto').files[0])});
-  el('manualRegister').reset();el('loginEmail').value=email;saveCode(recovery);
+  const email=value('regEmail').trim();
+  const credential=await customerCredential(email,value('regPassword'));
+  const {recovery}=await muja('register',{name:value('regName'),wa:value('regWa'),email,credential,photo:await resize(el('regPhoto').files[0])});
+  el('manualRegister').reset();el('loginEmail').value=email;
+  // Never persist the password or derived credential on the device.
+  saveCode(recovery,async()=>{
+   try{await muja('login',{email,credential});enter()}
+   catch{
+    switchTab('login');el('manualLogin').hidden=false;el('chooseLogin').hidden=true;
+    el('accessLead').textContent='Akun sudah dibuat. Masukkan kata sandi untuk melanjutkan.';
+   }
+  });
  });
  el('manualLogin').onsubmit=handle(async()=>{await muja('login',{email:value('loginEmail'),credential:await customerCredential(value('loginEmail'),value('loginPassword'))});enter()});
  el('recoverV3').onclick=handle(async()=>{
@@ -103,8 +112,8 @@ function historyV3(kind,items){
  }
 }
 function account({user:u,orders,redemptions}){
- document.body.classList.remove('account-entry');el('registeredState').style.display='block';
- for(const [id,text] of Object.entries({infoName:u.name,profileName:u.name,userPoin:u.points,walletValue:rupiahV3(u.wallet),infoEmail:u.email,infoWa:u.wa||'Belum diisi',infoDate:date(u.created),memberSinceText:'Bergabung '+date(u.created)}))el(id).textContent=text;
+ document.body.classList.add('signed-in');document.body.classList.remove('account-entry');el('registeredState').style.display='block';
+ for(const [id,text] of Object.entries({infoName:u.name,profileName:u.name,userPoin:u.points,walletValue:rupiahV3(u.wallet),infoEmail:u.email,infoWa:u.wa||'Belum diisi',infoDate:date(u.created),memberSinceText:'Sejak '+date(u.created)}))el(id).textContent=text;
  if(u.photo){el('profileAvatar').style.background='center / cover url('+u.photo+')';el('profileInitial').style.display='none'}
  window.openEditModal=()=>{el('editName').value=u.name;el('editWa').value=u.wa;el('editEmailInput').value=u.email;el('editModal').classList.add('open')};
  window.closeEditModal=()=>el('editModal').classList.remove('open');
@@ -122,6 +131,7 @@ function account({user:u,orders,redemptions}){
  if(u.usesGoogle)el('settingsPanelSecurity').querySelector('.setting-card').textContent='Kelola sandi dan pemulihan melalui akun Google Anda.';
  historyV3('Order',orders);historyV3('Redeem',redemptions);
 }
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 muja('me').then(account).catch(e=>{
  if(e.status===401)entry();
  else {el('loadingState').textContent=e.message;return}

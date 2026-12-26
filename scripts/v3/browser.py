@@ -85,6 +85,16 @@ try:
    page.wait_for_selector('#regPhotoPreview')
    click('#regBtn')
    click('dialog[open] button')
+   # A fresh registration leads directly to the member view.
+   page.wait_for_selector('#registeredState')
+   assert page.text_content('#infoEmail')==email
+   assert page.text_content('#userPoin')=='0'
+   assert page.text_content('#orderHistoryCount')=='0'
+   assert page.text_content('#redeemHistoryCount')=='0'
+   click('[onclick="openSettingsModal()"]')
+   assert page.locator('#settingsModal .settings-tab').count()==5
+   click('[onclick="doLogout()"]');page.wait_for_selector('#chooseRegister')
+   click('#tabLogin');click('#chooseLogin');fill('loginEmail',email)
    fill('loginPassword',pw); click('#loginBtn')
    page.wait_for_selector('#registeredState')
    page.context.close()
@@ -96,6 +106,13 @@ try:
    page.wait_for_function("document.getElementById('profileName')?.textContent==='Profil Tes'")
    assert 'data:image/jpeg' in page.locator('#profileAvatar').evaluate('e=>e.style.backgroundImage')
    capture('account')
+   click('[onclick="openSettingsModal()"]')
+   page.wait_for_selector('#settingsPanelProfile.active')
+   capture('settings')
+   for panel in ['theme','language','orders','redeems','profile']:
+    click('[data-settings-tab="'+panel+'"]')
+    page.wait_for_selector('#settingsPanel'+panel.capitalize()+'.active')
+   click('#settingsModal .modal-close-btn')
    goto('/user-join/')
    page.wait_for_function("!document.getElementById('joinButton').disabled")
    assert page.input_value('#userEmail')==email

@@ -144,7 +144,7 @@
         }
         .hero-profile::before {
             content:'';
-            position:absolute; top:0; left:0; right:0; hepoin-stripight:3px;
+            position:absolute; top:0; left:0; right:0; height:3px;
             background:linear-gradient(90deg,var(--ember-600),var(--ember-400),var(--gold-400));
         }
         .hero-top { display:flex; align-items:center; gap:14px; margin-bottom:16px; }
@@ -673,6 +673,35 @@
 <link rel="stylesheet" href="/toko.css?v=mp4">
 <link rel="stylesheet" href="/akun-saya/member.css">
 <script src="/pwa-v3.js" defer></script><link rel="stylesheet" href="/original-v32.css">
+<style>
+/* Account view from the original desktop recording. */
+body.signed-in:not(.light-mode) #registeredState .hero-profile{background:linear-gradient(125deg,#141d24,#1b1e24)!important;border:1px solid #ffffff12!important;box-shadow:none!important}
+body.signed-in #registeredState .hero-profile::before{display:none}
+body.signed-in #registeredState .profile-name{font-weight:800!important;overflow-wrap:anywhere}
+body.signed-in #registeredState .profile-meta{min-width:0}
+body.signed-in #registeredState .avatar-wrap{flex-shrink:0}
+body.signed-in:not(.light-mode) #registeredState .profile-badge{color:var(--ember-300)!important;background:#ff7c3414!important}
+body.signed-in:not(.light-mode) #registeredState .poin-strip{background:linear-gradient(110deg,#352822,#282323)!important;border:1px solid #ff91462b!important}
+body.signed-in #registeredState :is(.quick-action svg,.poin-value){color:var(--ember-400)!important}
+body.signed-in:not(.light-mode) #registeredState .quick-action{background:linear-gradient(#1c202b,#191c27)!important;border:1px solid #ffffff10!important}
+body.signed-in:not(.light-mode) #registeredState .quick-action:is(:hover,:focus-visible){background:#33251f!important;border-color:var(--ember-400)!important}
+body.signed-in #settingsModal .settings-tab.active{background:linear-gradient(110deg,var(--ember-500),var(--gold-500))!important;color:white!important}
+body.signed-in:not(.light-mode) #settingsModal .settings-modal-lg{background:linear-gradient(120deg,#141e2b,#201a2b)!important}
+#settingsPanelSecurity{margin:10px 0}
+#settingsPanelSecurity summary{cursor:pointer;padding:10px 0;font-weight:600}
+#settingsPanelProfile .setting-sub{margin-block:10px}
+#registeredState .info-row>*{min-width:0;overflow-wrap:anywhere}
+@media(min-width:1024px){
+ html body.signed-in.member-page #header :is(.store-search,.header-actions){display:none!important}
+ html body.signed-in.member-page #header .site-title{font-size:clamp(22px,1.9vw,34px)!important;letter-spacing:.08em!important}
+ html body.signed-in.member-page .muja-sidebar .sidebar-menu{justify-content:space-evenly!important;gap:0!important}
+ html body.signed-in.member-page .muja-sidebar .sidebar-menu a{font-size:clamp(11px,.85vw,15px)!important;padding:10px 5px!important;white-space:nowrap!important}
+ html body.signed-in.member-page .muja-sidebar .sidebar-menu a svg{display:none!important}
+ html body.signed-in.member-page main.container{max-width:clamp(810px,60vw,1140px)!important}
+ html body.signed-in #settingsModal .settings-modal-lg{width:min(94vw,1000px)!important;max-width:74vw!important;padding:24px!important}
+ html body.signed-in #settingsModal .settings-modal-body{grid-template-columns:32% minmax(0,1fr)}
+}
+</style>
 </head>
 <body>
 
@@ -840,7 +869,7 @@
                     <div>
                         <div class="poin-label">Poin Loyalitas</div>
                         <div class="poin-value" id="userPoin">0</div>
-                        <div class="poin-label">Saldo <strong id="walletValue"></strong></div>
+
                     </div>
                 </div>
 </div>
@@ -1019,7 +1048,7 @@
         <div class="settings-modal-body">
         <div class="settings-tabs">
             <button class="settings-tab active" data-settings-tab="profile" onclick="switchSettingsTab('profile')">Profil</button>
-            <button class="settings-tab" data-settings-tab="security" onclick="switchSettingsTab('security')">Keamanan</button>
+
             <button class="settings-tab" data-settings-tab="theme" onclick="switchSettingsTab('theme')">Tema Warna</button>
             <button class="settings-tab" data-settings-tab="language" onclick="switchSettingsTab('language')">Bahasa</button>
             <button class="settings-tab" data-settings-tab="orders" onclick="switchSettingsTab('orders')">Pesanan</button>
@@ -1034,9 +1063,9 @@
                 <div class="setting-sub">Ubah nama dan WhatsApp. Ketuk foto profil untuk menggantinya.</div>
                 <button class="btn btn-primary" onclick="closeSettingsModal(); openEditModal();">Edit Profil</button>
             </div>
-            <button class="btn-logout" onclick="doLogout()">Keluar dari Akun</button>
-        </div>
-        <div class="settings-panel" id="settingsPanelSecurity">
+            <p class="setting-sub">Saldo akun <strong id="walletValue"></strong></p>
+            <details id="settingsPanelSecurity">
+            <summary>Keamanan akun</summary>
             <div class="setting-card">
                 <div class="setting-title">Ubah Password</div>
                 <div class="setting-sub">Masukkan password saat ini, lalu buat password baru minimal 10 karakter. Untuk akun yang dibuat lewat Google tanpa password, gunakan Login dengan Google. Hubungi admin jika ingin membuat password MUJA PRIME.</div>
@@ -1045,11 +1074,13 @@
                 <div class="field"><label>Konfirmasi Password Baru</label><input id="confirmMemberPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Ulangi password baru"></div>
                 <button class="btn btn-primary" id="changeMemberPasswordBtn" type="button" onclick="changeMemberPassword()">Simpan Password Baru</button>
             </div>
+            </details>
+            <button class="btn-logout" onclick="doLogout()">Keluar dari Akun</button>
         </div>
 
         <div class="settings-panel" id="settingsPanelTheme">
             <div class="setting-card">
-                <div class="setting-title">Rubah Thema Warna</div>
+                <div class="setting-title">Tema Warna</div>
                 <div class="setting-sub">Pilih warna utama situs/aplikasi tanpa memakai Google Translate.</div>
                 <div class="color-grid" id="colorGrid">
                     <button class="color-choice" data-color="orange" onclick="selectColorTheme('orange')"><span class="color-dot" style="background:linear-gradient(135deg,#ff6b2b,#f7d46a)"></span>Orange</button>
@@ -1066,7 +1097,7 @@
 
         <div class="settings-panel" id="settingsPanelLanguage">
             <div class="setting-card">
-                <div class="setting-title">Rubah Bahasa Manual</div>
+                <div class="setting-title">Bahasa</div>
                 <div class="setting-sub">Bahasa disimpan manual di browser. Tidak memakai deteksi otomatis Google.</div>
                 <div class="lang-grid">
                     <button class="lang-choice" data-lang="id" onclick="selectLanguage('id')">Indonesia</button>
@@ -1078,7 +1109,7 @@
         <div class="settings-panel" id="settingsPanelOrders">
             <div class="setting-card">
                 <div class="setting-title">Riwayat Pesanan</div>
-                <div class="setting-sub">Pesanan yang terhubung dengan email/WhatsApp akun ini.</div>
+                <div class="setting-sub">Pesanan yang dibuat dari akun ini.</div>
                 <div class="history-list" id="settingsOrderHistoryList"><div class="empty-state-mini">Memuat...</div></div>
             </div>
         </div>
@@ -1142,7 +1173,7 @@
     }
     window.selectLanguage = function(lang){ lss('muja_lang', lang); applyLanguage(lang); };
     function initAccountPrefs(){ applyAccountColor(ls('muja_account_color_theme', ls('muja_accent_color','orange'))); applyLanguage(ls('muja_lang','id')); }
-    window.openSettingsModal = function(){ initAccountPrefs(); var m=qs('settingsModal'); if(m) m.classList.add('open'); };
+    window.openSettingsModal = function(){ initAccountPrefs(); var device=qs("pref-dark")?.closest(".setting-card"); if(device)qs("settingsPanelTheme").append(device); var m=qs('settingsModal'); if(m) m.classList.add('open'); };
     window.closeSettingsModal = function(){ var m=qs('settingsModal'); if(m) m.classList.remove('open'); };
     window.switchSettingsTab = function(tab){
         document.querySelectorAll('.settings-tab').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-settings-tab')===tab); });
@@ -1154,5 +1185,5 @@ initAccountPrefs();
 })();
 </script>
 <script src="/v3.js?v=32"></script>
-<script src="/akun-saya/v3.js?v=32"></script>
+<script src="/akun-saya/v3.js?v=33"></script>
 <script defer src="/cart-v3.js?v=32"></script><script defer src="/ai-chat-global.js?v=32"></script></body></html>
