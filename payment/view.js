@@ -166,7 +166,12 @@
     if(!id)throw Error('Pesanan tidak ditemukan.');
     const requestedAt=performance.now();
     const o=await muja('order',{id});
-    try{localStorage.removeItem('mp32:'+o.member+':'+o.product)}catch{}
+    // An old payment tab must never clear a later checkout's retry key.
+    const slot='mp32:'+o.member+':'+o.product;
+    const clearPending=()=>{
+      if(o.request&&JSON.parse(localStorage.getItem(slot)||'null')?.key===o.request)localStorage.removeItem(slot);
+    };
+    try{if(navigator.locks)await navigator.locks.request(slot,clearPending);else clearPending()}catch{}
     if(o.state!=='waiting'){location.replace('/akun-saya/');return}
     const deadline=requestedAt+o.expires-o.serverTime;
     available=(await muja('methods')).methods;

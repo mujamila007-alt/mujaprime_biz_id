@@ -252,7 +252,7 @@ async function handle({request:r,env}){
  }else if(a==='proof'){
   requireOk(await one("INSERT OR IGNORE INTO v3_proofs SELECT id,?,? FROM v3_orders WHERE id=? AND member=? AND state='waiting' AND expires>? AND method=? AND amount=? RETURNING purchase",jpeg(b.photo,950000),now,id,u.id,now,b.method,b.amount),409,'Periksa kembali status dan nominal pesanan.');
  }else requireOk(a==='order');
- const order=await one('SELECT '+fields+' FROM v3_orders WHERE id=? AND member=?',id,u.id);
+ const order=await one('SELECT '+fields+',request FROM v3_orders WHERE id=? AND member=?',id,u.id);
  requireOk(order,404);
  return reply({...order,member:u.id,serverTime:Date.now()});
 }

@@ -18,3 +18,13 @@ http.createServer(async(req,res)=>{
  if(!process.send && process.stdout.isTTY)throw Error('Use scripts/v3/browser.py');
  process.stdout.write(JSON.stringify([env.ADMIN_PASSWORD,product])+'\n');
 });
+
+if(process.argv.includes('--lab'))process.stdin.once('data',async signal=>{
+ if(signal.toString().trim()!=='verify')process.exit(1);
+ try{
+  const {verifyLedger}=await import('./turso-lab.mjs');
+  await verifyLedger(env,product);
+  process.exitCode=0;
+ }catch{console.error('Lab ledger restore failed');process.exitCode=1}
+ process.stdout.write('',()=>process.exit(process.exitCode));
+});

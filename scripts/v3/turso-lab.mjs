@@ -30,3 +30,40 @@ export async function configureLab(env){
  ]);
  return product;
 }
+
+// Back up only the current run's synthetic purchase ledger. Never export users,
+// session keys, credentials or images. No remote writes during restoration.
+export async function verifyLedger(env,product){
+ const {DatabaseSync,backup}=await import('node:sqlite');
+ const {mkdtempSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ if(!/^ci-[a-f0-9-]{36}$/.test(product))throw Error('Invalid fixture');
+ const [res]=await tursoExecute(env,[{sql:`SELECT o.id,o.method,o.amount,o.state,
+   length(f.jpeg),coalesce(p.delta,0) FROM v3_orders o
+   LEFT JOIN v3_proofs f ON f.purchase=o.id
+   LEFT JOIN v3_points p ON p.id=o.id AND p.member=o.member
+   WHERE o.product=? ORDER BY o.id`,args:[product]}]);
+ const rows=res.response.result.rows.map(row=>row.map(x=>x.type==='integer'?Number(x.value):x.value));
+ if(rows.length!==8)throw Error('Unexpected lab order count');
+ const dir=mkdtempSync(join(tmpdir(),'mp32-')),file=join(dir,'ledger.sqlite');
+ const db=new DatabaseSync(':memory:');
+ try{
+  db.exec(`CREATE TABLE ledger(id TEXT PRIMARY KEY, method TEXT NOT NULL, amount INTEGER NOT NULL,
+   state TEXT NOT NULL, proofBytes INTEGER NOT NULL CHECK(proofBytes>0),
+   points INTEGER NOT NULL CHECK((state='paid' AND points=50) OR (state='review' AND points=0))) STRICT`);
+  const insert=db.prepare('INSERT INTO ledger VALUES (?,?,?,?,?,?)');
+  for(const row of rows)insert.run(...row);
+  await backup(db,file);
+  const restored=new DatabaseSync(file,{readOnly:true});
+  try{
+   const copy=restored.prepare('SELECT * FROM ledger ORDER BY id').all().map(r=>Object.values(r));
+   if(restored.prepare('PRAGMA integrity_check').get().integrity_check!=='ok' ||
+     JSON.stringify(copy)!==JSON.stringify(rows) ||
+     copy.filter(r=>r[3]==='paid').length!==2 ||
+     ['qris','dana','gopay','bsi'].some(m=>copy.filter(r=>r[1]===m&&r[2]===(m==='qris'?10452:10000)).length!==2))
+     throw Error('Lab ledger verification failed');
+   console.log('Lab ledger restored: 8 orders, 8 proofs referenced, 2 paid, 100 points, integrity OK');
+  }finally{restored.close()}
+ }finally{db.close();rmSync(dir,{recursive:true,force:true})}
+}

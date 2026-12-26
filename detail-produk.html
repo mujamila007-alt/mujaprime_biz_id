@@ -619,18 +619,25 @@ async function openPaymentDialog(){
  if(!methods.length)return showToast('Metode pembayaran belum tersedia.','error');
  MujaMethods.open(currentProduct,methods[0],async method=>{
   const slot='mp32:'+member+':'+PRODUCT_ID;
-  let request=JSON.parse(localStorage.getItem(slot)||'null');
-  if(!request){
-   request={product:PRODUCT_ID,price:currentProduct.price,key:crypto.randomUUID(),method,member};
-   localStorage.setItem(slot,JSON.stringify(request));
-  }
+  const locked=fn=>navigator.locks?navigator.locks.request(slot,fn):fn();
+  const current=()=>JSON.parse(localStorage.getItem(slot)||'null');
+  const request=await locked(()=>{
+   const prior=current();
+   if(prior)return prior;
+   const next={product:PRODUCT_ID,price:currentProduct.price,key:crypto.randomUUID(),method,member};
+   localStorage.setItem(slot,JSON.stringify(next));
+   return next;
+  });
+  const release=()=>locked(()=>{
+   if(current()?.key===request.key)localStorage.removeItem(slot);
+  });
   let order;
   try{order=await muja('buy',request)}
   catch(e){
-   if(e.status===409)localStorage.removeItem(slot);
+   if(e.status===409)await release();
    throw Error(e.message+' Periksa Riwayat Pesanan sebelum mencoba lagi.');
   }
-  if(order.state!=='waiting'){localStorage.removeItem(slot);location.assign('/akun-saya/');return}
+  if(order.state!=='waiting'){await release();location.assign('/akun-saya/');return}
   // Retain until the payment page confirms it loaded the order.
 
   location.href='/payment/?id='+encodeURIComponent(order.id);
