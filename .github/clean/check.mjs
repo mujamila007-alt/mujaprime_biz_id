@@ -250,6 +250,39 @@ assert.equal((await readArea('installs')).length,3)
 await save({id,revision:1,remove:true},409)
 assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])
 console.log('PASS admin reports, private sessions, scoped access, CRUD, stale changes, media cleanup, transaction locks')
+const orderPath='admin-panel?area=order-history&id=local'
+for(const actor of ['',other.cookie]){
+ await call(orderPath,null,actor,403)
+ await call('admin-products',{column:'stock',value:1,id,revision:1},actor,403)
+}
+const history=await call(orderPath,null,cookie)
+assert.equal(history.payments[0].status,'confirmed')
+assert.equal(history.payments[0].provider_ref,undefined)
+assert.equal(history.lines[0].quantity,2)
+await call('admin-review',{choice:'approved',id:'fixture'},cookie,404)
+await call('admin-proof?id=local',null,cookie,404)
+await save({id,revision:1,column:'price',value:1},400)
+await save({id,revision:1,column:'stock',value:-1},400)
+await save({id,revision:8,column:'stock',value:1},409)
+const pwd=crypto.randomUUID()
+const next={current:creds.password,password:pwd,confirm:pwd}
+await call('password',next,'',401)
+await call('password',next,other.cookie,403,'https://example.invalid')
+await call('password',{...next,confirm:'bad'},other.cookie,400)
+await call('password',{...next,current:'wrong'},other.cookie,400)
+const newLogin={...creds,email:'other@example.invalid'}
+const alt=await call('login',newLogin)
+await call('password',next,other.cookie)
+for(const token of [other.cookie,alt.cookie])await call('account',null,token,401)
+await call('login',newLogin,'',400)
+const fresh=await call('login',{...newLogin,password:pwd})
+assert.equal((await call('account',null,fresh.cookie)).isAdmin,false)
+assert.equal((await call('account',null,cookie)).isAdmin,true)
+const group2=(await save({...base,method:'list',name:'Alternative',position:9})).id
+console.log('PASS password confirmation, session revocation, order timeline, narrow edits, locked production routes')
+let choicesEnabled=false
+let browserProof
+
 
 if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
  const {browser,page}=await import('./browser.mjs')
@@ -265,8 +298,33 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
   return
  }
  if(req.url==='/test-session'){res.setHeader('Set-Cookie',cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict');return res.end('local')}
+ // In-memory review exercise, strictly limited to the local browser test server.
+ if(req.url==='/test-member'){res.setHeader('Set-Cookie',fresh.cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict');return res.end('member')}
+ const admin=req.headers.cookie?.split('; ').includes(cookie)&&(await call('account',null,cookie)).isAdmin
+ const json=(obj,code=200)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))}
+ if(req.url==='/test-review'&&req.method==='POST'&&admin&&req.headers.origin===origin){
+  choicesEnabled=!choicesEnabled
+  if(choicesEnabled)for(const id of ['approval','rejection']){
+   db.prepare("INSERT INTO reward_requests(id,customer_id,gift,name,cost,status) VALUES(?,?,?,?,1,'pending') ON CONFLICT(id) DO UPDATE SET status='pending'").run(id,a.accountId,gift.id,id)
+  }
+  return json({choicesEnabled})
+ }
+ if(choicesEnabled&&admin&&req.url==='/api/admin-panel?area=redeems'&&req.method==='GET')return json({rows:await readArea('redeems'),review:true})
+ if(req.url==='/api/admin-review'){
+  if(!choicesEnabled||!admin||req.method!=='POST'||req.headers.origin!==origin)return json({},403)
+  const {id,choice}=JSON.parse(Buffer.concat(chunks).toString())
+  if(!['approval','rejection'].includes(id)||!['approved','cancelled'].includes(choice))return json({},400)
+  const {changes}=db.prepare("UPDATE reward_requests SET status=? WHERE id=? AND status='pending'").run(choice,id)
+  return json({ok:!!changes},changes?200:409)
+ }
+ if(req.url==='/api/admin-proof?id=local'&&browserProof&&admin&&req.method==='GET'){
+  res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'private, no-store'})
+  return res.end(Buffer.from(browserProof.slice(23),'base64'))
+ }
+ if(req.url==='/api/'+orderPath&&browserProof&&admin&&req.method==='GET')return json({...history,proof:true})
  if(['/api/checkout','/api/payment/proof','/api/payment/cancel'].includes(req.url)){
   const result=await simulate(req.url,JSON.parse(Buffer.concat(chunks).toString()),req.headers)
+  if(req.url==='/api/payment/proof'&&result.ok)browserProof=JSON.parse(Buffer.concat(chunks).toString()).image
   res.writeHead(result.status,{'Content-Type':'application/json'});return res.end(await result.text())
  }
  const response=await worker.fetch(new Request(origin+req.url,{headers:req.headers,method:req.method,body:chunks.length?Buffer.concat(chunks):undefined}),{CLEAN_DB})

@@ -85,12 +85,29 @@ async function run(){
  await go('/kebijakan-privasi/')
  await wait('#part-1')
  fits('privacy')
+ await go('/test-member')
+ await go('/admin/?tab=people')
+ await wait('#board','Akses khusus admin')
+ if(frame.contentDocument.querySelector('#listing'))throw Error('member access')
  await go('/test-session')
  await go('/akun-saya/')
  ;(await wait('#settings')).click()
  ;(await wait('[data-tab="1"]')).click()
  await wait('.swatch','Cyan')
  fits('settings')
+ for(const n of [2,3,4,5,6,0]){
+  ;(await wait('[data-tab="'+n+'"]')).click()
+  await wait('#pane')
+  if(n===6){
+   const pwd=await wait('#passwordChange')
+   for(const k of ['current','password','confirm'])pwd.elements.namedItem(k).value=crypto.randomUUID()
+   pwd.requestSubmit()
+   await wait('#issue','Periksa')
+  }
+ }
+ frame.contentDocument.querySelector('dialog').close()
+ ;(await wait('#join')).click()
+ await wait('#body','Test')
  await go('/top-pembeli/')
  await wait('#rank','L***')
  await go('/tukar-poin/')
@@ -107,6 +124,27 @@ async function run(){
  fits('checkout')
  ;(await wait('#cancelPay')).click()
  await wait('#body','Dibatalkan')
+ await go(product)
+ ;(await wait('#buy')).click()
+ await wait('#methods .payOption')
+ const choices=frame.contentDocument.querySelectorAll('.payOption')
+ if(choices.length!==4)throw Error('payment choices')
+ for(const [i,ch] of choices.entries()){
+  ch.click()
+  await wait('#bill','Rp1.20'+i)
+ }
+ ;(await wait('#continue')).click()
+ await wait('.receipt','Local')
+ const uploadFile=async(file)=>{
+  const dt=new DataTransfer()
+  dt.items.add(new File([await (await fetch('/icon.webp')).blob()],'icon.webp',{type:'image/webp'}))
+  file.files=dt.files
+  await file.onchange()
+ }
+ await uploadFile(await wait('#proof'))
+ ;(await wait('#sendProof:not(:disabled)')).click()
+ await wait('#body','Menunggu verifikasi')
+ if((await fetch('/api/admin-proof?id=local',{credentials:'omit'})).status!==404)throw Error('proof privacy')
  for(const tab of 'overview products sections people canva capcut vip rewards redeems items orders logs installs chat'.split(' ')){
   await go('/admin/?tab='+tab)
   await wait('#board h1')
@@ -120,21 +158,53 @@ async function run(){
    await new Promise(done=>{frame.onload=()=>done();get(s).click()})
    await wait('#listing')
   }
-  function exportRows(){
-   let exported=false
+  async function exportRows(selector='#csv'){
+   let exported
    const proto=frame.contentWindow.HTMLAnchorElement.prototype,click=proto.click
-   proto.click=function(){exported=this.download==='MUJAPRIME.csv'&&this.href.startsWith('blob:')}
-   get('#csv').click()
+   proto.click=function(){if(this.download==='MUJAPRIME.csv'&&this.href.startsWith('blob:'))exported=this.href}
+   get(selector).click()
    proto.click=click
    assert(exported,'csv')
+   const csv=await (await fetch(exported)).text()
+   assert(csv.includes(String.fromCharCode(13,10))&&!csv.includes('"rev"'),'CSV format')
+   if(get('#filter')?.value)assert(csv.includes(get('#filter').value),'CSV selected row')
   }
   const search=q=>{get('#filter').value=q;get('#find').click()}
+  const visit=async el=>new Promise(done=>{frame.onload=()=>done();el.click()})
+  const active=get('.rail .current')
+  assert(active&&active.href.includes('tab='+tab),'navigation')
+  await visit(active)
+  await wait('#listing')
   await reload('#reload','refresh')
+  if(tab==='items'){
+   const parent=get('#parent')
+   assert(parent.options.length===2,'two parents')
+   await new Promise(done=>{frame.onload=()=>done();parent.selectedIndex=1;parent.onchange({target:parent})})
+   await wait('#listing','Belum ada item')
+   const second=get('#parent')
+   await new Promise(done=>{frame.onload=()=>done();second.selectedIndex=0;second.onchange({target:second})})
+   await wait('#listing','Local')
+  }
+  if(tab==='vip'){
+   const rank=await wait('#rankFilter')
+   rank.value='missing';rank.oninput()
+   assert(get('#rankExport').disabled,'ranking search')
+   rank.value='Local';rank.oninput()
+   await exportRows('#rankExport')
+  }
   if(tab==='overview'){
-   exportRows()
+   await exportRows()
    get('#fold').click()
    get('#fold').click()
-   get('#contactSetup').click()
+   await visit(get('.shortcuts a'))
+   await wait('dialog[open] form')
+   get('dialog form [data-do=close]').click()
+   await go('/admin/?tab=overview')
+   await wait('#contactSetup')
+   await visit(get('.shortcuts a[href="?tab=items"]'))
+   await wait('#parent')
+   await go('/admin/?tab=overview')
+   ;(await wait('#contactSetup')).click()
    await wait('dialog[open] form')
    get('[name=join]').value='all'
    await reload('dialog [type=submit]','save contacts')
@@ -155,9 +225,10 @@ async function run(){
    get('#add').click()
    get('dialog form [data-do=close]').click()
    assert(!get('dialog[open]'),'cancel')
-   if(![390,1440].includes(+frame.width))continue
+   fits(tab)
    get('#add').click()
    const name='UI-'+tab
+   assert(!get('dialog form').checkValidity(),'required fields')
    const values={name,owner:'ACCOUNT_FOR_TEST',wa:'081234567899',position:8,price:333,old_price:444,stock:5,points:4,count:4,start:'2026-01-01',end:'2026-12-31',plan:'Plan',demo:'/demo',guide:'/guide'}
    const f=get('dialog form')
    for(const [k,v] of Object.entries(values)){
@@ -166,19 +237,36 @@ async function run(){
    }
    if(get('#byFile')){
     get('#byUrl').click()
+    const input=get('#picUrl')
+    input.value='https://example.invalid/fixture.webp'
+    input.oninput()
+    assert(get('#preview img')?.src===input.value,'URL preview')
+    get('#preview button').click()
     get('#byFile').click()
-    const dt=new DataTransfer()
-    dt.items.add(new File([await (await fetch('/icon.webp')).blob()],'icon.webp',{type:'image/webp'}))
-    const file=get('#picFile')
-    file.files=dt.files
-    await file.onchange()
+    await uploadFile(get('#picFile'))
     assert(get('#preview img'),'upload')
    }
    assert(f.checkValidity(),'valid form')
    await reload('dialog [type=submit]','add')
    search(name)
    assert(get('tbody').textContent.includes(name),'added')
-   exportRows()
+   await exportRows()
+   if(tab==='products'||tab==='items'){
+    for(const [column,value] of [['position','6'],['stock','9'],['sold','2']]){
+     get('[data-column="'+column+'"]').click()
+     const entry=get('dialog form').elements.namedItem(column)
+     entry.value='-1'
+     assert(!entry.checkValidity(),'reject negative')
+     entry.value=value
+     await reload('dialog [type=submit]',column)
+     search(name)
+     assert(get('[data-column="'+column+'"]').textContent.trim()===value,'persist '+column)
+    }
+   }
+   if(tab==='sections'){
+    const slides=await (await fetch('/api/banners')).json()
+    assert(slides.slides.some(x=>x[1]===name),'public banner')
+   }
    if(get('[data-detail]')){get('[data-detail]').click();assert(get('dialog[open] .record'),'row detail');get('dialog').close()}
    get('[data-edit]').click()
    const edit=get('dialog form').elements
@@ -188,7 +276,12 @@ async function run(){
    if(edit.namedItem('status'))edit.namedItem('status').value='Nonaktif'
    if(tab==='items')assert(edit.namedItem('guide').value==='/guide'&&edit.namedItem('demo').value==='/demo','links')
    if(['products','items','rewards'].includes(tab))assert(get('#preview img')?.src.includes('/media/'),'image persistence')
-   if(get('#preview button'))get('#preview button').click()
+   if(get('#preview button')){
+    const old=get('#preview img').src
+    get('#preview button').click()
+    await uploadFile(get('#picFile'))
+    assert(get('#preview img').src!==old,'replace')
+   }
    await reload('dialog [type=submit]','edit')
    search(name+'-edited')
    assert(get('tbody').textContent.includes(name+'-edited'),'edited')
@@ -201,10 +294,32 @@ async function run(){
   }else if(tab==='chat'){
    assert(get('#csv').disabled&&!get('[data-detail]'),'privacy')
   }else{
-   exportRows()
+   await exportRows()
    get('[data-detail]').click()
    assert(get('dialog[open] .record dd'),'detail')
-   if(tab==='redeems')assert(get('dialog button:disabled'),'claim lock')
+   if(tab==='orders'){
+    await wait('#historyBox','confirmed')
+    ;(await wait('#viewProof')).click()
+    const img=await wait('#historyBox img')
+    await img.decode()
+    assert(img.naturalWidth>0,'proof')
+   }
+   if(tab==='redeems'){
+    assert(get('dialog button:disabled'),'claim lock')
+    get('dialog').close()
+    const toggle=()=>fetch('/test-review',{method:'POST'})
+    await toggle()
+    await reload('#reload','open local review')
+    for(const [id,choice] of [['approval','approved'],['rejection','cancelled']]){
+     search(id)
+     get('[data-detail]').click()
+     frame.contentWindow.confirm=()=>true
+     await reload('[data-choice="'+choice+'"]',choice)
+     search(id)
+     assert(get('tbody').textContent.includes(choice),'claim decision')
+    }
+    await toggle()
+   }
    get('dialog').close()
   }
  }
