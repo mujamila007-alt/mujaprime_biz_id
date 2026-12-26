@@ -1,20 +1,36 @@
-// Local-only browser integration, no production host or credentials.
-import {execFile} from 'node:child_process'
+// Browser and server run on loopback. Use real time for canvas encoding,
+// asynchronous requests and iframe reloads. A missing completion is a failure.
+import {spawn} from 'node:child_process'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {promisify} from 'node:util'
+import {once} from 'node:events'
 import assert from 'node:assert/strict'
 export async function browser(server){
  try {
   for(const width of [360,390,452,1366,1440,1816]){
    const dir=mkdtempSync(join(tmpdir(),'mp-ui-'))
+   const key=crypto.randomUUID()
+   const proc=spawn('google-chrome',['--headless','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--user-data-dir='+dir,'http://127.0.0.1:8371/test-ui?width='+width+'&key='+key],{stdio:'ignore'})
+   const closed=once(proc,'close')
+   let timer,last='start'
+   const listener=(id,result)=>{if(key===id)last=result}
+   server.on('progress',listener)
    try{
-    const {stdout}=await promisify(execFile)('google-chrome',['--headless','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--user-data-dir='+dir,'--virtual-time-budget=60000','--dump-dom','http://127.0.0.1:8371/test-ui?width='+width],{timeout:80000})
-    const result=stdout.match(/<output>(.*?)<\/output>/)?.[1]
+    const result=await new Promise((resolve,reject)=>{
+     timer=setTimeout(()=>reject(Error(width+'px timeout '+last)),80000)
+     closed.then(()=>reject(Error('Chrome exited at '+last)),reject)
+     server.once('complete',(id,message)=>id===key?resolve(message):reject(Error('unexpected run')))
+    })
     assert.equal(result,'PASS',width+'px '+result)
     console.log(width,'PASS')
-   }finally{rmSync(dir,{recursive:true,force:true,maxRetries:3})}
+   }finally{
+    clearTimeout(timer)
+    server.off('progress',listener)
+    proc.kill()
+    await closed
+    rmSync(dir,{recursive:true,force:true,maxRetries:4})
+   }
   }
  }finally{server.close()}
 }
@@ -192,5 +208,7 @@ async function run(){
  function getLogout(){frame.contentDocument.querySelector('#signout').click()}
  output.textContent='PASS'
 }
-run().catch(e=>output.textContent+=' '+e.message)
+const report=kind=>fetch("/test-result?kind="+kind+"&key="+new URL(location.href).searchParams.get("key"),{method:"POST",body:output.textContent})
+const heartbeat=setInterval(()=>report("progress"),2000)
+run().catch(e=>output.textContent+=" "+e.message).finally(()=>{clearInterval(heartbeat);report("complete")})
 </script>`

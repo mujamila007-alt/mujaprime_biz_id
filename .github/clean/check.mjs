@@ -258,6 +258,12 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
  if(req.url.startsWith('/test-ui?')){res.setHeader('Content-Type','text/html');return res.end(page.replace('ACCOUNT_FOR_TEST',a.accountId))}
  const chunks=[]
  for await(const chunk of req)chunks.push(chunk)
+ if(req.url.startsWith("/test-result?")&&req.method==="POST"){
+  const params=new URL(req.url,origin).searchParams
+  res.writeHead(204);res.end()
+  server.emit(params.get("kind")==="complete"?"complete":"progress",params.get("key"),Buffer.concat(chunks).toString().slice(0,240))
+  return
+ }
  if(req.url==='/test-session'){res.setHeader('Set-Cookie',cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict');return res.end('local')}
  if(['/api/checkout','/api/payment/proof','/api/payment/cancel'].includes(req.url)){
   const result=await simulate(req.url,JSON.parse(Buffer.concat(chunks).toString()),req.headers)
