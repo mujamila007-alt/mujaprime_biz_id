@@ -1,3 +1,14 @@
+# MUJAPRIME V5.2 — Verifikasi sesi produksi dengan pemilik
+
+26 Desember 2026, 21.53.59 WIB · aplikasi 55b502d4d351b86566325220fe0b1e833cba61af · acuan main 06aeec5ba5dc224f0552677c05cc7587cc7494fb
+
+- Pemilik berhasil masuk di /admin/. Dashboard menunjukkan 1 produk, 2 pendaftar dan 0 pesanan. Keempat belas menu terbuka dengan sesi admin aktif. Pendaftar memuat dua baris detail. Formulir Member Canva dan Member CapCut masing-masing menawarkan dua akun. Formulir Chat AI terbuka. Semua formulir dibatalkan tanpa disimpan.
+- Sesi pelanggan juga aktif di browser yang sama. Setelah logout admin, akses langsung ke Pendaftar dan Dashboard kembali menampilkan Masuk Admin. Akun pelanggan tetap menampilkan profil, saldo, poin dan riwayat kosong. Keranjang terbuka dalam keadaan kosong. Sesi pelanggan dibiarkan aktif. Tidak ada data pribadi yang dicatat.
+- D1 CLEAN_DB tetap 2 pelanggan, 1 produk, 0 pesanan. Transaction hold aktif. Tidak ada migrasi atau perubahan kode. Hanya MUJAPRIME_HANDOVER.md yang diperbarui. Worker deployment 5c0d1d51-10cb-47b3-bb08-9664a76f4a96 versi e8978aeb-79cb-4ce9-b850-567e0e1128b0 aktif 100%. Pages terverifikasi e591d763-8304-4314-8bbd-11a8e74bbbbf. Actions 51963332592 pada acuan main lulus 141 tes, 0 gagal, 0 dilewati.
+- Hasil ini memperbarui catatan uji pemilik di bawah. Logout pelanggan saat admin aktif, registrasi, perubahan profil dan CRUD tulis hanya diuji secara terisolasi. Instalasi PWA pada perangkat fisik belum diverifikasi. Prosedur rollback V5.1 tetap seperti di bawah.
+
+---
+
 # MUJAPRIME V5.2 — Bantuan, keanggotaan dan pemisahan sesi
 
 26 Desember 2026, 21.44.48 WIB · main · aplikasi 55b502d4d351b86566325220fe0b1e833cba61af · implementasi a27d5573ef99b0b6cb1b5155a4d5ec43510194d2
