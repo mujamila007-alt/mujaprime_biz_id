@@ -1,0 +1,14 @@
+export default {async fetch(request,env){
+ const p=new URL(request.url).pathname
+ try{
+ if(p==='/api/catalog')return await catalog({request,env})
+ if(p==='/api/admin-products')return await admin({request,env})
+ if(['/api/login','/api/register','/api/logout','/api/account'].includes(p))return await account(request,env.CLEAN_DB,p)
+ if(p.startsWith('/api/'))return reply({},404)
+ if(!['GET','HEAD'].includes(request.method))return reply({},405)
+ const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",'Content-Type':p==='/app.js'?'application/javascript; charset=utf-8':'text/html; charset=utf-8'}
+ if(p==='/app.js')return new Response(js,{headers})
+ if(!['/','/akun-saya/','/daftar/','/semua-produk/'].includes(p))return Response.redirect(new URL('/',request.url),302)
+ return new Response(html,{headers})
+ }catch{return reply({error:'Layanan tidak tersedia.'},503)}
+}}

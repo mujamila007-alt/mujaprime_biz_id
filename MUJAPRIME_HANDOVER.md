@@ -3,3 +3,6 @@
 Cloudflare Worker mujaprime-clean-api memakai CLEAN_DB pada D1 mujaprime-clean-20261226. Migrasi 0001 sudah diterapkan sekali. Jangan jalankan ulang. Tidak ada impor data. Node 24, jalankan node --test. Pengujian memakai SQLite dalam memori.
 
 GET /api/catalog menampilkan hingga 500 produk utama aktif. Parameter parent memilih isi koleksi. POST /api/admin-products membutuhkan Bearer CLEAN_ADMIN_KEY khusus server. Tanpa secret baru, penulisan ditutup. Jangan masukkan kunci di browser. Belum ada login admin, checkout atau pembayaran. Domain utama belum dialihkan. Jangan menghubungkan aplikasi lama ke database ini.
+
+## Akun dan katalog
+Migrasi 0002 diterapkan. Jalankan node build.mjs lalu node --test untuk menguji Worker yang berisi antarmuka dan API. Pendaftaran, login, sesi 24 jam, logout, saldo, poin dan riwayat menggunakan D1 baru. Tidak ada verifikasi email atau WhatsApp. Jangan menerima pembayaran sebelum kepemilikan akun dan pembayaran diverifikasi. Produk kosong. Kedua jenis daftar berbagi tampilan awal. Admin belum diaktifkan. Empat database Turso sudah dihapus dari daftar aktif. Tidak ada impor.
