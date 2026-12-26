@@ -417,7 +417,7 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
   res.writeHead(result.status,{'Content-Type':'application/json'});return res.end(await result.text())
  }
  const response=await worker.fetch(new Request(origin+req.url,{headers:{...req.headers,'cf-connecting-ip':'192.0.2.42'},method:req.method,body:chunks.length?Buffer.concat(chunks):undefined}),env)
- if(req.url==='/api/quote'&&req.headers.cookie?.includes(customer)){
+ if(req.url==='/api/quote'&&req.headers.cookie?.includes(customer)&&!req.headers.cookie.includes('previewOnly=yes')){
   const data=await response.json()
   res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({...data,transactionHold:false,methods:methods(data.total)}))
  }
