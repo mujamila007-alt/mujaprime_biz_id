@@ -23,6 +23,10 @@ with sync_playwright() as p:
   page.goto(host+'/akun-saya/')
   v=page.locator('#memberView')
   v.locator('.hero-profile').wait_for()
+  assert v.locator(".info-row").count()==4
+  for row in v.locator(".info-row").all():
+   assert row.is_visible() and row.evaluate("e=>getComputedStyle(e).opacity")=="1"
+  page.wait_for_function("document.readyState==='complete'")
   page.screenshot(path=f'account-{w}.jpg',animations='disabled')
   assert v.locator('.profile-name').inner_text()=='Profil Tes'
   assert 'shop@example.invalid' in v.inner_text() and 'TEST-001' in v.inner_text()

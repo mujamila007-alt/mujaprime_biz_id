@@ -71,3 +71,9 @@ body.shop-account:not(.light-mode) #memberView .shop-settings{background:linear-
  html body.shop-account.member-page .muja-sidebar .sidebar-menu a{font-size:clamp(11px,.85vw,15px)!important;padding:10px 5px!important;white-space:nowrap!important}
  html body.shop-account.member-page .muja-sidebar .sidebar-menu a .menu-symbol{display:none!important}
 }
+/* These rows are created after load, outside the earlier entrance sequence. */
+body.shop-account #memberView .section-card .info-row{
+ position:relative!important;z-index:1;display:flex!important;visibility:visible!important;
+ opacity:1!important;transform:none!important;animation:none!important;transition:none!important;
+ content-visibility:visible!important;isolation:isolate;backdrop-filter:none!important
+}
