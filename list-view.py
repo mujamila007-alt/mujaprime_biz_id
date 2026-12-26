@@ -38,6 +38,9 @@ with sync_playwright() as p:
   page.wait_for_url('**/list-produk.html?group=TIM')
   cards=page.locator('#itemGrid .product-card')
   cards.first.wait_for()
+  assert page.locator('.collection-hero').evaluate('e=>getComputedStyle(e).textAlign')=='center'
+  assert page.locator('#itemGrid').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length")==(4 if w>768 else 2)
+  page.wait_for_timeout(500)
   page.screenshot(path=f'list-{w}.jpg')
   assert cards.count()==4 and page.inner_text('#countNumber')=='4'
   assert page.locator('#itemGrid .product-link').first.get_attribute('href').endswith('id=P1')
@@ -49,6 +52,7 @@ with sync_playwright() as p:
  table=page.locator('#mpProductList')
  assert table.locator('tbody tr').count()==6
  assert table.locator('tbody tr[hidden]').count()==4
+ table.screenshot(path='list-admin.jpg')
  table.locator('button[aria-expanded]').evaluate('e=>e.click()')
  assert not table.locator('tr[hidden]').count()
  table.locator('tbody tr').first.locator('button').last.evaluate('e=>e.click()')
