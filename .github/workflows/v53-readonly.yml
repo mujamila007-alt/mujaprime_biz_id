@@ -1,0 +1,27 @@
+name: Production read only V53
+on:
+  push:
+    branches: [verify/v53-readonly]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import {createHash} from 'node:crypto'
+          for(const [path,status] of Object.entries({'/':200,'/admin/':200,'/akun-saya/':200,'/daftar/':200,'/app.js':200,'/manifest.webmanifest':200,'/api/catalog':200,'/api/faq':200,'/api/account':401,'/api/admin-session':401,'/api/admin-products':403,'/api/admin-panel?area=people':403,'/api/admin-panel?area=faq':403,'/api/admin-panel?area=member-photo':403,'/api/admin-panel?area=member-reset':403,'/api/admin-review':404,'/api/checkout':404})){
+            const r=await fetch('https://www.mujaprime.biz.id'+path,{redirect:'error'})
+            console.log(path,r.status)
+            assert.equal(r.status,status)
+            if(status!==404&&path!='/manifest.webmanifest')assert.match(r.headers.get('cache-control')||'',/no-store/)
+            if(path==='/app.js')assert.equal(createHash('sha256').update(await r.text()).digest('hex'),'5d0a4953235f8db63c040bba13a18573a30db44dbe5a5c4c345e43947d8d800e')
+            if(path==='/api/faq')assert.ok((await r.json()).rows.every(x=>Object.keys(x).sort().join()==='name,note'))
+          }
+          JS
