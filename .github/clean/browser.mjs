@@ -1,15 +1,18 @@
 // Browser and server run on loopback. Use real time for canvas encoding,
 // asynchronous requests and iframe reloads. A missing completion is a failure.
 import {spawn} from 'node:child_process'
-import {mkdtempSync,rmSync} from 'node:fs'
+import {mkdtempSync} from 'node:fs'
+import {rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 export async function browser(server){
+ const dirs=[]
  try {
   for(const width of [360,390,452,1366,1440,1816]){
    const dir=mkdtempSync(join(tmpdir(),'mp-ui-'))
+   dirs.push(dir)
    const key=crypto.randomUUID()
    const proc=spawn('google-chrome',['--headless','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--user-data-dir='+dir,'http://127.0.0.1:8371/test-ui?width='+width+'&key='+key],{stdio:'ignore'})
    const closed=once(proc,'close')
@@ -29,10 +32,12 @@ export async function browser(server){
     server.off('progress',listener)
     proc.kill()
     await closed
-    rmSync(dir,{recursive:true,force:true,maxRetries:4})
    }
   }
- }finally{server.close()}
+ }finally{
+  server.close()
+  await Promise.all(dirs.map(dir=>rm(dir,{recursive:true,force:true,maxRetries:15,retryDelay:200})))
+ }
 }
 export const page=`<output>starting</output><iframe height="850"></iframe><script>
 const frame=document.querySelector('iframe'),output=document.querySelector('output')
