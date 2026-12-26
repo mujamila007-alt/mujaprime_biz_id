@@ -77,12 +77,13 @@ console.log('PASS isolated Worker, auth, admin, quote, stock, rewards, customer 
 if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
  const {browser,page}=await import('./browser.mjs')
  const server=createServer(async(req,res)=>{
+ if(req.url==='/favicon.ico'){res.writeHead(204);return res.end()}
  if(req.url.startsWith('/test-ui?')){res.setHeader('Content-Type','text/html');return res.end(page)}
  const chunks=[]
  for await(const chunk of req)chunks.push(chunk)
  const response=await worker.fetch(new Request(origin+req.url,{headers:req.headers,method:req.method,body:chunks.length?Buffer.concat(chunks):undefined}),{CLEAN_DB})
- response.headers.set('Content-Security-Policy',(response.headers.get('Content-Security-Policy')||'').replace("frame-ancestors 'none'","frame-ancestors 'self'"))
- res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()))
+ const headers=new Headers(response.headers); headers.set('Content-Security-Policy',(response.headers.get('Content-Security-Policy')||'').replace("frame-ancestors 'none'","frame-ancestors 'self'"))
+ res.writeHead(response.status,Object.fromEntries(headers));res.end(Buffer.from(await response.arrayBuffer()))
 }).listen(8371,'127.0.0.1')
 
  if(process.env.GITHUB_ACTIONS==='true')await browser(server)
