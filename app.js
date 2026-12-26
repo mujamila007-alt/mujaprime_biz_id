@@ -19,20 +19,22 @@ function auth(reg){
  }
 }
 async function show(){
+ if(url.pathname==='/admin/')return dashboard()
  if(url.pathname==='/daftar/')return auth(true)
  if(url.pathname==='/akun-saya/'){
   const u=await api('account')
   if(!u)return auth(false)
   document.title='Akun saya | MUJAPRIME'
   app.innerHTML=`<div class="row"><h1>${esc(u.name)}</h1><button>Keluar</button></div><div class="grid"><section>Saldo<h2>${money(u.balance)}</h2></section><section>Poin<h2>${u.points}</h2></section></div><h1>Riwayat pesanan</h1><section>${u.orders.map(o=>'<article>'+esc(o.created_at)+' · '+money(o.total)+' · '+esc(o.status)+'</article>').join('')||'Belum ada pesanan.'}</section>`
+  if(u.isAdmin)app.insertAdjacentHTML('afterbegin','<a href="/admin/">Kelola katalog</a>')
   app.querySelector('button').onclick=async()=>{try{await api('logout',{});location.replace('/')}catch{app.querySelector('button').textContent='Coba keluar lagi'}}
   return
  }
  const id=url.searchParams.get('parent'),item=url.searchParams.get('item')
  const {products}=await api('catalog'+(id?'?parent='+encodeURIComponent(id):''))
- const selected=products.find(p=>p.id===item)
- if(selected){app.innerHTML=`<a href="${id?'/?parent='+encodeURIComponent(id):'/'}">← Kembali</a><h1>${esc(selected.name)}</h1><section><h2>${money(selected.price)}</h2><p>Stok ${selected.stock} · ${selected.points} poin</p>Pemesanan belum dibuka.</section>`;return}
- app.innerHTML=`<h1>${id?'Pilih paket':'Katalog produk'}</h1>${id?'<p><a href="/">← Semua produk</a></p>':''}<div class="grid">${products.map(p=>'<a class="card" href="/?'+(p.method==='direct'?(id?'parent='+encodeURIComponent(id)+'&':'')+'item=':'parent=')+encodeURIComponent(p.id)+'"><h2>'+esc(p.name)+'</h2><p>'+(p.method==='direct'?money(p.price):'Lihat paket →')+'</p></a>').join('')||'<section class="empty"><b>◇</b><h2>Belum ada '+(id?'paket':'produk')+'</h2><p>'+(id?'Paket akan muncul di sini setelah tersedia.':'Produk akan muncul di sini setelah diterbitkan.')+'</p></section>'}</div>`
+ const parent=id?(await api('catalog')).products.find(x=>x.id===id):null;const selected=products.find(p=>p.id===item)
+ if(selected){app.innerHTML=`<a href="${id?'/?parent='+encodeURIComponent(id):'/'}">← Kembali</a><h1>${esc(selected.name)}</h1><section>${picture(selected)}${links(selected)}${selected.old_price?'<s>'+money(selected.old_price)+'</s>':''}<h2>${money(selected.price)}</h2><p>Stok ${selected.stock} · ${selected.points} poin</p>Pemesanan belum dibuka.</section>`;return}
+ app.innerHTML=`<h1>${id?esc(parent?.name||'Pilih paket'):'Katalog produk'}</h1>${id?'<p><a href="/">← Semua produk</a></p>':''}${parent?links(parent):''}<div class="grid ${parent?.method==='list2'?'lines':''}">${products.map(p=>'<a class="card" href="/?'+(p.method==='direct'?(id?'parent='+encodeURIComponent(id)+'&':'')+'item=':'parent=')+encodeURIComponent(p.id)+'">'+picture(p)+'<h2>'+esc(p.name)+'</h2><p>'+(p.method==='direct'?money(p.price):'Lihat paket →')+'</p></a>').join('')||'<section class="empty"><b>◇</b><h2>Belum ada '+(id?'paket':'produk')+'</h2><p>'+(id?'Paket akan muncul di sini setelah tersedia.':'Produk akan muncul di sini setelah diterbitkan.')+'</p></section>'}</div>`
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 show().catch(()=>app.textContent='Layanan belum tersedia. Silakan muat ulang.')

@@ -6,3 +6,6 @@ GET /api/catalog menampilkan hingga 500 produk utama aktif. Parameter parent mem
 
 ## Akun dan katalog
 Migrasi 0002 diterapkan. Jalankan node build.mjs lalu node --test untuk menguji Worker yang berisi antarmuka dan API. Pendaftaran, login, sesi 24 jam, logout, saldo, poin dan riwayat menggunakan D1 baru. Tidak ada verifikasi email atau WhatsApp. Jangan menerima pembayaran sebelum kepemilikan akun dan pembayaran diverifikasi. Produk kosong. Kedua jenis daftar berbagi tampilan awal. Admin belum diaktifkan. Empat database Turso sudah dihapus dari daftar aktif. Tidak ada impor.
+
+## Produksi Worker
+www.mujaprime.biz.id/* diarahkan ke mujaprime-clean-api, tanpa bergantung pada Pages. Migrasi 0003 diterapkan. Akses Worker /admin/ hanya melalui sesi yang customer_id-nya ditetapkan di catalog_admins setelah pemilik terverifikasi. Belum ada admin. Worker tidak memakai CLEAN_ADMIN_KEY. Endpoint lama di functions/api/admin-products.js hanya dipakai tes awal, jangan deploy folder functions sebagai Pages. List Produk memakai grid dan List Produk 2 satu kolom. Gambar via URL HTTPS. Belum ada unggah, checkout, pembayaran atau bantuan chat. Penghapusan Firebase belum dikonfirmasi selesai.

@@ -17,7 +17,8 @@ async function account(r,db,path){
   if(!user)return reply({error:'Sesi berakhir'},401)
   const {results:orders}=await q('SELECT id,status,total,created_at FROM orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 50',user.id).all()
   const totals=await q("SELECT COALESCE(SUM(CASE WHEN unit='points' THEN amount ELSE 0 END),0) AS points, COALESCE(SUM(CASE WHEN unit='IDR' THEN amount ELSE 0 END),0) AS balance FROM ledger WHERE customer_id=?",user.id).first()
-  return reply({name:user.name,email:user.email,wa:user.wa,...totals,orders})
+  const isAdmin=!!(await q('SELECT 1 FROM catalog_admins WHERE customer_id=?',user.id).first())
+  return reply({isAdmin,name:user.name,email:user.email,wa:user.wa,...totals,orders})
  }
  if(r.method!=='POST'||r.headers.get('origin')!==new URL(r.url).origin||r.headers.get('content-type')!=='application/json')return reply({error:'Permintaan ditolak'},403)
  if(path==='/api/logout'){

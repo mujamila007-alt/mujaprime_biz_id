@@ -5,7 +5,7 @@ export async function onRequest({request,env}){
   const parent=new URL(request.url).searchParams.get('parent')
   if(parent!==null&&!/^[a-zA-Z0-9_-]{1,80}$/.test(parent)) return reply({error:'parent'},400)
   try {
-    const sql=`SELECT id,parent_id,name,method,price,stock,points FROM products
+    const sql=`SELECT id,parent_id,name,method,price,stock,points,old_price,guide,demo,image FROM products
       WHERE active=1 AND parent_id IS ? AND (parent_id IS NULL OR EXISTS
         (SELECT 1 FROM products p WHERE p.id=products.parent_id AND p.parent_id IS NULL
          AND p.active=1 AND p.method IN ('list','list2')))
