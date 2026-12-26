@@ -84,9 +84,102 @@ async function run(){
   await go('/admin/?tab='+tab)
   await wait('#board h1')
   await wait(tab==='overview'?'#contactSetup':'#filter')
+  const get=s=>frame.contentDocument.querySelector(s)
+  const assert=(b,msg)=>{if(!b)throw Error(tab+' '+msg)}
+  const reload=async(s,label)=>{
+   output.textContent=tab+' '+label
+   await new Promise(done=>{frame.onload=()=>done();get(s).click()})
+   await wait('#listing')
+  }
+  function exportRows(){
+   let exported=false
+   const proto=frame.contentWindow.HTMLAnchorElement.prototype,click=proto.click
+   proto.click=function(){exported=this.download==='MUJAPRIME.csv'&&this.href.startsWith('blob:')}
+   get('#csv').click()
+   proto.click=click
+   assert(exported,'csv')
+  }
+  const search=q=>{get('#filter').value=q;get('#find').click()}
+  await reload('#reload','refresh')
+  if(tab==='overview'){
+   exportRows()
+   get('#fold').click()
+   get('#fold').click()
+   get('#contactSetup').click()
+   await wait('dialog[open] form')
+   get('[name=join]').value='all'
+   await reload('dialog [type=submit]','save contacts')
+   continue
+  }
+  search('nothing-matches-998')
+  assert(get('#csv').disabled,'empty export')
+  get('#clear').click()
+  assert(!get('#filter').value,'clear')
+  if(get('#orderState')){
+   const state=get('#orderState')
+   state.selectedIndex=1;state.onchange()
+   if(tab==='orders')assert(get('#csv').disabled,'status')
+   get('#clear').click()
+   assert(!state.value,'reset status')
+  }
+  if(get('#add')){
+   get('#add').click()
+   get('dialog form [data-do=close]').click()
+   assert(!get('dialog[open]'),'cancel')
+   if(![390,1440].includes(+frame.width))continue
+   get('#add').click()
+   const name='UI-'+tab
+   const values={name,owner:'ACCOUNT_FOR_TEST',wa:'081234567899',position:8,price:333,old_price:444,stock:5,points:4,count:4,start:'2026-01-01',end:'2026-12-31',plan:'Plan',demo:'/demo',guide:'/guide'}
+   const f=get('dialog form')
+   for(const [k,v] of Object.entries(values)){
+    const input=f.elements.namedItem(k)
+    if(input){input.value=v;if(input.oninput)input.oninput()}
+   }
+   if(get('#byFile')){
+    get('#byUrl').click()
+    get('#byFile').click()
+    const dt=new DataTransfer()
+    dt.items.add(new File([await (await fetch('/icon.webp')).blob()],'icon.webp',{type:'image/webp'}))
+    const file=get('#picFile')
+    file.files=dt.files
+    await file.onchange()
+    assert(get('#preview img'),'upload')
+   }
+   assert(f.checkValidity(),'valid form')
+   await reload('dialog [type=submit]','add')
+   search(name)
+   assert(get('tbody').textContent.includes(name),'added')
+   exportRows()
+   get('[data-edit]').click()
+   const edit=get('dialog form').elements
+   edit.namedItem('name').value=name+'-edited'
+   if(edit.namedItem('position'))edit.namedItem('position').value=3
+   if(edit.namedItem('active'))edit.namedItem('active').value='0'
+   if(edit.namedItem('status'))edit.namedItem('status').value='Nonaktif'
+   if(get('#preview button'))get('#preview button').click()
+   await reload('dialog [type=submit]','edit')
+   search(name+'-edited')
+   assert(get('tbody').textContent.includes(name+'-edited'),'edited')
+   frame.contentWindow.confirm=()=>false
+   get('[data-delete]').click()
+   frame.contentWindow.confirm=()=>true
+   await reload('[data-delete]','delete')
+   search(name)
+   assert(get('#csv').disabled,'deleted')
+  }else if(tab==='chat'){
+   assert(get('#csv').disabled&&!get('[data-detail]'),'privacy')
+  }else{
+   exportRows()
+   get('[data-detail]').click()
+   assert(get('dialog[open] .record dd'),'detail')
+   if(tab==='redeems')assert(get('dialog button:disabled'),'claim lock')
+   get('dialog').close()
+  }
  }
 
+ if(+frame.width===1816){getLogout();await wait('.gate')}
+ function getLogout(){frame.contentDocument.querySelector('#signout').click()}
  output.textContent='PASS'
 }
-run()
+run().catch(e=>output.textContent+=' '+e.message)
 </script>`

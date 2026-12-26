@@ -191,11 +191,71 @@ await call('admin-panel?area=contact',{name:'628000000000',second:'',join:'all'}
 assert.equal((await call('contact')).join,'all')
 assert.equal((await call('contact')).rev,undefined)
 console.log('PASS local payment quote, duplicate request, evidence validation and pending review')
+const readArea=async area=>(await call('admin-panel?area='+area,null,cookie)).rows
+const writeArea=(area,data,status)=>call('admin-panel?area='+area,data,cookie,status)
+for(const area of 'overview sections people canva capcut vip rewards redeems orders logs installs chat ranking contact'.split(' ')){
+ const path='admin-panel?area='+area
+ await call(path,null,'',403)
+ await call(path,null,other.cookie,403)
+ await call(path,{isAdmin:true},other.cookie,403)
+ await call(path,{},cookie,403,'https://example.invalid')
+ if(!['sections','canva','capcut','vip','rewards','contact'].includes(area))await writeArea(area,{status:'approved'},403)
+}
+const secondSession=await call('login',creds)
+await call('logout-others',{},'',401)
+await call('logout-others',{},cookie,403,'https://example.invalid')
+assert.equal((await call('logout-others',{},cookie)).removed,1)
+await call('account',null,secondSession.cookie,401)
+await call('account',null,other.cookie)
+const section={tag:'Tag',name:'Banner',note:'Note',status:'Aktif',position:'1'}
+const vip={name:'VIP',wa:creds.wa,count:'3',vip:'Ya'}
+await writeArea('vip',{...vip,vip:'bad'},400)
+await writeArea('rewards',{...reward,image:'data:bad'},400)
+for(const [area,data] of Object.entries({sections:section,vip,rewards:{...reward,image:webp},canva:member,capcut:member})){
+ const {id}=await writeArea(area,data)
+ const get=async()=>(await readArea(area)).find(x=>x.id===id)
+ const row=await get()
+ assert.equal(row.name,data.name)
+ if(area==='sections')assert.deepEqual((await call('banners')).slides,[['Tag','Banner','Note']])
+ if(area==='rewards')assert.equal(await mediaStatus(row.image),200)
+ await writeArea(area,{...row,name:'Revised',status:'Nonaktif'})
+ await writeArea(area,{...row,remove:true},409)
+ if(area==='sections')assert.deepEqual((await call('banners')).slides,[])
+ if(area==='rewards'){
+  assert.equal(await mediaStatus(row.image),404)
+  assert.equal(await mediaStatus(row.image,cookie),200)
+  await writeArea(area,{...await get(),image:webp})
+  assert.equal(await mediaStatus(row.image,cookie),404)
+ }
+ const edited=await get()
+ assert.equal(edited.name,'Revised')
+ await writeArea(area,{...edited,remove:true})
+ assert.equal(await get(),undefined)
+}
+assert.equal(db.prepare('SELECT count(*) n FROM catalog_media').get().n,0)
+const gift=(await readArea('rewards')).find(x=>x.status==='Aktif')
+db.prepare("INSERT INTO reward_requests(id,customer_id,gift,name,cost,status) VALUES('fixture',?,?,?,10,'pending')").run(a.accountId,gift.id,gift.name)
+await writeArea('rewards',{...gift,remove:true},409)
+assert.equal((await readArea('overview'))[0].Penukaran,1)
+assert.equal((await readArea('redeems'))[0].Status,'pending')
+assert.equal((await call('account',null,other.cookie)).history.length,0)
+assert.match((await readArea('orders'))[0].Pembayaran,/confirmed/)
+assert.equal((await readArea('ranking'))[0].Pembelian,1)
+assert.equal((await readArea('people')).length,2)
+assert.deepEqual(await readArea('chat'),[])
+db.exec("INSERT INTO ledger SELECT 'd1',customer_id,'local-debit','points',-1,created_at FROM orders")
+assert.deepEqual((await readArea('logs')).map(x=>x.Jenis).sort(),['Debit','Kredit'])
+for(const event of ['installed','open'])await call('install',{event})
+assert.equal((await readArea('installs')).length,3)
+await save({id,revision:1,remove:true},409)
+assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])
+console.log('PASS admin reports, private sessions, scoped access, CRUD, stale changes, media cleanup, transaction locks')
+
 if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
  const {browser,page}=await import('./browser.mjs')
  const server=createServer(async(req,res)=>{
  if(req.url==='/favicon.ico'){res.writeHead(204);return res.end()}
- if(req.url.startsWith('/test-ui?')){res.setHeader('Content-Type','text/html');return res.end(page)}
+ if(req.url.startsWith('/test-ui?')){res.setHeader('Content-Type','text/html');return res.end(page.replace('ACCOUNT_FOR_TEST',a.accountId))}
  const chunks=[]
  for await(const chunk of req)chunks.push(chunk)
  if(req.url==='/test-session'){res.setHeader('Set-Cookie',cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict');return res.end('local')}
