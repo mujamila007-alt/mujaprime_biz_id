@@ -226,6 +226,7 @@ async function run(){
    get('#clear').click()
    assert(!state.value,'reset status')
   }
+  if(tab==='chat')assert(get('#csv').disabled&&!get('[data-detail]')&&get('#add'),'privacy and FAQ')
   if(get('#add')){
    get('#add').click()
    get('dialog form [data-do=close]').click()
@@ -236,6 +237,13 @@ async function run(){
    assert(!get('dialog form').checkValidity(),'required fields')
    const values={name,owner:'ACCOUNT_FOR_TEST',wa:'081234567899',position:8,price:333,old_price:444,stock:5,points:4,count:4,start:'2026-01-01',end:'2026-12-31',plan:'Plan',demo:'/demo',guide:'/guide'}
    const f=get('dialog form')
+   if(tab==='chat')f.elements.note.value='Jawaban'
+   if(tab==='canva'||tab==='capcut'){
+    await wait('#members option')
+    f.elements.owner.value='ACCOUNT_FOR_TEST'
+    f.elements.owner.onchange()
+    assert(f.elements.email.value.includes('@'),'member lookup')
+   }
    for(const [k,v] of Object.entries(values)){
     const input=f.elements.namedItem(k)
     if(input){input.value=v;if(input.oninput)input.oninput()}
