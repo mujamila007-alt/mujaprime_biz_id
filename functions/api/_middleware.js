@@ -3,6 +3,7 @@ const allowedPost=new Set(["/api/auth/login","/api/auth/logout","/api/ai"]);
 export async function onRequest(context){
  const {request}=context;
  const path=new URL(request.url).pathname.replace(/\/+$/,"");
+ if(path==="/api/shop"&&context.env?.SHOP_ENABLED==="true"&&request.method==="POST"&&new URL(request.url).origin==="https://www.mujaprime.biz.id"&&request.headers.get("Origin")==="https://www.mujaprime.biz.id")return context.next();
  if(request.method==="POST"&&path==="/api/customer-login"&&context.env?.LEGACY_RECOVERY_ENABLED==="true"&&context.env?.LEGACY_PILOT_ENABLED==="true"&&new URL(request.url).origin==="https://www.mujaprime.biz.id"&&request.headers.get("Origin")===new URL(request.url).origin)return context.next();
  if(request.method==="POST"&&path==="/api/recovery-reset"&&context.env?.LEGACY_PASSWORD_RESET_ENABLED==="true"&&new URL(request.url).origin==="https://www.mujaprime.biz.id"&&request.headers.get("Origin")===new URL(request.url).origin)return context.next();
  if(request.method==="POST"&&path==="/api/recovery-scrypt-runtime"&&["https://mujaprime-biz-id.pages.dev","https://www.mujaprime.biz.id"].includes(new URL(request.url).origin)&&request.headers.get("Origin")===new URL(request.url).origin&&request.headers.get("X-Muja-Diagnostic")==="1")return context.next(); // Handler independently requires admin session; no database writes.

@@ -19,7 +19,7 @@ test('dashboard uses session ID only and rejects foreign Turso result',async()=>
  return Response.json({results:[{response:{result:{rows:Array.from({length:duplicate?2:1},()=>ownership?[{value:returned},{value:email}]:[{value:returned},{value:'Synthetic'},{value:'10'},{value:email},{value:balance}])}}}]});
  };
  const token=await createRecoverySession(env,'a',1);
- assert.deepEqual(await readRecoveryDashboard(env,token),{accountStatus:'active',balanceStatus:'unverified',redemptionHistory:null,name:'Synthetic',historicalPoints:'10',historicalBalance:'50',orders:[{product:'Product',quantity:'2',amount:'100',state:'success',created:'123'}],readOnly:true,checkoutEnabled:false,redemptionEnabled:false});
+ assert.deepEqual(await readRecoveryDashboard(env,token),{id:'a',email:'a@example.com',accountStatus:'active',balanceStatus:'unverified',redemptionHistory:null,name:'Synthetic',historicalPoints:'10',historicalBalance:'50',orders:[{product:'Product',quantity:'2',amount:'100',state:'success',created:'123'}],readOnly:true,checkoutEnabled:false,redemptionEnabled:false});
  balance='0';assert.equal((await readRecoveryDashboard(env,token)).balanceStatus,'unverified');
  balance=null;assert.equal((await readRecoveryDashboard(env,token)).balanceStatus,'missing');balance='50';
  orderOwner='b';assert.equal((await readRecoveryDashboard(env,token)).orders,null);orderOwner='a';
@@ -29,6 +29,11 @@ test('dashboard uses session ID only and rejects foreign Turso result',async()=>
  offline=true;assert.equal(await readRecoveryDashboard(env,token),null);offline=false;
  email='b@example.com';assert.equal(await readRecoveryDashboard(env,token),null);email='a@example.com';returned='b';assert.equal(await readRecoveryDashboard(env,token),null);
  assert.equal(await readRecoveryDashboard(env,await createRecoverySession(env,'b',1)),null);
+ returned='a';env.LEGACY_PILOT_REGISTRATION_ID='other';
+ assert.equal(await readRecoveryDashboard(env,token),null);
+ env.LEGACY_VERIFIED_LOGIN_ENABLED='true';
+ assert.equal((await readRecoveryDashboard(env,token)).email,'a@example.com');
+ duplicate=true;assert.equal(await readRecoveryDashboard(env,token),null);
  }finally{globalThis.fetch=original;}
 });
 test('cookie parser rejects duplicate or malformed browser binding',()=>{

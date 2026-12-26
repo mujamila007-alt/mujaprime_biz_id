@@ -25,6 +25,12 @@ test('synthetic password login, wrong password, ownership mismatch and global ca
  assert.deepEqual(await verifyRecoverySession(env,DB,token),{id:'id',scope:'read-only'});
  email='other@example.com';assert.equal(await login(password,3),null);
  email='test@example.com';assert.ok(await login(password,4));assert.ok(await login(password,5));assert.equal(await login(password,6),null);
+ sql.exec("DELETE FROM muja_login_rate");
+ env.LEGACY_PILOT_REGISTRATION_ID='different';
+ assert.equal(await login(password,7),null);
+ env.LEGACY_VERIFIED_LOGIN_ENABLED='true';
+ assert.ok(await login(password,8));
+ email='different@example.test';assert.equal(await login(password,9),null);
  }finally{globalThis.fetch=original;sql.close();}
 });
 test('legacy HMAC parity and subject/password mismatch',()=>{

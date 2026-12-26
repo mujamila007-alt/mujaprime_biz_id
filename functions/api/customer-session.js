@@ -1,6 +1,6 @@
 import {readRecoveryDashboard} from "../_legacy-dashboard.js";
 import {verifyRecoverySession} from "../_legacy-session.js";
-import {pilotAllows} from "../_legacy-pilot.js";
+import {memberLoginAllowed} from "../_legacy-pilot.js";
 
 export async function onRequest({request,env}){
  const reply=(body,status)=>Response.json({...body,checkoutEnabled:false},{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
@@ -13,7 +13,7 @@ export async function onRequest({request,env}){
  const dashboard=await readRecoveryDashboard(env,token);
  if(!dashboard){
   const session=await verifyRecoverySession(env,env.DB,token);
-  if(!session||!pilotAllows(env,session.id))return reply({ok:false,code:"AUTH_REQUIRED"},401);
+  if(!session||!memberLoginAllowed(env,session.id))return reply({ok:false,code:"AUTH_REQUIRED"},401);
  }
  return reply({ok:true,authenticated:true,scope:"read-only",dashboard:dashboard||null},200);
 }

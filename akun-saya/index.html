@@ -671,6 +671,7 @@
     <script src="/professional-ui.js?v=20260907-pro-v2" defer></script>
 <link rel="stylesheet" href="/akun-saya/akses.css?v=1">
 <link rel="stylesheet" href="/toko.css?v=mp4">
+<link rel="stylesheet" href="/akun-saya/member.css">
 </head>
 <body>
 
@@ -909,7 +910,7 @@
                     <span class="pass-star">✦</span>
                 </div>
                 <h2>Akun MUJA PRIME</h2>
-                <p>Lihat saldo, poin, dan riwayat pesanan akun pilot.</p>
+                <p>Kelola profil dan pantau status pesananmu.</p>
             </aside>
             <section class="access-content" aria-labelledby="accessTitle">
                 <div class="access-switch">
@@ -946,7 +947,7 @@
                 <div class="auth-form" id="formLogin">
                     <div id="googleMemberLogin" class="google-slot"></div>
                     <button type="button" class="use-email" id="chooseLogin" aria-controls="manualLogin">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Login dengan email
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Email anggota lama
                     </button>
                     <form id="manualLogin" hidden>
                         <div class="entry"><label for="loginEmail">Email</label><input id="loginEmail" type="email" placeholder="nama@contoh.com" autocomplete="email" required></div>
@@ -955,16 +956,16 @@
                     </form>
                     <div id="legacyAccountNotice" style="display:none">Hubungi admin untuk mengatur kata sandi akun lama.</div>
                 </div>
-                <section id="mp-google-recovery" style="margin:12px 0 0;text-align:center">
-<button type="button" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:12px;border:1px solid #ddd;background:#fff;color:#222;font-weight:700;width:100%"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.9z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.2H5.8a20 20 0 0 0 0 17.6z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.8 15.2l6.8 5.2C14.2 15.6 18.7 12 24 12z"/></svg>Lanjutkan dengan Google</button>
-<p role="status" aria-live="polite" style="font-size:12px;margin:10px 0">Login terbatas untuk akun pilot. Pembelian dan penukaran poin masih ditahan.</p>
+                <section hidden id="mp-google-recovery" style="margin:12px 0 0;text-align:center">
+<button type="button" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:12px;border:1px solid #ddd;background:#fff;color:#222;font-weight:700;width:100%"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.9z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.2H5.8a20 20 0 0 0 0 17.6z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.8 15.2l6.8 5.2C14.2 15.6 18.7 12 24 12z"/></svg>Google akun lama</button>
+<p role="status" aria-live="polite" style="font-size:12px;margin:10px 0">Login Google akun lama khusus akun yang sudah terhubung. Pilih email untuk memakai kata sandi lama.</p>
 <button type="button" data-logout hidden>Keluar dari akun</button>
 </section>
-<script type="module" src="/akun-saya/google-recovery.js"></script>
+<script type="module" src="/akun-saya/store.js"></script>
 <script type="module" src="/akun-saya/password-reset.js"></script>
                 <button id="accessBack" type="button" hidden>← Kembali</button>
                 <p class="access-help">Butuh bantuan? <a href="https://wa.me/6285148247382" onclick="return contactAdminWhatsApp(event)" target="_blank" rel="noopener noreferrer">Hubungi admin</a></p>
-                <script defer src="/google-member.js?v=choice2"></script>
+
                 <!-- Success -->
                 <div class="success-box" id="successBox">
                     <div class="success-icon">✅</div>
@@ -1372,6 +1373,7 @@ function setAvatar(photo, name){
     }
     window.switchTab=function(tab){
         const isReg=tab==='register';
+        qs('mp-google-recovery').hidden=isReg;
         for(const id of ['tabReg','tabLogin']){
             const selected=id==='tabReg'?isReg:!isReg;
             qs(id).classList.toggle('active',selected);

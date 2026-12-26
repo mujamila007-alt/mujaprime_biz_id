@@ -13,10 +13,10 @@ export async function consumeGoogleNonce(db,nonce,browserSecret,now=Date.now()){
  return !!row;
 }
 
-export async function prepareGoogleChallenge(env,request){
+export async function prepareGoogleChallenge(env,request,scope="login"){
  if(env.LEGACY_RECOVERY_ENABLED!=="true"||!env.DB||request.method!=="POST"||request.headers.get("Origin")!==new URL(request.url).origin||request.headers.get("X-Muja-Google")!=="1")return null;
  const {consumeLoginAttempt,consumeGlobalLoginAttempt}=await import("./_legacy-rate-limit.js");
- if(!await consumeLoginAttempt(env.DB,env,request)||!await consumeGlobalLoginAttempt(env.DB))return null;
+ if(!await consumeLoginAttempt(env.DB,env,request,Date.now(),scope)||!await consumeGlobalLoginAttempt(env.DB,Date.now(),scope))return null;
  const browser=Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
  const nonce=await issueGoogleNonce(env.DB,browser);
  return {nonce,cookie:"__Host-muja_google_nonce="+browser+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=300"};

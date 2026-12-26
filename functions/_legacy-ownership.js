@@ -38,8 +38,8 @@ async function readRegistration(env,row,includeBinding=false){
 }
 
 // Diagnostic codes contain no account identifiers or credentials.
-export async function diagnoseRegistrationOwnership(env,row){
- if(!row||row.status!=="active"||!pilotAllows(env,row.registration_id)||typeof row.email!=="string"||!row.email||row.email!==row.email.trim().toLowerCase())return "pilot_or_input";
+export async function diagnoseRegistrationOwnership(env,row,allowed=pilotAllows){
+ if(!row||row.status!=="active"||!allowed(env,row.registration_id)||typeof row.email!=="string"||!row.email||row.email!==row.email.trim().toLowerCase())return "pilot_or_input";
  if(!env.TURSO_DATABASE_URL||!env.TURSO_AUTH_TOKEN)return "database_config_missing";
  let u;
  try{u=new URL(env.TURSO_DATABASE_URL);}catch{return "database_url_invalid";}
@@ -55,8 +55,8 @@ export async function diagnoseRegistrationOwnership(env,row){
  if(typeof rows[0][1]?.value!=="string"||rows[0][1].value.trim().toLowerCase()!==row.email)return "identity_email_mismatch";
  return "ok";
 }
-export async function verifyRegistrationOwnership(env,row){
- const stage=await diagnoseRegistrationOwnership(env,row);
+export async function verifyRegistrationOwnership(env,row,allowed=pilotAllows){
+ const stage=await diagnoseRegistrationOwnership(env,row,allowed);
  if(stage!=="ok")console.warn(JSON.stringify({event:"legacy_ownership_denied",stage}));
  return stage==="ok";
 }

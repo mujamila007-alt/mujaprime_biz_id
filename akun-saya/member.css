@@ -1,0 +1,33 @@
+body main.container.member-open{width:100%;max-width:940px!important;margin:24px auto;padding:0 16px 110px;box-sizing:border-box}
+body main.container.member-open>:is(#notRegisteredState,#registeredState,#loadingState),#memberView[hidden]{display:none!important}
+#memberView,.shopBox{font:15px/1.55 system-ui;color:var(--text-100,#fafafa);text-align:left;overflow-wrap:anywhere}
+#memberView *,.shopBox *{box-sizing:border-box}
+#memberView .profile,#memberView article,.shopBox{padding:clamp(15px,3vw,26px);border:1px solid var(--border-3,#444);border-radius:20px;background:var(--bg-card,#191c29);margin:14px 0}
+#memberView .profile{background:radial-gradient(ellipse at 90% 0%,#20534f,transparent 65%),linear-gradient(125deg,#202339,#111324);color:white;display:flex;align-items:center;flex-wrap:wrap;gap:16px}
+#memberView h1,#memberView h2,.shopBox h2{margin:0;font-weight:700;line-height:1.3;color:inherit}
+#memberView h1{font-size:clamp(23px,4vw,32px)}
+#memberView h2,.shopBox h2{font-size:18px;margin-bottom:10px}
+#memberView .avatar{display:grid;place-items:center;border-radius:50%;width:58px;height:58px;background:#ffbe61;color:#241e31;font:bold 27px system-ui}
+#memberView .label{color:#ffc16c;letter-spacing:.14em;font-size:11px;font-weight:800}
+#memberView .info{flex:1;min-width:140px}
+#memberView .cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+#memberView .cards article{margin:0}
+#memberView .metric{font-weight:750;font-size:23px}
+#memberView small,.shopBox small{display:block;font-size:13px;opacity:.85}
+#memberView .item{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--border-3,#444);padding:15px 0}
+#memberView .price{text-align:right;flex:none}
+#memberView button,.shopBox button,.shopBox input,#memberView a{display:inline-block;font:600 14px system-ui;border-radius:11px;padding:12px 16px;border:1px solid #9697a875;color:inherit;background:transparent;text-decoration:none;cursor:pointer}
+.shopBox input{width:100%;margin:8px 0}
+.shopBox button,#memberView a{background:#ffbb59;color:#211d29;margin:8px 6px 8px 0}
+.shopBox button:disabled{opacity:.6}
+#memberView .paid{color:#09704e;background:#cbfae8;padding:2px 9px;border-radius:10px;display:inline-block;opacity:1}
+.shopBox p{white-space:pre-line;margin:8px 0}
+
+#memberView .cards article:first-child .metric{font-size:17px}
+#memberView .item>div:first-child{min-width:0}
+@media(max-width:480px){
+ #memberView .item{flex-wrap:wrap}
+ #memberView .item .price{display:flex;gap:12px;align-items:center}
+ #memberView .profile{gap:10px}
+ #memberView .avatar{width:42px;height:42px;font-size:20px}
+}

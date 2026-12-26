@@ -1,4 +1,4 @@
-import {pilotAllows} from "./_legacy-pilot.js";
+import {memberLoginAllowed} from "./_legacy-pilot.js";
 import {classifyLegacyPassword} from "./_legacy-password.js";
 import {recordLegacyFailure,clearLegacyFailures} from "./_legacy-lockout.js";
 import {consumeLoginAttempt,consumeGlobalLoginAttempt} from "./_legacy-rate-limit.js";
@@ -21,7 +21,7 @@ export async function authenticateLegacyPassword(env,request,email,password){
  const row=await env.DB.prepare("SELECT email,registration_id,password_hash,session_version,status,locked_until FROM muja_member_auth WHERE email=? AND status='active'").bind(email).first();
  if(!row)return deny(stage);
  stage="pilot";
- if(!pilotAllows(env,row.registration_id))return deny(stage);
+ if(!memberLoginAllowed(env,row.registration_id))return deny(stage);
  stage="lockout";
  if(row.locked_until>Date.now())return deny(stage);
  stage="password_runtime";
@@ -32,7 +32,7 @@ export async function authenticateLegacyPassword(env,request,email,password){
  await recordLegacyFailure(env.DB,email,row.registration_id,row.session_version);return deny(stage);
  }
  stage="ownership";
- if(!await verifyRegistrationOwnership(env,row))return deny(stage);
+ if(!await verifyRegistrationOwnership(env,row,memberLoginAllowed))return deny(stage);
  stage="clear_failures";
  if(!await clearLegacyFailures(env.DB,email,row.registration_id,row.session_version))return deny(stage);
  stage="session";
