@@ -45,7 +45,7 @@ frame.width=new URL(location.href).searchParams.get('width')
 const go=url=>new Promise(done=>{frame.onload=()=>done();frame.src=url})
 async function wait(selector,match=''){
  output.textContent=selector+' '+match
- for(let i=0;i<100;i++){
+ for(let i=0;i<(selector==='#productAccess'?200:100);i++){
   const el=frame.contentDocument.querySelector(selector)
   if(el&&el.textContent.includes(match))return el
   await new Promise(r=>setTimeout(r,40))
@@ -427,12 +427,39 @@ async function run(){
   await uploadFile(await wait('#proof:not(:disabled)'))
   ;(await wait('#sendProof:not(:disabled)')).click()
   await wait('.payment-card','Menunggu verifikasi admin')
+  const adminFrame=document.createElement('iframe')
+  document.body.append(adminFrame)
+  await new Promise(done=>{adminFrame.onload=done;adminFrame.src='/admin/?tab=orders'})
+  async function control(sel){
+   for(let i=0;i<100;i++){
+    const node=adminFrame.contentDocument.querySelector(sel)
+    if(node)return node
+    await new Promise(done=>setTimeout(done,30))
+   }
+   throw Error('admin order '+sel)
+  }
+  ;(await control('[data-detail]')).click()
+  ;(await control('#viewProof')).click()
+  await control('#approvePay')
+  await control('#rejectPay')
+  const orderID=new URL(frame.contentWindow.location.href).searchParams.get('order')
+  const receipt=await (await fetch('/api/admin-panel?area=order-history&id='+orderID)).json()
+  adminFrame.remove()
+  const approved=await fetch('/api/pay/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:orderID,choice:'paid',reference:'BROWSER-58',amount:receipt.order.total})})
+  if(!approved.ok)throw Error('admin review failed')
+  await wait('#productAccess','Pembayaran berhasil')
+  if(frame.contentWindow.location.pathname!=='/status-aktif/')throw Error('incorrect paid route')
+  fits('paid order')
+  await go('/akun-saya/')
+  const access=await wait('.paidAccess')
+  await go(access.href)
+  await wait('#productAccess')
   await go('/admin/?tab=orders')
-  await wait('#listing','Menunggu verifikasi')
+  await wait('#listing','paid')
   ;(await wait('[data-detail]')).click()
   ;(await wait('#viewProof')).click()
-  await wait('#approvePay')
-  await wait('#rejectPay')
+  await wait('#historyBox img')
+  if(frame.contentDocument.querySelector('#approvePay,#rejectPay'))throw Error('already processed')
   frame.contentDocument.querySelector('dialog').close()
   getLogout();await wait('.gate')
  }

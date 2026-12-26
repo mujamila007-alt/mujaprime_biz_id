@@ -9,6 +9,7 @@ const db=new DatabaseSync(':memory:')
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('./005.sql',import.meta.url),'utf8'))
 for(let i=0;i<2;i++)db.exec(readFileSync(new URL('./007.sql',import.meta.url),'utf8'))
+for(let i=0;i<2;i++)db.exec(readFileSync(new URL('./008.sql',import.meta.url),'utf8'))
 const CLEAN_DB={
  prepare(sql){
   const s=db.prepare(sql)
@@ -149,6 +150,15 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  assert.equal(order.total,12420);assert.equal(order.expires-order.now,900)
  assert.equal(order.matrix.size,1)
  const oid=order.id
+ const access='pay/order?access=1&id='+oid
+ assert.equal((await call(access,null,customer)).link,undefined)
+ const invite='https://www.canva.com/brand/join?token=local-only'
+ const contactSetup={name:'628111111111',second:'628222222222',join:'all',invite}
+ await call('admin-panel?area=contact',{...contactSetup,invite:'https://example.org/'},cookie,400)
+ await call('admin-panel?area=contact',contactSetup,cookie)
+ assert.equal((await call('contact')).invite,undefined)
+ db.prepare("UPDATE products SET destination='status-whatsapp' WHERE id=?").run(item)
+
  assert.equal((await call('pay/start',body,customer)).id,oid)
  await call('pay/order?id='+oid,null,other.cookie,404)
  await call('pay/proof',{id:oid,image:webp},other.cookie,409)
@@ -161,10 +171,21 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  const review={id:oid,choice:'paid',amount:12420,reference:'TEST-001'}
  await call('pay/review',review,customer,404)
  await call('pay/review',{...review,amount:12000},cookie,409)
+ assert.equal((await call('account',null,customer)).points,0)
+ db.prepare("UPDATE products SET points=90 WHERE id=?").run(item)
  await call('pay/review',review,cookie)
+ db.prepare("UPDATE products SET points=9 WHERE id=?").run(item)
  await call('pay/review',review,cookie,409)
  assert.equal((await call('pay/order?id='+oid,null,customer)).status,'Lunas')
  assert.equal(db.prepare('SELECT stock FROM products WHERE id=?').get(item).stock,1)
+ const granted=await call(access,null,customer)
+ assert.equal(granted.destination,'status-aktif')
+ assert.equal(granted.link,invite)
+ await call(access,null,other.cookie,404)
+ assert.equal((await call('account',null,customer)).points,9)
+ assert.equal((await call('account',null,other.cookie)).points,0)
+ const credits=(await call('admin-panel?area=logs',null,cookie)).rows.filter(x=>x.Referensi==='paid/'+oid)
+ assert.equal(credits.length,1);assert.equal(credits[0].Poin,9);assert.equal(credits[0].Alasan,'Pembelian')
  const start=async()=>await call('pay/start',{...body,key:crypto.randomUUID()},customer)
  const next=await start()
  db.prepare('UPDATE pay_requests SET expires=0 WHERE order_id=?').run(next.id)
@@ -175,8 +196,29 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  await call('pay/proof',{id:last.id,image:webp},customer)
  await call('pay/review',{...review,id:last.id},cookie,409)
  await call('pay/review',{choice:'cancelled',id:last.id},cookie)
- for(const tbl of ['pay_requests','payments','order_items'])db.prepare('DELETE FROM '+tbl+' WHERE order_id IN (SELECT order_id FROM order_items WHERE product_id=?)').run(item)
- for(const o of [order,next,again,last])db.prepare('DELETE FROM orders WHERE id=?').run(o.id)
+ assert.equal((await call('account',null,customer)).points,9)
+ const extra=[]
+ for(const [destination,qty,points,phone] of [['status-whatsapp',2,9,contactSetup.name],['status-whatsapp-admin2',1,0,contactSetup.second]]){
+  db.prepare('UPDATE products SET destination=?,points=?,stock=3 WHERE id=?').run(destination,points,item)
+  const items=[{id:item,qty}]
+  const m=(await call('quote',{items,direct:true},customer)).methods[0]
+  const o=await call('pay/start',{key:crypto.randomUUID(),items,owner,method:m.id,quote:m.quote},customer)
+  extra.push(o)
+  await call('pay/proof',{id:o.id,image:webp},customer)
+  const decision={...review,id:o.id,amount:o.total,reference:'TR-'+qty}
+  await call('pay/review',decision,cookie)
+  await call('pay/review',decision,cookie,409)
+  const view=await call('pay/order?access=1&id='+o.id,null,customer)
+  assert.equal(view.credited,qty*points)
+  assert.equal(view.destination,destination)
+  assert.ok(view.link.startsWith('https://wa.me/'+phone+'?'))
+ }
+ assert.equal((await call('account',null,customer)).points,27)
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM ledger WHERE reference LIKE 'paid/%'").get().n,2)
+ db.exec("DELETE FROM ledger WHERE reference LIKE 'paid/%'; DELETE FROM admin_records WHERE area='contact'")
+ console.log('PASS V5.8 exact points, zero points, ledger, quantity, replay, expiry, cancellation and all three private destinations')
+ for(const tbl of ['order_destinations','pay_requests','payments','order_items'])db.prepare('DELETE FROM '+tbl+' WHERE order_id IN (SELECT order_id FROM order_items WHERE product_id=?)').run(item)
+ for(const o of [order,next,again,last,...extra])db.prepare('DELETE FROM orders WHERE id=?').run(o.id)
  db.prepare('DELETE FROM products WHERE id=?').run(item)
  db.exec('DELETE FROM pay_config')
  console.log('PASS manual payment, QRIS fee, replay, ownership, expiration, proof and admin reconciliation')
