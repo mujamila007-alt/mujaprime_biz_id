@@ -50,7 +50,7 @@ async function wait(selector,match=''){
   if(el&&el.textContent.includes(match))return el
   await new Promise(r=>setTimeout(r,40))
  }
- throw Error('timeout')
+ throw Error('timeout '+frame.contentWindow.location.pathname+' '+frame.contentDocument.querySelector('#board h1')?.textContent)
 }
 function fits(label){
  const root=frame.contentDocument.documentElement
@@ -179,10 +179,10 @@ async function run(){
   if(tab==='items'){
    const parent=get('#parent')
    assert(parent.options.length===2,'two parents')
-   await new Promise(done=>{frame.onload=()=>done();parent.selectedIndex=1;parent.onchange({target:parent})})
-   await wait('#listing','Belum ada item')
+   await new Promise(done=>{frame.onload=()=>done();parent.selectedIndex=1;parent.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}))})
+   await wait('#listing');assert(get('#parent')?.selectedOptions[0].textContent.includes('Alternative')&&get('#listing').textContent.includes('Belum ada item'),'switch '+get('#parent')?.selectedIndex+' '+get('#listing').textContent.slice(-65))
    const second=get('#parent')
-   await new Promise(done=>{frame.onload=()=>done();second.selectedIndex=0;second.onchange({target:second})})
+   await new Promise(done=>{frame.onload=()=>done();second.selectedIndex=0;second.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}))})
    await wait('#listing','Local')
   }
   if(tab==='vip'){
