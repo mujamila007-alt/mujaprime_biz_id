@@ -240,7 +240,7 @@ async function run(){
    if(tab==='chat')f.elements.note.value='Jawaban'
    if(tab==='canva'||tab==='capcut'){
     await wait('#members option')
-    f.elements.owner.value='ACCOUNT_FOR_TEST'
+    f.elements.owner.value=values.owner
     f.elements.owner.onchange()
     assert(f.elements.email.value.includes('@'),'member lookup')
    }
@@ -275,6 +275,10 @@ async function run(){
      search(name)
      assert(get('[data-column="'+column+'"]').textContent.trim()===value,'persist '+column)
     }
+   }
+   if(tab==='chat'){
+    const faq=await (await fetch('/api/faq')).json()
+    assert(faq.rows.some(x=>x.name===name&&x.note==='Jawaban'),'FAQ published')
    }
    if(tab==='sections'){
     const slides=await (await fetch('/api/banners')).json()
