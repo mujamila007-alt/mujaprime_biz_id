@@ -1,6 +1,21 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>MUJAPRIME | Katalog</title>
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>MUJA PRIME · MUJAPRIME</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101116;color:#fafafa;font:16px/1.55 system-ui,sans-serif}header,main{max-width:1024px;margin:auto;padding:22px}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:18px}header{border-bottom:1px solid #313138}a{color:#ffad58;text-decoration:none}header>a{font-weight:950;letter-spacing:-.04em;font-size:21px;color:#ff943b}nav a{font-size:14px}h1{font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:30px 0}h2{font-size:20px;margin:0}section,.card{background:#1b1c23;padding:24px;border-radius:18px;border:1px solid #30313a}p,small{color:#b6b7c0}.empty{text-align:center;padding:70px 18px}.empty b{display:block;font-size:42px;color:#ffa24c}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:15px}form{display:grid;gap:16px}input,button{font:inherit;border-radius:10px;padding:12px 15px;width:100%}input{margin-top:6px;color:white;background:#101116;border:1px solid #454551}button{background:#ff973e;color:#211100;font-weight:750;cursor:pointer;border:0}button:disabled{opacity:.6}.auth{max-width:470px;margin:25px auto}.row{flex-wrap:wrap}.row button{width:auto}#error{color:#ffb490}strong{overflow-wrap:anywhere}article{padding:16px 0;border-bottom:1px solid #363740}@media(max-width:430px){header,main{padding:16px}nav{gap:12px}header>a{font-size:18px}}
-select{display:block;background:#101116;color:white;width:100%;padding:12px;border-radius:10px}img{width:100%;max-height:320px;object-fit:contain;border-radius:12px}.lines{grid-template-columns:1fr}</style>
-<header><a href="/">MUJAPRIME</a><nav><a href="/">Katalog</a><a href="/akun-saya/">Akun saya</a></nav></header><main id="app" aria-live="polite">Memuat…</main>
-<script src="/app.js" defer></script></html>
+select{display:block;background:#101116;color:white;width:100%;padding:12px;border-radius:10px}img{width:100%;max-height:320px;object-fit:contain;border-radius:12px}.lines{grid-template-columns:1fr}@css</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap">
+<link rel="icon" href="@logo"><body>
+<header><div class="bar">
+<button class="square" data-do="menu" aria-label="Menu" data-icon="menu"></button>
+<a class="brand" href="/"><img src="@logo" alt="">MUJA PRIME</a>
+<form action="/semua-produk/" id="search"><input type="search" aria-label="Cari produk" name="q" maxlength="100" placeholder="Cari produk..."><button data-icon="search">Cari</button></form>
+<div class="tools"><button class="square" aria-label="Ubah tema" data-do="theme" data-icon="moon"></button><button class="square" aria-label="Keranjang" data-do="cart" data-icon="cart"></button><a class="square" href="/akun-saya/" aria-label="Akun saya" data-icon="user"></a></div>
+</div></header>
+<div id="homeTop" hidden>
+<aside id="install"><img src="@logo" alt=""><div><strong>Install MujaPrime Desktop</strong> <small>DESKTOP</small><br>Aplikasi Windows untuk akses lebih praktis</div><button data-do="install">Install</button><button class="dismiss" aria-label="Tutup" data-do="dismiss">×</button></aside>
+<nav id="strip"></nav>
+</div>
+<main id="app" aria-live="polite">Memuat…</main>
+<footer><div><b>Muja Prime</b><p>Toko online resmi Mujahid dengan produk berkualitas dan harga terbaik.</p></div><div><b>Informasi</b><a href="/semua-produk/">Semua Produk</a><button data-do="Tentang">Tentang Kami</button><button data-do="Kontak">Kontak</button></div><div><b>Akun</b><a href="/akun-saya/">Akun Saya</a><a href="/daftar/">Daftar</a></div></footer>
+<nav id="mobile"><a href="/" data-icon="home">Beranda</a><a href="/semua-produk/" data-icon="grid">Produk</a><button data-do="cart" data-icon="cart">Keranjang</button><button data-do="Kontak" data-icon="help">Bantuan</button><a href="/akun-saya/" data-icon="user">Akun</a></nav>
+<dialog><button aria-label="Tutup" class="square" data-do="close">×</button><h2></h2><div id="body"></div></dialog>
+<script src="/app.js" defer></script></body></html>

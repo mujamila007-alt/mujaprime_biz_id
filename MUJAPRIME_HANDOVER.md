@@ -9,3 +9,6 @@ Migrasi 0002 diterapkan. Jalankan node build.mjs lalu node --test untuk menguji 
 
 ## Produksi Worker
 www.mujaprime.biz.id/* diarahkan ke mujaprime-clean-api, tanpa bergantung pada Pages. Migrasi 0003 diterapkan. Akses Worker /admin/ hanya melalui sesi yang customer_id-nya ditetapkan di catalog_admins setelah pemilik terverifikasi. Belum ada admin. Worker tidak memakai CLEAN_ADMIN_KEY. Endpoint lama di functions/api/admin-products.js hanya dipakai tes awal, jangan deploy folder functions sebagai Pages. List Produk memakai grid dan List Produk 2 satu kolom. Gambar via URL HTTPS. Belum ada unggah, checkout, pembayaran atau bantuan chat. Penghapusan Firebase belum dikonfirmasi selesai.
+
+## Beranda pada 26 Desember 2026
+Migrasi 0004 sudah diterapkan di D1. Grup produk ditetapkan admin, kategori dan kartu hanya muncul jika ada produk aktif. Tampilan memakai logo asli, header pencarian, navigasi, dua banner dan tema sesuai rekaman. Instalasi memakai browser tanpa EXE. Keranjang dan penukaran poin belum memproses transaksi. Tidak ada impor atau produk contoh di produksi. Uji lokal menggunakan SQLite sementara. Jalankan node build.mjs sebelum node --test dan deploy worker.js.
