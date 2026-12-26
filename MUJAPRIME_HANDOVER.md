@@ -1,7 +1,14 @@
 # MUJAPRIME — V5.0 · Arsitektur aktif
 26 Desember 2026 · main · rilis bertahap · penerimaan lengkap masih terbuka
 
-## Rilis aktif 26 Desember 2026 · 18.55 WIB
+## Rilis aktif 26 Desember 2026 · 19.10 WIB
+
+- Kode 05c38ed002eed5490d8801b490bd7e0797d363eb, revisi teruji 1b3d1181799bd8a886cf81651ded19f14d0f4673. Actions 51945488027 lulus 141/141. Pages 30ed6720-90f7-4e98-b84e-500e3bb9de47 berhasil. Deployment a64de336-68c6-4125-b52c-66189811bd3b, versi Worker 5e05df28-6812-427d-b024-1b8496d64425 100%. SHA-256 sumber aktif sama dengan clean.mjs. Binding tunggal CLEAN_DB dan rute www tetap. Tidak ada migrasi atau pemulihan data. Jumlah akun, admin, produk dan pesanan sebelum dan sesudah sama.
+- Edit cepat urutan, stok dan terjual dengan pemeriksaan revisi. Filter dan CSV peringkat terpisah dari VIP. Rincian item dan riwayat pembayaran menggunakan data tercatat. Profil memiliki formulir ubah password dengan verifikasi password saat ini dan pengakhiran sesi. Detail produk menampilkan proyeksi poin, stok dan deskripsi terpisah. Pilihan pembayaran memerlukan metode dari server.
+- Chrome terisolasi pada 360, 390, 452, 1366, 1440 dan 1816 px menguji 14 menu termasuk tambah, batal, simpan, edit, hapus pada tujuh menu pengelolaan di semua lebar, CSV, perpindahan induk, gambar, pengaturan kontak dan akses laporan. Logout pada 1816 px. Pemeriksaan formulir keamanan meliputi ketidakcocokan konfirmasi. Pengujian perubahan password yang berhasil hanya melalui API lokal. Satu tes sesi admin lama pernah gagal pada putaran 51945345318 lalu lulus pada putaran penuh. Kode autentikasi arsip tidak dipakai atau diubah.
+- Bukti privat dan persetujuan atau penolakan klaim melalui browser hanya pada server uji lokal di memori. Penanganan transaksi finansial diuji terpisah pada SQLite. Produksi tetap terkunci. Jangan mengaktifkan transaksi dari UI. Login pemilik produksi dan kesamaan visual menyeluruh masih memerlukan verifikasi. Catatan di bawah menjelaskan rilis sebelumnya.
+
+## Rilis 26 Desember 2026 · 18.55 WIB
 
 - Commit d48d0872db80841d84d717e4fde3699a8de65441 · GitHub Actions 51943985095 PASS 141/141 · Pages 3e79ad37-5206-4d18-8874-fdd0e84daa73 · Worker deployment 38f477f3-3395-49ca-823c-1076789a345e · versi 14dfb854-eb8a-4027-90b0-e6a0bf260bfa 100%. Sumber Worker cocok dengan main. Route www dan CLEAN_DB tetap. Jumlah akun, admin, produk dan pesanan sama sebelum dan sesudah. Tidak ada migrasi atau pemulihan data.
 - Statistik penukaran dan stok diperbaiki, peringkat sesuai pembelian, detail dan filter laporan, CSV, gambar hadiah, diskon terhitung, panduan dan demo terpisah. Chrome menambahkan ICCP pada WebP. Kanvas kini menghapus metadata sebelum validasi ketat. Kartu produk, tombol keranjang, daftar, pengaturan, pengakhiran sesi lain dan navigasi informasi diperbarui.
@@ -32,7 +39,7 @@ Node 24 dari root repositori. Jalankan node --check .github/clean/clean.mjs, nod
 
 ## Rollback
 
-Jika ada regresi, pilih versi Worker bersih sebelumnya 4786bb1e-1a7c-4f34-90e0-09d05140e850 dan Pages ced282f6-652d-4abd-873f-95753c1c9410 setelah memeriksa ulang sumber, rute dan binding. Pertahankan tabel baru serta semua data. Jangan mengaktifkan Functions lama atau memulihkan basis data historis.
+Jika ada regresi, pilih versi Worker bersih sebelumnya 14dfb854-eb8a-4027-90b0-e6a0bf260bfa dan Pages fc936e7e-0872-4c92-beed-1c270ef01674 setelah memeriksa ulang sumber, rute dan binding. Pertahankan tabel baru serta semua data. Jangan mengaktifkan Functions lama atau memulihkan basis data historis.
 
 ---
 
