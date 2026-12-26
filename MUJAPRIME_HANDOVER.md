@@ -1,3 +1,27 @@
+# MUJAPRIME V5.2 — Bantuan, keanggotaan dan pemisahan sesi
+
+26 Desember 2026, 21.44.48 WIB · main · aplikasi 55b502d4d351b86566325220fe0b1e833cba61af · implementasi a27d5573ef99b0b6cb1b5155a4d5ec43510194d2
+
+## Perubahan dan batas operasi
+
+- .github/clean/clean.mjs menambahkan pengelolaan FAQ di menu Chat AI. Admin dapat menambah, mengedit, menonaktifkan dan menghapus FAQ dengan pemeriksaan revisi. GET /api/faq hanya mengirim pertanyaan dan jawaban aktif dari admin_records area faq. Pesan pelanggan tetap di browser. Bantuan memakai aturan bawaan, pencocokan pertanyaan dan katalog. Belum ada model AI generatif. Aturan pembayaran, akun dan perlindungan data pribadi tetap didahulukan. Buka ulang halaman untuk memuat perubahan FAQ.
+- Formulir Member Canva dan Member CapCut memakai daftar Pendaftar untuk memilih ID dan mengisi nama, email serta WhatsApp. Pemilihan akun tidak memberikan hak admin. Perubahan sesi lintas tab dipisahkan per peran. Sesi admin yang berakhir saat membuka data memicu pemuatan ulang halaman masuk. Cookie dan otorisasi V5.1 dipertahankan. Tidak ada perubahan desain atau jumlah menu.
+- Tidak ada migrasi. CLEAN_DB tetap mujaprime-clean-20261226 (e08752a0-a57a-4798-97ff-4a6ce493f911). Pemeriksaan baca sebelum dan setelah rilis menunjukkan 2 pelanggan, 1 produk dan 0 pesanan. Setelah rilis ada 1 sesi admin belum kedaluwarsa dan 0 FAQ. Tidak ada penulisan data uji ke produksi. Transaction hold aktif. Pembayaran, refund, pemenuhan dan penukaran poin tetap terkunci.
+
+## Pengujian dan produksi
+
+- .github/clean/check.mjs dan .github/clean/browser.mjs menambahkan pengujian FAQ, privasi, revisi, publikasi dan pengisian akun. .github/workflows/admin-product-security.yml mencakup branch patch/v52-support. Lokal Node 24 lulus pemeriksaan sintaks, build Pages dan check.mjs SQLite terisolasi. Chromium lokal tidak memiliki biner. Actions 51962688090 gagal pada referensi ID uji, diperbaiki dalam 55b502d.
+- GitHub Actions Node 22 branch 51962883539 dan main 51963056026 sukses. Masing-masing 141 lulus, 0 gagal, 0 dilewati. Chrome 360, 390, 452, 1366, 1440 dan 1816 px mencakup 14 menu. Pengujian autentikasi, profil, CRUD, katalog dan simulasi transaksi memakai basis data terisolasi.
+- Pages mujaprime-biz-id deployment aplikasi 12f33635-61d6-462f-a0ea-9786ce48da54. Push dokumentasi dapat memicu build Pages berikutnya. Worker mujaprime-clean-api deployment 5c0d1d51-10cb-47b3-bb08-9664a76f4a96 versi e8978aeb-79cb-4ce9-b850-567e0e1128b0 menerima 100% trafik. Isi modul aktif cocok dengan GitHub. ADMIN_PASSWORD dan CLEAN_DB terverifikasi tanpa membaca nilai secret.
+- Actions 51963153003 pada verify/v52-readonly menjalankan 15 GET HTTPS di www.mujaprime.biz.id. Halaman utama, admin, akun, daftar, app.js dengan SHA-256 sesuai build, manifest, katalog dan FAQ 200. Akun dan sesi admin anonim 401. Produk admin, pendaftar dan pengaturan FAQ anonim 403. GET admin-review dan checkout 404. Sampel Workers Analytics 21.44.49–21.45.48 WIB mencatat 5 permintaan, 0 error.
+- Tersisa uji pemilik di /admin/ dengan password asli, pemeriksaan Pendaftar dan logout lintas tab saat akun pelanggan tetap aktif. Pengujian produksi anonim tidak membuktikan login pemilik, registrasi pelanggan, perubahan profil, pemasangan PWA di perangkat atau CRUD produksi. Integrasi Vercel lama melaporkan status gagal pada commit cabang, tidak digunakan untuk rilis.
+
+## Rollback V5.1
+
+Pertahankan hold. Pulihkan Worker versi d9b25688-4d77-43f2-bffe-651dcee46080 dari deployment e674ef3e-16d0-4586-9051-c431389af473 ke 100% trafik dan pulihkan Pages cf6aa2ae-facb-4393-adbb-97bb81b9925c. Acuan Git 170f17cbaee16bab53c153557a9b5cc5ce0d9f1f. Gunakan revert commit aplikasi bila perlu agar build berikutnya konsisten. Jangan ubah D1, binding atau secret. Periksa ulang HTTPS, katalog, isolasi sesi dan hold. Data FAQ tetap tersimpan meski V5.1 tidak menampilkannya.
+
+---
+
 # MUJAPRIME V5.1 — Konfigurasi aktif
 
 26 Desember 2026, 21.10.57 WIB · main · commit aplikasi 40de4c17c8f3c37a3cf5a0990d58c1ee2545c732
