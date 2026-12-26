@@ -1,6 +1,13 @@
 # MUJAPRIME — V5.0 · Arsitektur aktif
 26 Desember 2026 · main · rilis bertahap · penerimaan lengkap masih terbuka
 
+## Rilis aktif 26 Desember 2026 · 18.55 WIB
+
+- Commit d48d0872db80841d84d717e4fde3699a8de65441 · GitHub Actions 51943985095 PASS 141/141 · Pages 3e79ad37-5206-4d18-8874-fdd0e84daa73 · Worker deployment 38f477f3-3395-49ca-823c-1076789a345e · versi 14dfb854-eb8a-4027-90b0-e6a0bf260bfa 100%. Sumber Worker cocok dengan main. Route www dan CLEAN_DB tetap. Jumlah akun, admin, produk dan pesanan sama sebelum dan sesudah. Tidak ada migrasi atau pemulihan data.
+- Statistik penukaran dan stok diperbaiki, peringkat sesuai pembelian, detail dan filter laporan, CSV, gambar hadiah, diskon terhitung, panduan dan demo terpisah. Chrome menambahkan ICCP pada WebP. Kanvas kini menghapus metadata sebelum validasi ketat. Kartu produk, tombol keranjang, daftar, pengaturan, pengakhiran sesi lain dan navigasi informasi diperbarui.
+- Chrome lokal melalui CI pada 360, 390, 452, 1366, 1440 dan 1816 px. Keempat belas menu diuji termasuk refresh, pencarian atau kondisi kosong sesuai menu. Pada 390 dan 1440 px diuji tambah, batal, simpan, edit dan hapus untuk Produk, Item Koleksi, Section Header, Member Canva, Member CapCut, VIP dan Hadiah. Uji CSV memeriksa pemicu unduhan. Cek logout pada 1816 px. Uji akses bukti, persetujuan dan pembatalan klaim menggunakan SQLite memori saja.
+- HTTPS tamu menampilkan beranda, kartu produk, pendaftaran, daftar isi privasi dan gerbang admin. Belum ada uji sesi pemilik versi ini, pembandingan visual menyeluruh atau pengujian setiap kombinasi tombol. Laporan pesanan terbatas pada catatan pembayaran. Bukti privat, pemenuhan, persetujuan klaim dan transaksi nyata belum aktif. Batasan di bawah tetap berlaku.
+
 ## Produksi
 
 Hanya www.mujaprime.biz.id/* melalui mujaprime-clean-api. Binding tunggal CLEAN_DB ke mujaprime-clean-20261226. Pages mujaprime-biz-id membangun .github/clean dengan node pages.mjs ke dist. Perubahan Pages saja tidak menerbitkan Worker. Domain tanpa www masih pending pada pemeriksaan Pages. Pertahankan data baru dan kunci transaksi. Tidak ada koneksi ke arsip.
@@ -25,7 +32,7 @@ Node 24 dari root repositori. Jalankan node --check .github/clean/clean.mjs, nod
 
 ## Rollback
 
-Jika ada regresi, pilih versi Worker bersih sebelumnya 335f083d-e369-4ead-9b00-d4cb334275b3 dan Pages bb1a6dc5-b4a3-409d-9367-7854b3966bf0 setelah memeriksa ulang sumber, rute dan binding. Pertahankan tabel baru serta semua data. Jangan mengaktifkan Functions lama atau memulihkan basis data historis.
+Jika ada regresi, pilih versi Worker bersih sebelumnya 4786bb1e-1a7c-4f34-90e0-09d05140e850 dan Pages ced282f6-652d-4abd-873f-95753c1c9410 setelah memeriksa ulang sumber, rute dan binding. Pertahankan tabel baru serta semua data. Jangan mengaktifkan Functions lama atau memulihkan basis data historis.
 
 ---
 
