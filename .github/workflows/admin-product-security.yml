@@ -1,7 +1,7 @@
 name: Admin product security
 on:
   push:
-    branches: [main]
+    branches: [main, patch/v51-admin-isolation]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,4 +15,5 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --check .github/clean/clean.mjs && node .github/clean/pages.mjs
       - run: node --test

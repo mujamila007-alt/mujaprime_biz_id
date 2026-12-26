@@ -18,15 +18,16 @@ const CLEAN_DB={
   try{const out=ops.map(o=>o.run());db.exec('COMMIT');return out}catch(e){db.exec('ROLLBACK');throw e}
  }
 }
+const ADMIN_PASSWORD=crypto.randomUUID(),env={CLEAN_DB,ADMIN_PASSWORD}
 const origin='http://127.0.0.1:8371'
 async function call(path,data,cookie='',status=200,source=origin){
  const body=data?JSON.stringify(data):undefined
- const response=await worker.fetch(new Request(origin+'/api/'+path,{method:data?'POST':'GET',headers:{cookie,origin:source,'content-type':'application/json','content-length':String(body?.length||0)},body}),{CLEAN_DB})
+ const response=await worker.fetch(new Request(origin+'/api/'+path,{method:data?'POST':'GET',headers:{cookie,origin:source,'content-type':'application/json','content-length':String(body?.length||0)},body}),env)
  const out=await response.json()
  assert.equal(response.status,status,path+' '+JSON.stringify(out))
  return {...out,cookie:response.headers.get('set-cookie')?.split(';')[0]}
 }
-new Script(await (await worker.fetch(new Request(origin+'/app.js'),{CLEAN_DB})).text())
+new Script(await (await worker.fetch(new Request(origin+'/app.js'),env)).text())
 await call('admin-products',null,'',403)
 await call('account',null,'',401)
 const creds={email:'local@example.invalid',name:'Local',wa:'081234567899',password:crypto.randomUUID()}
@@ -35,8 +36,54 @@ await call('admin-panel?area=people',null,first.cookie,403)
 await call('logout',{},first.cookie)
 await call('account',null,first.cookie,401)
 db.exec('INSERT INTO catalog_admins SELECT id FROM customers')
-const {cookie}=await call('login',creds)
-assert.equal((await call('account',null,cookie)).isAdmin,true)
+const customer=(await call('login',creds)).cookie
+const before=db.prepare('SELECT * FROM customers').all()
+for(let i=0;i<2;i++)db.exec(readFileSync(new URL('./006.sql',import.meta.url),'utf8'))
+assert.deepEqual(db.prepare('SELECT * FROM customers').all(),before)
+assert.equal('isAdmin' in await call('account',null,customer),false)
+await call('admin-products',null,customer,403)
+await call('admin-panel?area=people',null,customer,403)
+const pass={password:ADMIN_PASSWORD}
+await call('admin-login',pass,'',403,'https://example.invalid')
+await call('admin-login',null,'',405)
+await call('admin-login',{password:'incorrect'},'',401)
+await call('admin-session',null,customer,401)
+await call('admin-session',null,'__Host-mpadmin='+'0'.repeat(64),401)
+const missing=await worker.fetch(new Request(origin+'/api/admin-login',{method:'POST'}),{CLEAN_DB})
+assert.equal(missing.status,503)
+const attempt=()=>worker.fetch(new Request(origin+'/api/admin-login',{method:'POST',headers:{origin,'content-length':'16','content-type':'application/json','CF-Connecting-IP':'192.0.2.8'},body:'{"password":"x"}'}),env)
+const attempts=await Promise.all(Array.from({length:12},attempt))
+assert.equal(attempts.filter(x=>x.status===429).length,4)
+assert.equal(attempts.filter(x=>x.status===401).length,8)
+for(const [type,length,status] of [["text/plain",2,415],["application/json",5000,413]]){
+ const result=await worker.fetch(new Request(origin+"/api/admin-login",{method:"POST",headers:{origin,"content-type":type,"content-length":String(length)},body:"{}"}),env)
+ assert.equal(result.status,status)
+}
+const old=(await call('admin-login',pass)).cookie
+db.exec('UPDATE admin_sessions SET expires=unixepoch()-1')
+await call('admin-session',null,old,401)
+await call('admin-products',null,old,403)
+const {cookie}=await call('admin-login',pass)
+assert.match(cookie,/^__Host-mpadmin=[0-9a-f]{64}$/)
+assert.notEqual(db.prepare('SELECT digest FROM admin_sessions').get().digest,cookie.split('=')[1])
+await call('account',null,cookie,401)
+const both=customer+'; '+cookie
+await call('account',null,both)
+await call('admin-session',null,both)
+const temp=(await call('admin-login',pass)).cookie
+await call('admin-logout',{},customer+'; '+temp,403,'https://example.invalid')
+await call('admin-logout',{},customer+'; '+temp)
+await call('admin-session',null,temp,401)
+await call('account',null,customer)
+const another=(await call('login',creds)).cookie
+await call('logout',{},another+'; '+cookie)
+await call('admin-session',null,cookie)
+await call('account',null,another,401)
+for(const route of ['/app.js','/admin/']){
+ const content=await (await worker.fetch(new Request(origin+route),env)).text()
+ assert.ok(!content.includes(ADMIN_PASSWORD)&&!content.includes('isAdmin'))
+}
+console.log('PASS V5.1 independent auth, legacy grant ignored, concurrent throttling, session expiry, independent logout, additive migration')
 const save=(data,status)=>call('admin-products',data,cookie,status)
 const base={id:'',name:'Local',parent_id:'',method:'list2',active:1,price:0,stock:3,points:4,position:0,old_price:0,guide:'',demo:'',image:'',destination:'status-aktif'}
 const parent=(await save(base)).id
@@ -68,7 +115,7 @@ assert.equal((await call('rewards')).rows.length,1)
 assert.equal(db.prepare('SELECT count(*) n FROM orders').get().n,0)
 db.prepare("INSERT INTO orders(id,customer_id,request_id,total,status) SELECT 'local',id,'local',2400,'paid' FROM customers").run()
 db.prepare("INSERT INTO order_items VALUES('local',?,'Local',2,1200)").run(id)
-assert.equal(JSON.parse((await call('account',null,cookie)).orders[0].lines)[0].qty,2)
+assert.equal(JSON.parse((await call('account',null,customer)).orders[0].lines)[0].qty,2)
 assert.deepEqual((await call('top')).rows,[{name:'L***',count:1}])
 const other=await call('register',{...creds,email:'other@example.invalid',wa:'081234567898'})
 assert.equal((await call('account',null,other.cookie)).orders.length,0)
@@ -76,7 +123,7 @@ await call('admin-products',base,other.cookie,403)
 await call('checkout',{},cookie,404)
 // These checks run only against the private in-memory database above.
 const webp='data:image/webp;base64,UklGRkAAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAAQUxQSAIAAAAAAFZQOCAYAAAAMAEAnQEqAQABAAIANCWkAANwAP77/VAA'
-const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+image,{headers:{cookie:as}}),{CLEAN_DB})).status
+const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+image,{headers:{cookie:as}}),env)).status
 const stockProduct={...child,parent_id:'',image:webp}
 await save({...stockProduct,image:'data:image/webp;base64,AAAA'},400)
 const asset=(await save(stockProduct)).id
@@ -88,6 +135,7 @@ await save({...stockProduct,id:asset,revision:1,active:0})
 const replaced=readImage()
 assert.notEqual(src,replaced)
 assert.equal(await mediaStatus(src),404)
+assert.equal(await mediaStatus(src,customer),404)
 assert.equal(await mediaStatus(src,cookie),200)
 assert.equal(await mediaStatus(replaced),404)
 await save({id:linked,revision:1,remove:true})
@@ -102,7 +150,7 @@ assert.throws(()=>db.exec("INSERT INTO payments(id,order_id,provider_ref,amount,
 assert.throws(()=>db.exec("INSERT INTO orders SELECT 'again',customer_id,request_id,status,total,created_at FROM orders WHERE id='local'"),/UNIQUE/)
 db.exec("INSERT INTO ledger(id,customer_id,reference,unit,amount) SELECT 'l1',customer_id,'order-local','points',8 FROM orders")
 assert.throws(()=>db.exec("INSERT INTO ledger SELECT 'l2',customer_id,reference,unit,amount,created_at FROM ledger"),/UNIQUE/)
-assert.equal((await call('account',null,cookie)).points,8)
+assert.equal((await call('account',null,customer)).points,8)
 assert.equal((await call('account',null,other.cookie)).points,0)
 console.log('PASS media references, input validation, unique payment references, order requests and ledger credits')
 for(const area of 'overview people orders logs ranking sections canva capcut vip rewards redeems installs chat'.split(' '))await call('admin-panel?area='+area,null,cookie)
@@ -110,22 +158,22 @@ console.log('PASS isolated Worker, auth, admin, quote, stock, rewards, customer 
 db.exec(readFileSync(new URL('./005.sql',import.meta.url),'utf8'))
 assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
 assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])
-const a=await call('account',null,cookie)
+const a=await call('account',null,customer)
 const profile={name:'Updated',wa:creds.wa,lang:'en',light:0,accent:5,avatar:webp,revision:0}
-await call('profile',profile,cookie,403,'https://example.invalid')
-await call('profile',{...profile,avatar:webp.slice(0,-8)},cookie,400)
-await call('profile',profile,cookie)
-await call('profile',{...profile,name:'Stale'},cookie,409)
-const after=await call('account',null,cookie)
+await call('profile',profile,customer,403,'https://example.invalid')
+await call('profile',{...profile,avatar:webp.slice(0,-8)},customer,400)
+await call('profile',profile,customer)
+await call('profile',{...profile,name:'Stale'},customer,409)
+const after=await call('account',null,customer)
 assert.equal(after.name,'Updated')
 assert.equal(after.prefs.photo,1)
 assert.equal(after.prefs.lang,'en')
 assert.equal(after.email,a.email)
 assert.equal((await call('account',null,other.cookie)).prefs,null)
 assert.equal(await mediaStatus('/api/profile',other.cookie),404)
-assert.equal(await mediaStatus('/api/profile',cookie),200)
-await call('profile',{...profile,revision:1,avatar:undefined,accent:2,name:'Local'},cookie)
-assert.equal((await call('account',null,cookie)).name,'Local')
+assert.equal(await mediaStatus('/api/profile',customer),200)
+await call('profile',{...profile,revision:1,avatar:undefined,accent:2,name:'Local'},customer)
+assert.equal((await call('account',null,customer)).name,'Local')
 const member={owner:a.accountId,name:'Local',wa:creds.wa,email:'',start:'2026-01-01',end:'2026-12-31',plan:'Test',note:''}
 for(const area of ['canva','capcut']){
  const path='admin-panel?area='+area
@@ -135,7 +183,7 @@ for(const area of ['canva','capcut']){
  await call(path,row,cookie)
  await call(path,row,cookie,409)
  assert.equal((await call('account',null,other.cookie)).memberships.length,0)
- assert.ok((await call('account',null,cookie)).memberships.some(x=>x.area===area))
+ assert.ok((await call('account',null,customer)).memberships.some(x=>x.area===area))
 }
 assert.ok((await call('catalog?q=Local')).products.some(p=>p.id===id))
 await call('install',{event:'click'})
@@ -151,8 +199,8 @@ function methods(total){
 }
 async function simulate(path,body,headers){
  const answer=(v,status=200)=>Response.json(v,{status})
- if(headers.origin!==origin||!headers.cookie?.includes(cookie))return answer({},403)
- const user=(await call('account',null,cookie)).accountId
+ if(headers.origin!==origin||!headers.cookie?.includes(customer))return answer({},403)
+ const user=(await call('account',null,customer)).accountId
  const now=Math.floor(Date.now()/1000)
  if(path==='/api/checkout'){
   const {key,items,method,quote}=body
@@ -175,7 +223,7 @@ async function simulate(path,body,headers){
  return answer({status:order.state})
 }
 
-const testHeaders={origin,cookie}
+const testHeaders={origin,cookie:customer}
 const testOrder={key:'unit',items:[{id,qty:1}],method:'3',quote:'1200-3'}
 const testPayment=async(path,data,headers=testHeaders)=>simulate('/api/'+path,data,headers)
 assert.equal((await testPayment('checkout',{...testOrder,quote:1})).status,409)
@@ -203,8 +251,8 @@ for(const area of 'overview sections people canva capcut vip rewards redeems ord
 }
 const secondSession=await call('login',creds)
 await call('logout-others',{},'',401)
-await call('logout-others',{},cookie,403,'https://example.invalid')
-assert.equal((await call('logout-others',{},cookie)).removed,1)
+await call('logout-others',{},customer,403,'https://example.invalid')
+assert.equal((await call('logout-others',{},customer)).removed,1)
 await call('account',null,secondSession.cookie,401)
 await call('account',null,other.cookie)
 const section={tag:'Tag',name:'Banner',note:'Note',status:'Aktif',position:'1'}
@@ -276,8 +324,8 @@ await call('password',next,other.cookie)
 for(const token of [other.cookie,alt.cookie])await call('account',null,token,401)
 await call('login',newLogin,'',400)
 const fresh=await call('login',{...newLogin,password:pwd})
-assert.equal((await call('account',null,fresh.cookie)).isAdmin,false)
-assert.equal((await call('account',null,cookie)).isAdmin,true)
+assert.equal('isAdmin' in await call('account',null,fresh.cookie),false)
+await call('admin-session',null,cookie)
 const group2=(await save({...base,method:'list',name:'Alternative',position:9})).id
 console.log('PASS password confirmation, session revocation, order timeline, narrow edits, locked production routes')
 let choicesEnabled=false
@@ -288,7 +336,7 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
  const {browser,page}=await import('./browser.mjs')
  const server=createServer(async(req,res)=>{
  if(req.url==='/favicon.ico'){res.writeHead(204);return res.end()}
- if(req.url.startsWith('/test-ui?')){res.setHeader('Content-Type','text/html');return res.end(page.replace('ACCOUNT_FOR_TEST',a.accountId))}
+ if(req.url.startsWith('/test-ui?')){res.setHeader('Content-Type','text/html');return res.end(page.replace('ACCOUNT_FOR_TEST',a.accountId).replace('LOCAL_FIXTURE',ADMIN_PASSWORD))}
  const chunks=[]
  for await(const chunk of req)chunks.push(chunk)
  if(req.url.startsWith("/test-result?")&&req.method==="POST"){
@@ -297,10 +345,10 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
   server.emit(params.get("kind")==="complete"?"complete":"progress",params.get("key"),Buffer.concat(chunks).toString().slice(0,240))
   return
  }
- if(req.url==='/test-session'){res.setHeader('Set-Cookie',cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict');return res.end('local')}
+ if(req.url==='/test-session'){res.setHeader('Set-Cookie',customer+'; Path=/; Secure; HttpOnly; SameSite=Strict');return res.end('local')}
  // In-memory review exercise, strictly limited to the local browser test server.
  if(req.url==='/test-member'){res.setHeader('Set-Cookie',fresh.cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict');return res.end('member')}
- const admin=req.headers.cookie?.split('; ').includes(cookie)&&(await call('account',null,cookie)).isAdmin
+ const admin=(await worker.fetch(new Request(origin+'/api/admin-session',{headers:req.headers}),env)).ok
  const json=(obj,code=200)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))}
  if(req.url==='/test-review'&&req.method==='POST'&&admin&&req.headers.origin===origin){
   choicesEnabled=!choicesEnabled
@@ -327,8 +375,8 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
   if(req.url==='/api/payment/proof'&&result.ok)browserProof=JSON.parse(Buffer.concat(chunks).toString()).image
   res.writeHead(result.status,{'Content-Type':'application/json'});return res.end(await result.text())
  }
- const response=await worker.fetch(new Request(origin+req.url,{headers:req.headers,method:req.method,body:chunks.length?Buffer.concat(chunks):undefined}),{CLEAN_DB})
- if(req.url==='/api/quote'&&req.headers.cookie?.includes(cookie)){
+ const response=await worker.fetch(new Request(origin+req.url,{headers:{...req.headers,'cf-connecting-ip':'192.0.2.42'},method:req.method,body:chunks.length?Buffer.concat(chunks):undefined}),env)
+ if(req.url==='/api/quote'&&req.headers.cookie?.includes(customer)){
   const data=await response.json()
   res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({...data,methods:methods(data.total)}))
  }
