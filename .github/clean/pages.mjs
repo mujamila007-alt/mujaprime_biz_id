@@ -6,10 +6,10 @@ const out=new URL('./dist/',import.meta.url)
 mkdirSync(out,{recursive:true})
 const save=(path,data)=>writeFileSync(new URL(path,out),data)
 let csp
-for(const route of ['/','/app.js','/admin/','/akun-saya/','/daftar/','/semua-produk/','/top-pembeli/','/tukar-poin/','/tentang/','/kontak/','/kebijakan-privasi/','/disclaimer/','/syarat-ketentuan/','/manifest.webmanifest','/icon.webp']){
+for(const route of ['/','/app.js','/admin/','/akun-saya/','/daftar/','/semua-produk/','/top-pembeli/','/tukar-poin/','/tentang/','/kontak/','/kebijakan-privasi/','/disclaimer/','/syarat-ketentuan/','/manifest.webmanifest','/icon.svg','/icon.webp']){
  const res=await worker.fetch(new Request('https://www.mujaprime.biz.id'+route),{})
  assert.equal(res.status,200)
- if(route==='/icon.webp'){save('icon.webp',new Uint8Array(await res.arrayBuffer()));continue}
+ if(route==='/icon.svg'||route==='/icon.webp'){save(route.slice(1),new Uint8Array(await res.arrayBuffer()));continue}
  if(route==='/manifest.webmanifest'){save('manifest.webmanifest',await res.text());continue}
  csp=res.headers.get('content-security-policy')
  assert.ok(csp.includes("frame-ancestors 'none'"))

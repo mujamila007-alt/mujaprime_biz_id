@@ -31,11 +31,21 @@ async function wait(selector,match=''){
  }
  throw Error('timeout')
 }
+function fits(label){
+ const root=frame.contentDocument.documentElement
+ if(root.scrollWidth>root.clientWidth+1){output.textContent=label+' overflow '+root.scrollWidth+'/'+root.clientWidth;throw Error('overflow')}
+}
 async function run(){
  await go('/')
  const root=await wait('a.card')
+ fits('home')
+ ;(await wait('#bubble')).click()
+ await wait('#messages','Halo')
+ fits('chat')
  await go(root.href)
  await go((await wait('a.card')).href)
+ await wait('#putCart')
+ fits('detail')
  ;(await wait('#putCart')).click()
  ;(await wait('[data-delta="1"]')).click()
  await wait('#body','8 poin')
@@ -53,6 +63,7 @@ async function run(){
  ;(await wait('#settings')).click()
  ;(await wait('[data-tab="1"]')).click()
  await wait('.swatch','Cyan')
+ fits('settings')
  await go('/top-pembeli/')
  await wait('#rank','L***')
  await go('/tukar-poin/')
@@ -66,6 +77,7 @@ async function run(){
  ;(await wait('#methods button','GoPay')).click()
  ;(await wait('#continue')).click()
  await wait('#clock',':')
+ fits('checkout')
  ;(await wait('#cancelPay')).click()
  await wait('#body','Dibatalkan')
  for(const tab of 'overview products sections people canva capcut vip rewards redeems items orders logs installs chat'.split(' ')){
