@@ -97,6 +97,9 @@ assert.equal((await call('catalog?parent='+parent)).products.length,1)
 const line={id,qty:2,price:1}
 const quote=(items,status)=>call('quote',{items},'',status)
 const q=await quote([line])
+assert.equal(q.transactionHold,true)
+assert.equal(q.methods,undefined)
+for(const path of ['payment/proof','payment/cancel'])await call(path,{},customer,404)
 assert.equal(q.total,2400)
 assert.equal(q.points,8)
 assert.equal((await quote([{id:parent,qty:1}])).valid,false)
@@ -416,7 +419,7 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
  const response=await worker.fetch(new Request(origin+req.url,{headers:{...req.headers,'cf-connecting-ip':'192.0.2.42'},method:req.method,body:chunks.length?Buffer.concat(chunks):undefined}),env)
  if(req.url==='/api/quote'&&req.headers.cookie?.includes(customer)){
   const data=await response.json()
-  res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({...data,methods:methods(data.total)}))
+  res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({...data,transactionHold:false,methods:methods(data.total)}))
  }
  const headers=new Headers(response.headers); headers.set('Content-Security-Policy',(response.headers.get('Content-Security-Policy')||'').replace("frame-ancestors 'none'","frame-ancestors 'self'"))
  res.writeHead(response.status,Object.fromEntries(headers));res.end(Buffer.from(await response.arrayBuffer()))
