@@ -7,7 +7,7 @@ import {promisify} from 'node:util'
 import assert from 'node:assert/strict'
 export async function browser(server){
  try {
-  for(const width of [390,1440]){
+  for(const width of [360,390,452,1366,1440,1816]){
    const dir=mkdtempSync(join(tmpdir(),'mp-ui-'))
    try{
     const {stdout}=await promisify(execFile)('google-chrome',['--headless','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--user-data-dir='+dir,'--virtual-time-budget=15000','--dump-dom','http://127.0.0.1:8371/test-ui?width='+width],{timeout:40000})

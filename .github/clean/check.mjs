@@ -1,3 +1,4 @@
+import './simulation.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -6,6 +7,7 @@ import {Script} from 'node:vm'
 import {createServer} from 'node:http'
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
+db.exec(readFileSync(new URL('./005.sql',import.meta.url),'utf8'))
 const CLEAN_DB={
  prepare(sql){
   const s=db.prepare(sql)
@@ -105,6 +107,43 @@ assert.equal((await call('account',null,other.cookie)).points,0)
 console.log('PASS media references, input validation, unique payment references, order requests and ledger credits')
 for(const area of 'overview people orders logs ranking sections canva capcut vip rewards redeems installs chat'.split(' '))await call('admin-panel?area='+area,null,cookie)
 console.log('PASS isolated Worker, auth, admin, quote, stock, rewards, customer isolation, transaction lock')
+db.exec(readFileSync(new URL('./005.sql',import.meta.url),'utf8'))
+assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
+assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[])
+const a=await call('account',null,cookie)
+const profile={name:'Updated',wa:creds.wa,lang:'en',light:0,accent:5,avatar:webp,revision:0}
+await call('profile',profile,cookie,403,'https://example.invalid')
+await call('profile',{...profile,avatar:webp.slice(0,-8)},cookie,400)
+await call('profile',profile,cookie)
+await call('profile',{...profile,name:'Stale'},cookie,409)
+const after=await call('account',null,cookie)
+assert.equal(after.name,'Updated')
+assert.equal(after.prefs.photo,1)
+assert.equal(after.prefs.lang,'en')
+assert.equal(after.email,a.email)
+assert.equal((await call('account',null,other.cookie)).prefs,null)
+assert.equal(await mediaStatus('/api/profile',other.cookie),404)
+assert.equal(await mediaStatus('/api/profile',cookie),200)
+await call('profile',{...profile,revision:1,avatar:undefined,accent:2,name:'Local'},cookie)
+assert.equal((await call('account',null,cookie)).name,'Local')
+const member={owner:a.accountId,name:'Local',wa:creds.wa,email:'',start:'2026-01-01',end:'2026-12-31',plan:'Test',note:''}
+for(const area of ['canva','capcut']){
+ const path='admin-panel?area='+area
+ await call(path,member,other.cookie,403)
+ await call(path,member,cookie)
+ const row=(await call(path,null,cookie)).rows[0]
+ await call(path,row,cookie)
+ await call(path,row,cookie,409)
+ assert.equal((await call('account',null,other.cookie)).memberships.length,0)
+ assert.ok((await call('account',null,cookie)).memberships.some(x=>x.area===area))
+}
+assert.ok((await call('catalog?q=Local')).products.some(p=>p.id===id))
+await call('install',{event:'click'})
+await call('install',{event:'unexpected'},'',400)
+await call('redeem',{},cookie,404)
+await call('payment',{},cookie,404)
+console.log('PASS V5 account, revision conflicts, photo privacy, membership, search and lock')
+
 if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
  const {browser,page}=await import('./browser.mjs')
  const server=createServer(async(req,res)=>{
