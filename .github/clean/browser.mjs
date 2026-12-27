@@ -246,9 +246,11 @@ async function run(){
   }
  }
  frame.contentDocument.querySelector('dialog').close()
- ;(await wait('#join')).click()
- await wait('#body','Test')
- await wait('#body','Sisa hari:')
+ if(frame.contentDocument.querySelector('a[href="/user-aktif/"]'))throw Error('unexpected active link')
+ await go((await wait('#join')).href)
+ await wait('#verifyJoin')
+ await wait('#joinPage','Test')
+ await wait('#joinPage','Sisa hari:')
  await go('/top-pembeli/')
  await wait('#rank','L***')
  await go('/tukar-point/')
