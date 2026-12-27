@@ -541,12 +541,17 @@ async function run(){
   if(frame.contentWindow.location.pathname!=='/payment/'||!frame.contentWindow.location.search.includes('order='))throw Error('live order navigation')
   await new Promise(done=>{frame.onload=done;frame.contentWindow.location.reload()})
   await wait('#qrCanvas')
+  frame.width=390
   await uploadFile(await wait('#proof:not(:disabled)'))
   ;(await wait('#sendProof:not(:disabled)')).click()
   await wait('#awaitingReview','Menunggu verifikasi admin')
   const pendingUrl=new URL(frame.contentWindow.location.href)
   if(pendingUrl.pathname!=='/status-aktif/'||!pendingUrl.searchParams.get('order'))throw Error('incorrect proof route')
-  fits('proof status')
+  for(const width of [360,390,452,1366,1440,1816]){
+   frame.width=width
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+   fits('proof status '+width)
+  }
   await go('/payment/'+pendingUrl.search)
   await wait('#awaitingReview','Tidak perlu transfer ulang')
   if(frame.contentWindow.location.href!==pendingUrl.href||frame.contentDocument.querySelector('#openProduct,#productAccess,#proof'))throw Error('pending access')
