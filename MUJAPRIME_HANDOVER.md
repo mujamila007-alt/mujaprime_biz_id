@@ -1,3 +1,18 @@
+# MUJAPRIME V6.0 — Notifikasi perangkat dan panduan pelanggan
+
+27 Desember 2026, 11.03.47 WIB · aplikasi 973a9624cc84e1bd44f4b38cb985b0bc9d2b540f · perbaikan Pages 7af17f863cc52f332252bfb000b9aad83d537338
+
+- .github/clean/clean.mjs dan pages.mjs memulihkan Web Push dari alur admin-pesanan.js dan sw.js dalam ZIP. Setelah login admin buka Dashboard → Notifikasi pesanan → Aktifkan notifikasi HP. Izinkan notifikasi di perangkat. Pada iPhone gunakan aplikasi web dari layar utama. Daftarkan ulang setelah sesi admin berakhir. Nada di dashboard tetap terpisah. Tidak ada layanan Firebase aplikasi yang diaktifkan. Pengiriman memakai endpoint push yang disediakan browser.
+- Service worker /admin/push.js dibatasi ke /admin/ tanpa penyimpanan cache aplikasi. Hanya unggahan bukti yang diterima pertama kali yang memicu pengiriman asinkron tanpa isi pesanan. Notifikasi generik membuka Pesanan dan tetap meminta sesi admin. Tidak ada persetujuan otomatis. Pendaftaran per sesi di admin_records area admin_push. Logout atau sesi kedaluwarsa menghentikan pengiriman baru. Maksimal 20 langganan aktif terbaru, tanpa jaminan penerimaan jika izin perangkat ditolak atau browser dihentikan.
+- Secret baru MP_WEB_PUSH dibuat di lingkungan Cloudflare. Pertahankan saat rilis berikutnya bersama ADMIN_PASSWORD dan CLEAN_DB. Jangan menyalin nilai atau mengganti kunci pada setiap deploy. Tidak ada migrasi, impor atau transaksi uji di produksi. D1 sebelum dan sesudah menunjukkan 3 pelanggan, 1 produk, 1 pesanan, 0 entri ledger.
+- /tutorial/ menampilkan Baca panduan untuk lima judul bawaan tanpa URL. Pengaturan judul dan video asli tetap melalui editor admin. ZIP tidak menyediakan tautan video siap tayang.
+- Pengujian .github/clean/check.mjs dan browser.mjs serta .github/workflows/admin-product-security.yml. Lokal Node 24 syntax, build Pages dan SQLite lulus. Provider push disimulasikan untuk menguji persetujuan, logout, penolakan sesi pelanggan, penghapusan endpoint kedaluwarsa, validitas tanda tangan, isi kosong dan unggahan berulang. Pengiriman aktual ke HP belum diuji. Actions patch 52054089727 lulus 141 tes. Run main 52054239541 gagal pada tes sesi lama. functions/_admin-auth.js kini menerima format cookie kanonis saja. tests/cloudflare-admin-auth.test.mjs ditambah tanpa mengurangi tes sebelumnya.
+- Setelah perbaikan, Actions Node 22 cabang 52054457518 dan main 52054593871 lulus masing-masing 142 tes, 0 gagal, 0 dilewati. Chrome 360, 390, 452, 1366, 1440 dan 1816 px. Pemeriksaan akhir 52054668141 lulus 20 GET termasuk no-store dan penolakan API push anonim.
+- Worker mujaprime-clean-api deployment 4b7bffb7-1639-4b0a-8f65-ab4dfb259ca1 versi 391fd5f5-af13-4dd4-8de5-8bad1b2837f7 aktif 100%, modul sesuai GitHub. Pages aplikasi 71f38c73-6455-454b-b173-2f2951e92c6d dan Pages sesudah perbaikan b6ded439-9da3-4c21-a00c-f3317e6f4e92. HTTPS 52054338538 lulus 20 GET anonim. Sampel Workers Analytics 36 permintaan dan 0 error.
+- Rollback aplikasi V5.9 dengan Worker 3c74c142-384a-4370-aa1a-54431004d19e dari deployment 5bee6a0e-a41e-4b3d-ba17-da3841fa2c6d dan Pages 392abe4f-4eee-4527-aa20-f7fb2eb433c6. Acuan Git 4c3d846832bcc83b7b854da769cf6087f4d6b472. Pertahankan D1 dan binding. Pastikan kunci push tersedia saat kembali ke V6.0. Pertahankan perbaikan validasi cookie saat membangun ulang. Periksa isolasi akses, pembayaran dan pesanan tanpa transaksi uji produksi.
+
+---
+
 # MUJAPRIME V5.9 — Pemulihan fitur dari ZIP
 
 27 Desember 2026, 10.55.29 WIB · main · aplikasi 1b5142f9f7d6f0845141c1257af6f36d25cc83ca · sebelumnya dcc884d826f38a65f7704be37d1b29970b9bb178
