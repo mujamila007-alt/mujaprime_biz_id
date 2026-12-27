@@ -574,8 +574,17 @@ async function run(){
   const receiptName=(await wait('.packageRow strong')).textContent.split(' × ')[0]
   frame.width=390
   await uploadFile(await wait('#proof:not(:disabled)'))
-  ;(await wait('#sendProof:not(:disabled)')).click()
+  const verify=await wait('#sendProof:not(:disabled)')
+  const started=performance.now()
+  verify.click()
+  const checking=await wait('#checkingPayment[role=status]','Memeriksa pembayaran')
+  if(!verify.disabled||!verify.closest('.payment-card').inert||!checking.getClientRects().length)throw Error('verification lock')
+  verify.click()
+  fits('payment loading')
+  await new Promise(done=>setTimeout(done,2300))
+  if(!checking.isConnected||frame.contentWindow.location.pathname!=='/payment/')throw Error('loading ended early')
   await wait('#productAccess','Pembayaran berhasil')
+  if(performance.now()-started<3000||frame.contentDocument.querySelector('#checkingPayment'))throw Error('verification timing')
   const accessTitle=await wait('#productAccess h1',receiptName)
   if(!receiptName||accessTitle.textContent!==receiptName)throw Error('order package mismatch')
   const join=frame.contentDocument.querySelector('#openProduct')
