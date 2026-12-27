@@ -337,6 +337,46 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  const granted=await call(access,null,customer)
  assert.equal(granted.destination,'status-aktif')
  assert.equal(granted.link,invite)
+ // Isolated renewals. Roll back all fixture rows before continuing the payment tests.
+ const testCustomer=await call('account',null,customer)
+ const testOther=await call('account',null,other.cookie)
+ const fakeOrder=(id,account=testCustomer.accountId)=>{
+  db.prepare("INSERT INTO orders(id,customer_id,request_id,status,total) VALUES(?,?,?,'paid',100)").run(id,account,id)
+  db.prepare("INSERT INTO order_items VALUES(?,?,'CANVA PRO TIM 1 BULAN',1,100)").run(id,item)
+  db.prepare("INSERT INTO pay_requests(order_id,method,expires,points) VALUES(?,'qris',9999999999,0)").run(id)
+  db.prepare("INSERT INTO order_destinations VALUES(?,'status-aktif')").run(id)
+ }
+ const renew=(id,who=customer,email='member@example.org')=>call('pay/activate',{wa:'081234567890',id,email},who)
+ const vipList=async()=>(await call('vip-users',null,vc)).rows
+ const startCount=(await vipList()).length
+ const fixtures=[]
+ for(let k=1;k<=50;k++){const id='renew-'+k;fixtures.push(id);fakeOrder(id)}
+ const firstGrant=await renew(fixtures[0])
+ await Promise.all([renew(fixtures[1]),renew(fixtures[1]),renew(fixtures[2])])
+ for(const id of fixtures.slice(3))await renew(id,customer,'MEMBER@example.org')
+ assert.equal((await vipList()).length,startCount+1)
+ const firstView=await call('pay/order?access=1&id='+fixtures[0],null,customer)
+ const latest=await renew(fixtures[49])
+ assert.equal(firstView.activation.end,latest.activation.end)
+ const [y,m]=firstGrant.activation.start.split('-').map(Number)
+ const [yy,mm]=latest.activation.end.split('-').map(Number)
+ assert.equal((yy-y)*12+mm-m,50)
+ assert.equal((await call('user-join',{email:'member@example.org'},customer)).end,latest.activation.end)
+ assert.equal((await call('active',null,customer)).rows.filter(x=>x.status.includes(latest.activation.end)).length,50)
+ fakeOrder('other-owner',testOther.accountId)
+ await renew('other-owner',other.cookie)
+ assert.equal((await vipList()).length,startCount+2)
+ const base=(await vipList()).find(x=>x.order===fixtures[0])
+ await call('vip-users',{id:base.id,rev:base.rev,data:{expiry_date:'2020-01-01T00:00:00Z',status:'expired'}},vc)
+ assert.equal((await renew(fixtures[49])).link,undefined)
+ fakeOrder('reactivate')
+ assert.equal((await renew('reactivate')).activation.end,firstGrant.activation.end)
+ for(const id of [...fixtures,'other-owner','reactivate']){
+  db.prepare('DELETE FROM admin_records WHERE id=?').run('active/'+id)
+  for(const t of ['order_destinations','pay_requests','order_items'])db.prepare('DELETE FROM '+t+' WHERE order_id=?').run(id)
+  db.prepare('DELETE FROM orders WHERE id=?').run(id)
+ }
+ console.log('PASS 50 purchases, concurrent replay, same email different owners, expiration, reactivation')
  const {token}=await call('vip-ticket',{months:2},vc)
  const redeem={token,email:'demo@example.org',wa:'081234567899'}
  assert.equal((await call('vip-redeem',redeem)).link,invite)

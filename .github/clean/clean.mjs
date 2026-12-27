@@ -132,17 +132,47 @@ function monthsAfter(day,n){
  d.setUTCDate(Math.min(date,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()))
  return d.toISOString().slice(0,10)
 }
-async function activation(q,row,body){
+async function activation(db,q,row,body){
  const id='active/'+row.id
  const months=Number(row.name.match(/\b(\d{1,3})\s*(?:bulan|bln|months?)\b/i)?.[1])||1
- if(body){
-  const contact=canvaContact(body)
-  if(!contact)return reply({error:'Periksa email Canva dan WhatsApp Indonesia.'},400)
-  const start=activeDay(),payload={...contact,order:row.id,plan:row.name,start,end:monthsAfter(start,months),rev:crypto.randomUUID()}
-  await q("INSERT INTO admin_records(id,area,payload) SELECT ?,'active',? WHERE EXISTS(SELECT 1 FROM orders WHERE id=? AND status='paid' AND customer_id=?) ON CONFLICT(id) DO NOTHING",id,JSON.stringify(payload),row.id,row.owner).run()
+ const contact=body&&canvaContact(body)
+ if(body&&!contact)return reply({error:'Periksa email Canva dan WhatsApp Indonesia.'},400)
+ // Receipts point to the shared membership. A replay must not grant more time.
+ const lookup=()=>q(`SELECT a.payload FROM admin_records r JOIN admin_records a
+   ON a.id=CASE WHEN r.area='active_order' THEN json_extract(r.payload,'$.target') ELSE r.id END
+   WHERE r.id=? AND r.area IN ('active','active_order') AND a.area='active'`,id).first()
+ const match=`SELECT m.id,m.payload FROM admin_records m JOIN orders o ON m.id='active/'||o.id
+   WHERE m.area='active' AND o.customer_id=? AND lower(trim(json_extract(m.payload,'$.email')))=?
+   AND coalesce(json_extract(m.payload,'$.removed'),0)=0`
+ const paid="SELECT 1 FROM orders WHERE id=? AND status='paid' AND customer_id=?"
+ let record=await lookup()
+ for(let attempt=0;body&&!record&&attempt<6;attempt++){
+  const current=await q(match+' ORDER BY m.created_at,m.id LIMIT 1',row.owner,contact.email).first()
+  const today=activeDay(),rev=crypto.randomUUID()
+  if(!current){
+   const payload={...contact,order:row.id,plan:row.name,start:today,end:monthsAfter(today,months),rev}
+   await q("INSERT INTO admin_records(id,area,payload) SELECT ?,'active',? WHERE EXISTS("+paid+") AND NOT EXISTS("+match+") ON CONFLICT(id) DO NOTHING",id,JSON.stringify(payload),row.id,row.owner,row.owner,contact.email).run()
+  }else{
+   const old=JSON.parse(current.payload)
+   const ongoing=!old.stopped&&(old.expiry?Date.parse(old.expiry)>Date.now():old.end>today)
+   const next={...old,...contact,rev,start:ongoing?old.start:today,end:monthsAfter(ongoing?old.end:today,months),
+    stopped:false,contacted:false,contacted_at:null,lastOrder:row.id,lastPlan:row.name}
+   delete next.stopTime
+   delete next.days_active
+   delete next.expiry
+   if(ongoing&&old.expiry){
+    const offset=Date.parse(old.expiry)-Date.parse(old.end+'T00:00:00+07:00')
+    next.expiry=new Date(Date.parse(next.end+'T00:00:00+07:00')+offset).toISOString()
+   }
+   const receipt=JSON.stringify({target:current.id,months,rev})
+   await db.batch([
+    q("INSERT INTO admin_records(id,area,payload) SELECT ?,'active_order',? WHERE EXISTS("+paid+") AND EXISTS(SELECT 1 FROM admin_records WHERE id=? AND area='active' AND payload=?) ON CONFLICT(id) DO NOTHING",id,receipt,row.id,row.owner,current.id,current.payload),
+    q("UPDATE admin_records SET payload=? WHERE id=? AND area='active' AND payload=? AND EXISTS(SELECT 1 FROM admin_records WHERE id=? AND area='active_order' AND payload=?)",JSON.stringify(next),current.id,current.payload,id,receipt)
+   ])
+  }
+  record=await lookup()
  }
- const record=await q("SELECT payload FROM admin_records WHERE area='active' AND id=?",id).first()
- if(!record)return body?reply({},409):{months}
+ if(!record)return body?reply({error:'Aktivasi sedang diperbarui. Coba lagi.'},409):{months}
  const a=JSON.parse(record.payload)
  if(a.removed)return {months,ended:true}
  return {months,email:a.email,wa:a.wa,start:a.start,end:a.end,enabled:!a.stopped&&(a.expiry?Date.parse(a.expiry)>Date.now():a.end>activeDay())}
@@ -247,14 +277,14 @@ async function vipApi(r,env,path){
  return result.meta.changes?reply({id}):fail()
 }
 
-async function paidView(q,row,access,body){
+async function paidView(db,q,row,access,body){
  const data={id:row.id,status:'Lunas',name:row.name,qty:row.qty,total:row.total,credited:row.credited,destination:row.destination}
  if(!access||!row.destination)return reply(data)
  const settings=JSON.parse((await q("SELECT payload FROM admin_records WHERE id=? AND area='contact'",'v5-contact').first())?.payload||'{}')
  if(row.destination==='status-aktif'){
   const cfg=await vipSettings(q)
   if(body&&!invitation(cfg.joinLink))return reply({error:'Link Canva belum tersedia. Hubungi admin.'},409)
-  const a=await activation(q,row,body)
+  const a=await activation(db,q,row,body)
   if(a instanceof Response)return a
   data.activation=a
   if(a.enabled){data.link=invitation(cfg.joinLink);data.back=cfg.redirectBackLink}
@@ -362,9 +392,9 @@ async function paymentAPI(r,env,path,ctx){
  if(!row)return reply({},404)
  if(path==='/api/pay/activate'){
   if(row.status!=='paid'||row.destination!=='status-aktif')return reply({},403)
-  return paidView(q,row,true,b)
+  return paidView(db,q,row,true,b)
  }
- if(row.status==='paid')return paidView(q,row,b.access==='1')
+ if(row.status==='paid')return paidView(db,q,row,b.access==='1')
  if(row.status==='pending'&&row.submitted)return reply({id,status:'Menunggu verifikasi admin',destination:row.destination})
  if(row.status!=='pending'||row.expires<=row.now)return reply({id,status:row.status==='cancelled'?'Dibatalkan':'Kedaluwarsa'})
  const config=JSON.parse((await q('SELECT routes FROM pay_config WHERE id=?',1).first()).routes)
@@ -950,7 +980,8 @@ export default {async fetch(request,env,ctx){
   if(!owner)return reply({},401)
   const {results}=await db.prepare(`SELECT o.id,i.name,a.payload FROM orders o JOIN order_items i ON o.id=i.order_id
    LEFT JOIN order_destinations d ON d.order_id=o.id LEFT JOIN products p ON p.id=i.product_id
-   LEFT JOIN admin_records a ON a.id='active/'||o.id AND a.area='active'
+   LEFT JOIN admin_records r ON r.id='active/'||o.id AND r.area IN ('active','active_order')
+   LEFT JOIN admin_records a ON a.area='active' AND a.id=CASE WHEN r.area='active_order' THEN json_extract(r.payload,'$.target') ELSE r.id END
    WHERE o.customer_id=? AND o.status='paid' AND coalesce(d.destination,p.destination)='status-aktif' ORDER BY o.created_at DESC`).bind(owner).all()
   return reply({rows:results.map(({id,name,payload})=>{
    const a=JSON.parse(payload||'null')
