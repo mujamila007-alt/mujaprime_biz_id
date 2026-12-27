@@ -253,7 +253,7 @@ async function run(){
    proto.click=click
    assert(exported,'csv')
    const csv=await (await fetch(exported)).text()
-   if(tab==='people')assert(csv.startsWith('"Nama","WhatsApp","Email","Tanggal","Poin"')&&csv.includes('WIB')&&!csv.includes('local@example.invalid'),'people CSV')
+   if(tab==='people')assert(csv.startsWith('"Nama","WhatsApp","Email","Tanggal","Poin"')&&csv.includes('WIB')&&csv.includes('local@example.invalid')===!get('#filter').value,'people CSV')
    assert(csv.includes(String.fromCharCode(13,10))&&!csv.includes('"rev"'),'CSV format')
    if(get('#filter')?.value)assert(csv.includes(get('#filter').value),'CSV selected row')
   }
