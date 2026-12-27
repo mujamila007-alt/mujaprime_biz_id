@@ -1,3 +1,14 @@
+# MUJAPRIME V6.11 — Indikator proses bukti pembayaran
+
+27 Desember 2026, 15:07:25 WIB · aplikasi 68e6406f04dc1293503d3ed6ab0babe37ef44509 · basis 44264e4ce92d8282969e060ceb984b52af784cfa
+
+- Klik Verifikasi Pembayaran mengirim bukti segera dan menampilkan indikator “Memeriksa pembayaran…” minimal 3 detik sebelum membuka akses. Jika server lebih lambat, tunggu hasilnya. Jika gagal, tampilkan kesalahan tanpa menunggu 3 detik dan aktifkan kembali kontrol selama pesanan belum kedaluwarsa. Kartu pembayaran terkunci selama proses. Animasi mengikuti preferensi pengurangan gerakan.
+- Tidak ada perubahan aturan persetujuan otomatis, mutasi bank, data atau API. Indikator hanya menunjukkan pemrosesan bukti. Pengujian lokal memakai Chromium, SQLite terisolasi, dan simulasi respons cepat, lambat serta gagal di 360 dan 950 px. Tidak ada transaksi uji produksi. Regresi Chromium 360, 390, 452, 1366, 1440, 1816 px termasuk pemeriksaan waktu sebelum pengalihan dan klik berulang.
+- Node 22, sintaks Worker dan app.js, build Pages, check.mjs, git diff --check dan node --test lulus. Lokal dan CI cabang 52078692296 serta main 52078860287 masing-masing 142 lulus tanpa gagal atau dilewati.
+- Pages produksi c43518a4-fc96-4e53-9cec-cd90c3bd6189. Worker mujaprime-clean-api deployment b317ec48-6f70-4c6c-a2bd-8692e454a8c0 versi c32e6157-c039-4996-b37c-2ad8799dbd22 aktif 100%. Binding CLEAN_DB, ADMIN_PASSWORD dan MP_WEB_PUSH tetap.
+- Kode Worker identik dengan commit. HTTPS 52079105277 lulus 48 GET termasuk hash app.js b261cd5a7fea2ad6c7035f3507b342c334f5cfb2f2b8f8e87f0866dc6a6f45e2, rute status dan penolakan anonim API privat. D1 sebelum dan sesudah aktivasi 4 pelanggan, 5 produk, 14 pesanan, 7 entri ledger. Workers Analytics 5 menit sampai 2026-12-27T08:07:24.351Z mencatat 1 permintaan dan 0 error.
+- Rollback ke Worker f66f237c-dc21-4634-b653-54b76f1bf14a (deployment 44286da4-914b-4cff-a79f-49a27414f56a) dan Pages c17464a3-22fa-4e65-a832-8a42dbd80dda. Revert 68e6406 melalui CI. Bookmark D1 tersedia sebelum rilis. Pertahankan data dan binding.
+
 # MUJAPRIME V6.10 — Detail produk, pemilihan pembayaran dan unggahan pelanggan
 
 27 Desember 2026, 14:32:53 WIB · aplikasi d5f907c5f3f0e901161becda982bea4cf4c378dd · basis cbd89d9a078702b6f5b7ee36d7ff5685749d1042
