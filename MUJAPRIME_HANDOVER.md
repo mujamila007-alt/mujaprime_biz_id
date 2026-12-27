@@ -1,3 +1,14 @@
+# MUJAPRIME V6.9 — Paket yang dibeli, akses dan koleksi
+
+27 Desember 2026, 14:20:08 WIB · aplikasi 83033a386de05553511e450f338f1158f79ab350 · basis f365a86a5117d0be52eafb1367a4ab3225a14281
+
+- Nama paket pada halaman pembayaran ditampilkan lebih besar. Status Aktif memakai nama yang disimpan di order_items saat pemesanan sebagai judul. Jumlah, total, poin, dan nomor pesanan tampil terpisah. Tombol Gabung Canva memakai tautan undangan dari API untuk pesanan lunas milik pelanggan. Jika tautan belum ada, tampilkan kontak. Dua tujuan WhatsApp tetap memakai admin sesuai konfigurasi.
+- Kartu koleksi menampilkan jumlah poin di posisi Lihat Detail tanpa duplikasi. Foto, nama dan poin membuka detail. Tombol keranjang tetap terpisah. Judul detail sekarang di atas harga. Tidak mengubah logika Worker untuk pembayaran otomatis V6.8, tujuan produk, data D1 atau izin akses.
+- Pemeriksaan visual Chromium lokal dengan data simulasi pada 360 dan 950 px untuk Status Aktif serta koleksi. Tes browser 360, 390, 452, 1366, 1440 dan 1816 px mencakup posisi poin, tautan, judul detail, kesesuaian nama pesanan, akses dan riwayat. Tidak menguji undangan Canva asli, login pelanggan produksi atau transaksi nyata.
+- Node 22, build Pages, pemeriksaan sintaks, check.mjs, git diff --check, node --test dan Actions cabang 52073784249 serta main 52073994525 lulus 142 tes tanpa gagal atau dilewati. Pages produksi 31245935-262b-407e-a11e-44a3de185958. Worker mujaprime-clean-api deployment e0a0a4d9-dd18-4170-abf3-8ca0f97730f8 versi 9573555f-605c-4c74-a03c-6d2e4651aba3 aktif 100%. Binding CLEAN_DB, ADMIN_PASSWORD dan MP_WEB_PUSH tetap.
+- Kode Worker identik dengan commit. HTTPS 52074233378 lulus 48 GET termasuk hash app.js 7cb2411a65735f12213a06c25de53ab5b71ea0631ddcd1d110f4e583485eeab3, rute status dan penolakan anonim API privat. D1 awal 3 pelanggan, 5 produk, 8 pesanan, 5 entri ledger. Setelah rilis 4 pelanggan, 5 produk, 9 pesanan, 5 entri ledger. Tidak ada migrasi, penulisan oleh operator atau transaksi uji. Workers Analytics 5 menit sampai 2026-12-27T07:20:06.976Z mencatat 105 permintaan dan 0 error.
+- Rollback ke Worker e2f2ebf6-de3e-4c25-bae0-f9741aeef1c8 (deployment 91bc6da5-c154-403f-9a25-07359e134ed3) dan Pages 895fda22-b3e1-4a71-b3f3-e8e5894d6cb0. Revert 83033a3 melalui CI. Bookmark D1 tersedia sebelum rilis. Pertahankan seluruh data dan binding.
+
 # MUJAPRIME V6.8 — Lunas otomatis setelah bukti diterima
 
 27 Desember 2026, 13:50:26 WIB · aplikasi 7fe18c843cec5fce27062620dd3fa000d9930157 · basis deccc8935b803773f4f6f1b13fda0f99dcdaeaac
