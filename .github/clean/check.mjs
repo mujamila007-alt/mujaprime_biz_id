@@ -165,6 +165,20 @@ assert.equal(q.transactionHold,true)
 assert.equal(q.methods,undefined)
 for(const path of ['payment/proof','payment/cancel'])await call(path,{},customer,404)
 assert.equal(q.total,2400)
+assert.equal(q.lines[0].parent_id,parent)
+assert.equal(q.lines[0].image,'')
+assert.ok(!('destination' in q.lines[0]))
+{
+ db.exec('SAVEPOINT cart_image')
+ try{
+  db.prepare('UPDATE products SET image=? WHERE id=?').run('/media/'+id,id)
+  assert.equal((await quote([{...line,image:'untrusted'}])).lines[0].image,'/media/'+id)
+  db.prepare('UPDATE products SET active=0 WHERE id=?').run(parent)
+  const hidden=await quote([line])
+  assert.equal(hidden.valid,false)
+  assert.deepEqual(hidden.lines,[{id,qty:2,available:false}])
+ }finally{db.exec('ROLLBACK TO cart_image; RELEASE cart_image')}
+}
 assert.equal(q.points,8)
 assert.equal((await quote([{id:parent,qty:1}])).valid,false)
 assert.equal((await quote([{id,qty:4}])).total,null)
