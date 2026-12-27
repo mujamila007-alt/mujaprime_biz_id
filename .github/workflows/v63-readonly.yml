@@ -16,7 +16,7 @@ jobs:
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict'
           import {createHash} from 'node:crypto'
-          for(const [path,status] of Object.entries({'/':200,'/admin/':200,'/akun-saya/':200,'/payment/':200,'/app.js':200,'/tutorial/':200,'/tutorial-ui.js':200,'/api/tutorial':200,'/api/catalog':200,'/api/quote':405,'/semua-produk/':200,'/api/catalog?listing=1':200,'/api/faq':200,'/api/account':401,'/api/admin-session':401,'/api/pay/order':401,'/api/admin-panel?area=people':403,'/api/admin-panel?area=sales':403,'/api/admin-panel?area=inbox':403,'/api/admin-panel?area=push':403,'/admin/push.js':200,'/api/admin-panel?area=tutorial':403,'/api/admin-panel?area=canva':403,'/api/admin-panel?area=capcut':403})){
+          for(const [path,status] of Object.entries({'/':200,'/admin/':200,'/akun-saya/':200,'/payment/':200,'/app.js':200,'/tutorial/':200,'/tutorial-ui.js':200,'/api/tutorial':200,'/api/catalog':200,'/api/quote':403,'/semua-produk/':200,'/api/catalog?listing=1':200,'/api/faq':200,'/api/account':401,'/api/admin-session':401,'/api/pay/order':401,'/api/admin-panel?area=people':403,'/api/admin-panel?area=sales':403,'/api/admin-panel?area=inbox':403,'/api/admin-panel?area=push':403,'/admin/push.js':200,'/api/admin-panel?area=tutorial':403,'/api/admin-panel?area=canva':403,'/api/admin-panel?area=capcut':403})){
             const r=await fetch('https://www.mujaprime.biz.id'+path,{redirect:'error'})
             console.log(path,r.status)
             assert.equal(r.status,status)
