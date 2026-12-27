@@ -1,3 +1,18 @@
+# MUJAPRIME V5.9 — Pemulihan fitur dari ZIP
+
+27 Desember 2026, 10.55.29 WIB · main · aplikasi 1b5142f9f7d6f0845141c1257af6f36d25cc83ca · sebelumnya dcc884d826f38a65f7704be37d1b29970b9bb178
+
+- Pemilik mengonfirmasi Cloudflare D1 aktif dipertahankan tanpa impor data lama. ZIP mujaprime_biz_id-main (3).zip sesuai commit sebelumnya, mencakup sumber historis dan aplikasi aktif. Jangan membangun ulang dari index.html lama. Lihat juga MUJAPRIME_HANDOVER_V5.8.md, MUJAPRIME_HANDOVER_V5.7.md dan MUJAPRIME_HANDOVER_V5.6.md sebelum catatan V5.5 di bawah.
+- .github/clean/clean.mjs dan pages.mjs memulihkan /tutorial/ dengan tampilan, pencarian, pemutar dan editor dari tutorial/index.html serta tutorial/videos.js. Dashboard → Video Tutorial menyimpan judul dan ID YouTube dengan pemeriksaan revisi di admin_records. Tidak ada tautan yang diimpor. Lima judul bawaan tampil sebagai Segera hadir sampai dikonfigurasi.
+- Dashboard menampilkan penjualan lunas tujuh hari WIB, total dan dana terkonfirmasi bulan berjalan berdasarkan tanggal pesanan, produk terlaris menurut unit, CSV dan jumlah bukti tertunda. Nada opsional memeriksa bukti baru tiap 30 detik selama tab dashboard aktif. Web Push saat tab tertutup belum dikonfigurasi. Periksa pesanan baru membuka detail untuk ditinjau manual.
+- Member Canva dan CapCut memiliki Perbarui +1 Bulan sesuai fungsi lama untuk mencatat pemakaian. Durasi dihitung dari tanggal mulai dan akhir, sisa dibatasi, revisi basi ditolak. Tanggal akhir tidak diperpanjang dan tidak ada pemotongan saldo. Riwayat penggunaan lama tidak diimpor. Jangan mengubah transaksi atau status anggota untuk uji produksi.
+- Tidak ada migrasi. CLEAN_DB e08752a0-a57a-4798-97ff-4a6ce493f911 dan secret dipertahankan. Sebelum dan sesudah 3 pelanggan, 1 produk, 1 pesanan, 0 entri ledger. Perilaku pembayaran langsung dan persetujuan manual V5.7–5.8 tetap seperti sebelumnya. Tidak ada perubahan keuangan maupun pengaktifan layanan basis data historis.
+- .github/clean/check.mjs, browser.mjs dan .github/workflows/admin-product-security.yml mencakup pengujian tambahan. Lokal sintaks, build Pages dan SQLite terisolasi lulus. Actions cabang 52052821282, 52052993841, 52053243796 serta main 52053402568 masing-masing 141 lulus, 0 gagal, 0 dilewati. Chrome 360, 390, 452, 1366, 1440, 1816 px. HTTPS 52053507217 lulus 18 GET anonim termasuk hash app.js dan penolakan endpoint admin. Sampel Workers Analytics 18 permintaan, 0 error.
+- Pages 392abe4f-4eee-4527-aa20-f7fb2eb433c6. Worker mujaprime-clean-api deployment 5bee6a0e-a41e-4b3d-ba17-da3841fa2c6d versi 3c74c142-384a-4370-aa1a-54431004d19e aktif 100%. Isi modul sesuai GitHub. Pemutaran tautan nyata, nada pada perangkat pemilik dan penulisan produksi belum diuji. Pemulihan ini mencakup fitur di atas, belum seluruh fungsi sumber historis.
+- Rollback V5.8 melalui Worker 51516ab4-84c1-4fdb-9f8c-79fa2eec903f dari deployment 6afc164c-c6d1-4bc7-bdb8-b4e040a167bd dan Pages a0cabc30-b610-457c-a3a0-c679bb2d0ce7. Pertahankan D1, secret dan binding. Hindari mengedit keanggotaan dari versi lama karena kolom pemakaian baru belum dikenali. Periksa HTTPS, pesanan, isolasi sesi dan poin.
+
+---
+
 # MUJAPRIME V5.5 — Jumlah pembelian dan validasi ulang checkout
 
 26 Desember 2026, 22.29.56 WIB · main · aplikasi cfb95624cd4d3e14a7bfa9be62be339baebbaec0 · implementasi 4360e68d7bcd43ef3f1c6019a43eea2ed829c381
