@@ -100,6 +100,12 @@ async function run(){
  await wait('#body','Keranjang masih kosong')
  await go('/admin/?layout=1&tab=items')
  await wait('#filter')
+ await go('/tutorial/')
+ await wait('#lessons','Panduan')
+ const searchLesson=await wait('[aria-label="Cari tutorial"]')
+ searchLesson.value='xyz-no-match';searchLesson.oninput()
+ await wait('[role=status]','tidak ditemukan')
+ fits('tutorial')
  await go('/daftar/')
  await wait('.auth [name=confirm]')
  fits('registration')
@@ -266,6 +272,9 @@ async function run(){
    await visit(get('.shortcuts a[href="?tab=items"]'))
    await wait('#parent')
    await go('/admin/?tab=overview')
+   ;(await wait('#tutorialSetup')).click()
+   await wait('#videoEditor #rows input')
+   get('dialog').close()
    ;(await wait('#contactSetup')).click()
    await wait('dialog[open] form')
    get('[name=join]').value='all'
@@ -352,6 +361,13 @@ async function run(){
    if(tab==='chat'){
     const faq=await (await fetch('/api/faq')).json()
     assert(faq.rows.some(x=>x.name===name&&x.note==='Jawaban'),'FAQ published')
+   }
+   if(tab==='canva'||tab==='capcut'){
+    assert(get('[data-month]'),'monthly usage')
+    frame.contentWindow.confirm=()=>true
+    await reload('[data-month]','advance month')
+    search(name)
+    assert(get('tbody').textContent.includes('1 / 12'),'month saved')
    }
    if(tab==='sections'){
     const slides=await (await fetch('/api/banners')).json()

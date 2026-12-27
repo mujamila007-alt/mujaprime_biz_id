@@ -339,6 +339,41 @@ await call('admin-panel?area=contact',{name:'628000000000',second:'',join:'all'}
 assert.equal((await call('contact')).join,'all')
 assert.equal((await call('contact')).rev,undefined)
 console.log('PASS local payment quote, duplicate request, evidence validation and pending review')
+{
+ const endpoint='admin-panel?area=tutorial',items=[{title:'Panduan',id:'sample12345'}]
+ assert.equal((await call('tutorial')).items.length,5)
+ await call(endpoint,null,other.cookie,403)
+ await call(endpoint,{items,rev:''},other.cookie,403)
+ await call(endpoint,{items:[{title:'x',id:'https://bad.invalid'}],rev:''},cookie,400)
+ const {rev}=await call(endpoint,{items,rev:''},cookie)
+ await call(endpoint,{items,rev:''},cookie,409)
+ const published=await call('tutorial')
+ assert.deepEqual(published.items,items)
+ assert.equal(published.rev,undefined)
+ await call(endpoint,{items:[{title:'Panduan',id:''}],rev},cookie)
+ await call(endpoint,{items,rev},cookie,409)
+ const script=await worker.fetch(new Request(origin+'/tutorial-ui.js'),env)
+ new Script(await script.text())
+ assert.equal((await call('tutorial')).items[0].id,'')
+ for(const area of ['canva','capcut']){
+  const path='admin-panel?area='+area
+  const {id}=await call(path,{...member,start:'2028-01-31',end:'2028-02-29'},cookie)
+  const read=async()=> (await call(path,null,cookie)).rows.find(x=>x.id===id)
+  const m=await read()
+  assert.equal(m.durationMonths,1)
+  await call(path,{...m,advance:true},other.cookie,403)
+  await call(path,{...m,advance:true},cookie)
+  await call(path,{...m,advance:true},cookie,409)
+  const done=await read()
+  assert.equal(done.remainingMonths,0)
+  assert.equal(done.end,m.end)
+  await call(path,{...done,advance:true},cookie,409)
+  await call(path,{...done,note:'update',usedMonths:0},cookie)
+  assert.equal((await read()).usedMonths,1)
+  await call(path,{...await read(),remove:true},cookie)
+ }
+ console.log('PASS tutorial privacy, revision and membership month accounting')
+}
 const readArea=async area=>(await call('admin-panel?area='+area,null,cookie)).rows
 const writeArea=(area,data,status)=>call('admin-panel?area='+area,data,cookie,status)
 for(const area of 'overview sections people canva capcut vip rewards redeems orders logs installs chat ranking contact'.split(' ')){

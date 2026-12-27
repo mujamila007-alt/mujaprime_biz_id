@@ -6,7 +6,7 @@ const out=new URL('./dist/',import.meta.url)
 mkdirSync(out,{recursive:true})
 const save=(path,data)=>writeFileSync(new URL(path,out),data)
 let csp
-for(const route of ['/','/app.js','/status-aktif/','/status-whatsapp/','/status-whatsapp-admin2/','/payment/','/admin/','/akun-saya/','/daftar/','/semua-produk/','/top-pembeli/','/tukar-poin/','/tentang/','/kontak/','/kebijakan-privasi/','/disclaimer/','/syarat-ketentuan/','/manifest.webmanifest','/icon.svg','/icon.webp']){
+for(const route of ['/','/tutorial/','/tutorial-ui.js','/app.js','/status-aktif/','/status-whatsapp/','/status-whatsapp-admin2/','/payment/','/admin/','/akun-saya/','/daftar/','/semua-produk/','/top-pembeli/','/tukar-poin/','/tentang/','/kontak/','/kebijakan-privasi/','/disclaimer/','/syarat-ketentuan/','/manifest.webmanifest','/icon.svg','/icon.webp']){
  const res=await worker.fetch(new Request('https://www.mujaprime.biz.id'+route),{})
  assert.equal(res.status,200)
  if(route==='/icon.svg'||route==='/icon.webp'){save(route.slice(1),new Uint8Array(await res.arrayBuffer()));continue}
@@ -19,4 +19,4 @@ for(const route of ['/','/app.js','/status-aktif/','/status-whatsapp/','/status-
 }
 save('404.html','<!doctype html><html lang="id"><title>MUJAPRIME</title><a href="https://www.mujaprime.biz.id/">Kembali ke MUJAPRIME</a></html>')
 save('_redirects','https://mujaprime-biz-id.pages.dev/* https://www.mujaprime.biz.id/:splat 302\n')
-save('_headers','/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n  Content-Security-Policy: '+csp+'\n')
+save('_headers','/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n  Content-Security-Policy: '+csp+'; frame-src https://www.youtube-nocookie.com\n')
