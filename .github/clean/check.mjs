@@ -197,6 +197,19 @@ assert.equal(db.prepare('SELECT count(*) n FROM orders').get().n,0)
 db.prepare("INSERT INTO orders(id,customer_id,request_id,total,status) SELECT 'local',id,'local',2400,'paid' FROM customers").run()
 db.prepare("INSERT INTO order_items VALUES('local',?,'Local',2,1200)").run(id)
 assert.equal(JSON.parse((await call('account',null,customer)).orders[0].lines)[0].qty,2)
+{
+ const previous=async()=> (await call('account',null,customer)).orders[0]
+ assert.equal((await previous()).confirmed,0)
+ assert.equal(JSON.parse((await previous()).lines)[0].productId,id)
+ db.exec('SAVEPOINT order_history')
+ try{
+  db.prepare('UPDATE products SET active=0 WHERE id=?').run(parent)
+  const line=JSON.parse((await previous()).lines)[0]
+  assert.equal(line.productId,null)
+  assert.equal(line.name,'Local')
+  assert.equal(line.price,1200)
+ }finally{db.exec('ROLLBACK TO order_history; RELEASE order_history')}
+}
 assert.deepEqual((await call('top')).rows,[{name:'L***',count:1}])
 const other=await call('register',{...creds,email:'other@example.invalid',wa:'081234567898'})
 assert.equal((await call('account',null,other.cookie)).orders.length,0)
@@ -223,6 +236,10 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  assert.equal(order.total,12420);assert.equal(order.expires-order.now,900)
  assert.equal(order.matrix.size,1)
  const oid=order.id
+ const myOrder=async()=> (await call('account',null,customer)).orders.find(o=>o.id===oid)
+ assert.equal((await myOrder()).method,'qris')
+ assert.equal((await myOrder()).confirmed,0)
+ assert.equal((await call('account',null,other.cookie)).orders.length,0)
  const access='pay/order?access=1&id='+oid
  assert.equal((await call(access,null,customer)).link,undefined)
  const invite='https://www.canva.com/brand/join?token=local-only'
@@ -255,6 +272,9 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  await call('pay/cancel',{id:oid},customer,409)
  assert.equal(await mediaStatus('/api/admin-proof?id='+oid,customer),404)
  assert.equal(await mediaStatus('/api/admin-proof?id='+oid,cookie),200)
+ assert.ok((await myOrder()).submitted)
+ assert.equal((await myOrder()).confirmed,0)
+ assert.ok(!('image' in await myOrder()))
  const review={id:oid,choice:'paid',amount:12420,reference:'TEST-001'}
  await call('pay/review',review,customer,404)
  await call('pay/review',{...review,amount:12000},cookie,409)
@@ -507,6 +527,30 @@ const gift=(await readArea('rewards')).find(x=>x.status==='Aktif')
 db.prepare("INSERT INTO reward_requests(id,customer_id,gift,name,cost,status) VALUES('fixture',?,?,?,10,'pending')").run(a.accountId,gift.id,gift.name)
 await writeArea('rewards',{...gift,remove:true},409)
 assert.equal((await readArea('overview'))[0].Penukaran,1)
+{
+ const overview=async()=> (await readArea('overview'))[0]
+ await call('admin-panel?area=overview',null,customer,403)
+ assert.equal((await overview())['Menunggu Hadiah'],1)
+ assert.equal((await overview())['Poin Disetujui'],0)
+ db.exec('SAVEPOINT dashboard')
+ try{
+  db.exec("UPDATE reward_requests SET status='approved' WHERE id='fixture'")
+  db.prepare("UPDATE products SET stock=0,points=0,destination='status-whatsapp-admin2' WHERE id=?").run(id)
+  const report=await overview()
+  assert.equal(report['Poin Disetujui'],10)
+  assert.equal(report['Hadiah Disetujui'],1)
+  assert.equal(report['Menunggu Hadiah'],0)
+  assert.ok(report.Habis&&report['Tanpa Poin']&&report['Produk WA Admin'])
+  db.prepare('UPDATE products SET active=0 WHERE id=?').run(parent)
+  const hidden=await overview()
+  for(const key of ['Habis','Tanpa Poin','Produk WA Admin'])assert.equal(hidden[key],report[key]-1)
+  db.exec("UPDATE reward_requests SET status='cancelled' WHERE id='fixture'")
+  assert.equal((await overview())['Poin Disetujui'],0)
+ }finally{db.exec('ROLLBACK TO dashboard; RELEASE dashboard')}
+ const paid=(await call('account',null,customer)).orders.find(o=>o.id==='local')
+ assert.equal(paid.confirmed,1)
+ assert.ok(!JSON.stringify(paid).includes('unique-ref'))
+}
 await call('admin-panel?area=sales',null,customer,403)
 await call('admin-panel?area=inbox',null,customer,403)
 assert.deepEqual((await call('admin-panel?area=inbox',null,cookie)).ids,[])

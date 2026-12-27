@@ -183,6 +183,12 @@ async function run(){
  await wait('#signout')
  await go('/test-session')
  await go('/akun-saya/')
+ const historyLink=await wait('#orders .buyAgain')
+ if(!historyLink.href.endsWith('/detail-produk.html?id='+legacyItem))throw Error('order product')
+ ;(await wait('#orders summary','Local')).click()
+ const english=frame.contentDocument.documentElement.lang==='en'
+ await wait('#orders small',english?'Payment confirmed':'Dana dikonfirmasi')
+ fits('order details')
  ;(await wait('#settings')).click()
  ;(await wait('[data-tab="1"]')).click()
  await wait('.swatch','Cyan')
@@ -190,6 +196,10 @@ async function run(){
  for(const n of [2,3,4,5,6,0]){
   ;(await wait('[data-tab="'+n+'"]')).click()
   await wait('#pane')
+  if(n===3){
+   const again=await wait('#pane .buyAgain',english?'Buy again':'Beli lagi')
+   if(again.href!==historyLink.href)throw Error('settings history')
+  }
   if(n===6){
    const pwd=await wait('#passwordChange')
    for(const k of ['current','password','confirm'])pwd.elements.namedItem(k).value=crypto.randomUUID()
@@ -270,6 +280,7 @@ async function run(){
    assert(exported,'csv')
    const csv=await (await fetch(exported)).text()
    if(tab==='people')assert(csv.startsWith('"Nama","WhatsApp","Email","Tanggal","Poin"')&&csv.includes('WIB')&&csv.includes('local@example.invalid')===!get('#filter').value,'people CSV')
+   if(tab==='overview'&&selector==='#csv')assert(csv.includes('Poin Disetujui')&&csv.includes('Menunggu Hadiah'),'summary export')
    assert(csv.includes(String.fromCharCode(13,10))&&!csv.includes('"rev"'),'CSV format')
    if(get('#filter')?.value)assert(csv.includes(get('#filter').value),'CSV selected row')
   }
@@ -298,6 +309,9 @@ async function run(){
   }
   if(tab==='overview'){
    await wait('#monthSales','2.400')
+   await wait('#dashboardHealthList','Stok habis')
+   assert(get('#dashboardHealthList a[href="?tab=redeems"]')&&get('#dashboardHealthList a[href="?tab=items"]'),'admin checks')
+   fits('dashboard checks')
    assert(get('#enablePush')&&get('#disablePush')&&get('#pushStatus'),'device notifications')
    assert(frame.contentDocument.querySelectorAll('#weeklySales meter').length===7,'weekly chart')
    assert(get('#enableBell')&&get('#stopBell').disabled&&get('#checkInbox'),'order alert opt in')
