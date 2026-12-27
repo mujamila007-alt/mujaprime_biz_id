@@ -164,6 +164,20 @@ async function run(){
  fits('tutorial')
  await go('/daftar/')
  await wait('.auth [name=confirm]')
+ const setImage=async(input,size)=>{
+  const blob=await (await fetch('/icon.webp')).blob()
+  const dt=new DataTransfer()
+  dt.items.add(new File([blob,new Uint8Array(size-blob.size)],'sample.webp',{type:'image/webp'}))
+  input.files=dt.files
+  await input.onchange()
+ }
+ const testAvatar=async input=>{
+  await setImage(input,2621441)
+  if(input.validity.valid||!input.nextElementSibling.textContent.includes('2,5 MB'))throw Error('avatar over limit')
+  await setImage(input,2621440)
+  if(!input.validity.valid)throw Error('avatar exact limit')
+ }
+ await testAvatar(await wait('.auth input[type=file]'))
  fits('registration')
  await go('/kebijakan-privasi/')
  await wait('#part-1')
@@ -219,6 +233,7 @@ async function run(){
  for(const n of [2,3,4,5,6,0]){
   ;(await wait('[data-tab="'+n+'"]')).click()
   await wait('#pane')
+  if(n===0)await testAvatar(await wait('#pane input[type=file]'))
   if(n===3){
    const again=await wait('#pane .buyAgain',english?'Buy again':'Beli lagi')
    if(again.href!==historyLink.href)throw Error('settings history')
@@ -268,7 +283,8 @@ async function run(){
  await wait('#methods .payOption')
  const choices=frame.contentDocument.querySelectorAll('.payOption')
  if(!choices[2]?.textContent.includes('Bank BSI'))throw Error('official bank')
- if(choices.length!==4)throw Error('payment choices')
+ if(choices.length!==4||frame.contentDocument.querySelectorAll('.methodFee').length!==4)throw Error('payment choices')
+ fits('method fees')
  for(const [i,ch] of choices.entries()){
   ch.click()
   await wait('#bill','Rp1.20'+i)
@@ -281,7 +297,15 @@ async function run(){
   file.files=dt.files
   await file.onchange()
  }
- await uploadFile(await wait('#proof'))
+ const proof=await wait('#proof')
+ await setImage(proof,2621441)
+ await wait('#proofError','2,5 MB')
+ await wait('#sendProof:disabled')
+ await setImage(proof,2621440)
+ await wait('#sendProof:not(:disabled)')
+ await setImage(proof,2621441)
+ if(!frame.contentDocument.querySelector('#previewProof').hidden||!frame.contentDocument.querySelector('#sendProof').disabled)throw Error('stale proof')
+ await uploadFile(proof)
  ;(await wait('#sendProof:not(:disabled)')).click()
  await wait('.payment-card','Menunggu verifikasi')
  if((await fetch('/api/admin-proof?id=local',{credentials:'omit'})).status!==404)throw Error('proof privacy')
