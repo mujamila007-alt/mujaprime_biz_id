@@ -271,7 +271,10 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  try{
  await call('pay/proof',{id:oid,image:webp},other.cookie,409)
  await call('pay/proof',{id:oid,image:'bad'},customer,400)
- await call('pay/proof',{id:oid,image:webp},customer)
+ const waiting={cookie:undefined,id:oid,status:'Menunggu verifikasi admin',destination:'status-aktif'}
+ assert.deepEqual(await call('pay/proof',{id:oid,image:webp},customer),waiting)
+ assert.deepEqual(await call(access,null,customer),waiting)
+ await call(access,null,other.cookie,404)
  await call('pay/proof',{id:oid,image:webp},customer,409)
  await Promise.all(jobs.splice(0))
  assert.equal(calls.length,1)
@@ -330,7 +333,7 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
   const m=(await call('quote',{items,direct:true},customer)).methods[0]
   const o=await call('pay/start',{key:crypto.randomUUID(),items,owner,method:m.id,quote:m.quote},customer)
   extra.push(o)
-  await call('pay/proof',{id:o.id,image:webp},customer)
+  assert.deepEqual(await call('pay/proof',{id:o.id,image:webp},customer),{cookie:undefined,id:o.id,status:'Menunggu verifikasi admin',destination})
   const decision={...review,id:o.id,amount:o.total,reference:'TR-'+qty}
   await call('pay/review',decision,cookie)
   await call('pay/review',decision,cookie,409)
