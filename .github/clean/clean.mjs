@@ -863,15 +863,20 @@ async function verifier(password,salt){
 }
 const googleAudience='425426360584-oakrh4me6jjdmg9pel9i3cikhm26gikc.apps.googleusercontent.com'
 let googleKeys=[],googleRefresh=0
+function googleDecode(part){
+ const data=part.replace(/-/g,'+').replace(/_/g,'/')
+ return Uint8Array.from(atob(data.padEnd(Math.ceil(data.length/4)*4,'=')),c=>c.charCodeAt(0))
+}
 function googleJSON(part){
- const data=Uint8Array.from(atob(part.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
+ const data=googleDecode(part)
  return JSON.parse(new TextDecoder().decode(data))
 }
-async function googleClaims(credential,nonce,now){
+async function googleClaims(credential,secret,now,stage){
  if(typeof credential!=='string'||credential.length>6500||!/^[-\w]+\.[-\w]+\.[-\w]+$/.test(credential))return null
  const [header,payload,sig]=credential.split('.')
  const h=googleJSON(header)
  if(h.alg!=='RS256'||typeof h.kid!=='string'||!h.kid)return null
+ stage('G02')
  if(now>=googleRefresh){
   const res=await fetch('https://www.googleapis.com/oauth2/v3/certs',{redirect:'error',signal:AbortSignal.timeout(6000)})
   if(!res.ok)throw Error('Google unavailable')
@@ -881,12 +886,17 @@ async function googleClaims(credential,nonce,now){
   googleRefresh=now+Math.min(600,Number(res.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1]||300))
  }
  const jwk=googleKeys.find(k=>k.kid===h.kid&&k.kty==='RSA'&&k.use==='sig'&&k.alg==='RS256')
- if(!jwk)return null
+ if(!jwk){googleRefresh=Math.min(googleRefresh,now+30);return null}
+ stage('G03')
  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify'])
- const signature=Uint8Array.from(atob(sig.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
+ const signature=googleDecode(sig)
  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,signature,bytes(header+'.'+payload)))return null
+ stage('G04')
  const c=googleJSON(payload)
- if(!['accounts.google.com','https://accounts.google.com'].includes(c.iss)||c.aud!==googleAudience||(c.azp&&c.azp!==googleAudience)||c.nonce!==nonce||
+ const prefix=typeof c.nonce==='string'?c.nonce.slice(0,24):''
+ if(!/^[a-f0-9]{24}$/.test(prefix)||c.nonce!==prefix+(await digest(secret+'/'+prefix)).slice(0,40)&&c.nonce!==await digest(secret))return null
+ stage('G05')
+ if(!['accounts.google.com','https://accounts.google.com'].includes(c.iss)||c.aud!==googleAudience||(c.azp&&c.azp!==googleAudience)||
     !Number.isSafeInteger(c.exp)||c.exp<=now||!Number.isSafeInteger(c.iat)||c.iat>now+60||c.iat<now-900||
     c.email_verified!==true||typeof c.sub!=='string'||!/^[-\w]{1,255}$/.test(c.sub)||typeof c.email!=='string'||c.email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email))return null
  return c
@@ -926,7 +936,16 @@ function memberAvatar(data){
 }
 async function googleAccount(r,db,path,q,now,token,session){
  if(Number(r.headers.get('content-length')??Infinity)>8192)return reply({},413)
- const deny=()=>reply({error:'Login Google tidak dapat dilanjutkan. Muat ulang atau gunakan email dan kata sandi.'},400)
+ let code='G01'
+ const deny=()=>reply({error:({
+  G01:'Sesi Google berakhir. Muat ulang halaman dan izinkan cookie situs ini.',
+  G02:'Kunci Google belum tersedia. Coba lagi dalam 30 detik.',
+  G03:'Tanda tangan Google tidak valid. Pilih kembali akun Google.',
+  G04:'Sesi Google berubah. Muat ulang halaman dan coba lagi.',
+  G05:'Identitas Google tidak dapat diverifikasi. Pilih kembali akun Google.',
+  G06:'Sesi sudah digunakan. Muat ulang halaman.',
+  G07:'Akun ini tidak dapat digunakan. Hubungi admin.'
+ })[code]+' ('+code+')'},400)
  const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)))
  const rate=async(key,max)=>{
   const bucket=await digest('google/'+Math.floor(now/900)+'/'+key)
@@ -935,19 +954,24 @@ async function googleAccount(r,db,path,q,now,token,session){
  }
  const slow=()=>reply({error:'Terlalu banyak percobaan. Coba lagi dalam 15 menit.'},429)
  if(!await rate('ip/'+r.headers.get('cf-connecting-ip'),120))return slow()
+ const cookie=r.headers.get('cookie')?.match(/(?:^|; *)__Host-mpgoogle=([a-f0-9]{64})(?:;|$)/)?.[1]
  if(path==='/api/google/start'){
-  const secret=random()
-  return Response.json({clientId:googleAudience,nonce:await digest(secret)},{headers:{'Cache-Control':'no-store','Set-Cookie':'__Host-mpgoogle='+secret+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=900'}})
+  // Bind independent tab challenges to one HttpOnly browser secret.
+  const secret=cookie||random(),prefix=random().slice(0,24)
+  const nonce=prefix+(await digest(secret+'/'+prefix)).slice(0,40)
+  return Response.json({clientId:googleAudience,nonce},{headers:{'Cache-Control':'no-store','Set-Cookie':'__Host-mpgoogle='+secret+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=900'}})
  }
- const secret=r.headers.get('cookie')?.match(/(?:^|; *)__Host-mpgoogle=([a-f0-9]{64})(?:;|$)/)?.[1]
- if(!secret)return deny()
- const nonce=await digest(secret),b=await r.json().catch(()=>null)
- const c=await googleClaims(b?.credential,nonce,now).catch(()=>null)
+ if(!cookie)return deny()
+ const b=await r.json().catch(()=>null)
+ code='G05'
+ const c=await googleClaims(b?.credential,cookie,now,value=>{code=value}).catch(()=>null)
  if(!c)return deny()
- const used='google-used/'+nonce
+ code='G06'
+ const used='google-used/'+c.nonce
  if(await q('SELECT 1 FROM limits WHERE bucket=?',used).first())return deny()
  const email=c.email.toLowerCase(),subject=await digest('google-sub/'+c.sub)
  const user=await q("SELECT c.id,c.email,p.salt,p.verifier,g.subject FROM customers c JOIN profiles p ON c.id=p.customer_id LEFT JOIN google_links g ON g.customer_id=c.id WHERE g.subject=? OR c.email=? ORDER BY (g.subject=?) DESC LIMIT 1",subject,email,subject).first()
+ code='G07'
  if(user&&(user.verifier==='deleted'||user.email.toLowerCase()!==email||(user.subject&&user.subject!==subject)))return deny()
  const ops=[q('INSERT INTO limits VALUES(?,1,?)',used,now+1800)]
  let id=user?.id,salt=user?.salt
