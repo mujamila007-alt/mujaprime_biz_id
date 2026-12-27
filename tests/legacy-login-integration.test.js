@@ -5,7 +5,10 @@ import {scryptSync,generateKeyPairSync,createHmac} from 'node:crypto';
 import {authenticateLegacyPassword} from '../functions/_legacy-login.js';
 import {verifyRecoverySession} from '../functions/_legacy-session.js';
 import {legacyGoogleBinding,matchesLegacyGoogleBinding} from '../functions/_legacy-google-binding.js';
-test('synthetic password login, wrong password, ownership mismatch and global cap',async()=>{
+test('synthetic password login, wrong password, ownership mismatch and global cap',async t=>{
+ // Keep all six attempts in the same one-minute rate-limit window.
+ const now=Date.now();
+ t.mock.method(Date,'now',()=>now);
  const sql=new DatabaseSync(':memory:');
  const original=globalThis.fetch;
  try{
