@@ -1,0 +1,63 @@
+name: Read-only production check V65
+on:
+  push:
+    branches: [verify/v65-readonly]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import {createHash} from 'node:crypto'
+          for(const [path,status] of Object.entries({'/':200,'/admin/':200,'/akun-saya/':200,'/payment/':200,'/app.js':200,'/tutorial/':200,'/tutorial-ui.js':200,'/api/tutorial':200,'/api/catalog':200,'/api/quote':403,'/api/admin-products':403,'/api/banners':200,'/api/rewards':200,'/tukar-poin/':200,'/api/top':200,'/api/admin-panel?area=sections':403,'/api/admin-panel?area=vip':403,'/api/admin-panel?area=ranking':403,'/api/admin-panel?area=rewards':403,'/api/admin-panel?area=orders':403,'/api/admin-panel?area=logs':403,'/api/admin-panel?area=installs':403,'/api/admin-panel?area=faq':403,'/api/admin-panel?area=overview':403,'/api/admin-panel?area=redeems':403,'/semua-produk/':200,'/api/catalog?listing=1':200,'/api/faq':200,'/api/account':401,'/api/admin-session':401,'/api/pay/order':401,'/api/admin-panel?area=people':403,'/api/admin-panel?area=sales':403,'/api/admin-panel?area=inbox':403,'/api/admin-panel?area=push':403,'/admin/push.js':200,'/api/admin-panel?area=tutorial':403,'/api/admin-panel?area=canva':403,'/api/admin-panel?area=capcut':403})){
+            const r=await fetch('https://www.mujaprime.biz.id'+path,{redirect:'error'})
+            console.log(path,r.status)
+            assert.equal(r.status,status)
+            if(path==='/api/rewards'){
+              const {rows}=await r.json()
+              assert.ok(rows.every((x,i)=>x.points>0&&(!i||x.points>=rows[i-1].points)&&!('rev' in x)))
+            }
+            if(path==='/admin/push.js'){
+              assert.equal(r.headers.get('service-worker-allowed'),'/admin/')
+              assert.match(r.headers.get('content-type'),/javascript/)
+              const sw=await r.text()
+              assert.ok(sw.includes('showNotification')&&!sw.includes('caches.'))
+            }
+            if(path==='/tutorial-ui.js')assert.ok((await r.text()).includes('Baca panduan'))
+            if(path==='/app.js')assert.equal(createHash('sha256').update(await r.text()).digest('hex'),'2b9ba5f1572285206b94c110dea822a86bea65c6fad76d2c3f8deb465a7d3028')
+            if(path==='/tutorial/')assert.ok((await r.text()).includes('/tutorial-ui.js'))
+            if(path==='/api/catalog?listing=1'){
+              const d=await r.json()
+              assert.ok(d.products.length && d.products.every(p=>Array.isArray(p.variants)&&Number.isInteger(p.stock)&&!('destination' in p)))
+            }
+            if(path==='/api/tutorial'){
+              const d=await r.json()
+              assert.ok(Array.isArray(d.items)&&!('rev' in d))
+            }
+          }
+          const base='https://www.mujaprime.biz.id'
+          for(const path of ['/detail-produk.html?id=','/list-produk.html?group=','/list-produk-2.html?group=']){
+            const r=await fetch(base+path,{redirect:'manual'})
+            assert.equal(r.status,302)
+            assert.equal(r.headers.get('location'),base+'/semua-produk/')
+            console.log(path,r.status)
+          }
+          const alias=await fetch(base+'/tukar-point/',{redirect:'manual'})
+          assert.equal(alias.status,302)
+          assert.equal(alias.headers.get('location'),base+'/tukar-poin/')
+          const product=(await (await fetch(base+'/api/catalog')).json()).products[0]
+          assert.ok(product)
+          const direct=product.method==='direct'
+          const route=direct?'/detail-produk.html?id=':product.method==='list2'?'/list-produk-2.html?group=':'/list-produk.html?group='
+          const target=await fetch(base+route+encodeURIComponent(product.id),{redirect:'manual'})
+          assert.equal(target.status,302)
+          assert.equal(target.headers.get('location'),base+'/?'+(direct?'item':'parent')+'='+encodeURIComponent(product.id))
+          console.log('Active product redirect OK')
+          JS
