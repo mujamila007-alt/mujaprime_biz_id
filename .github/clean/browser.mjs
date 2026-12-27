@@ -261,6 +261,9 @@ async function run(){
    await exportRows('#rankExport')
   }
   if(tab==='overview'){
+   await wait('#monthSales','2.400')
+   assert(frame.contentDocument.querySelectorAll('#weeklySales meter').length===7,'weekly chart')
+   await exportRows('#salesCsv')
    await exportRows()
    get('#fold').click()
    get('#fold').click()
