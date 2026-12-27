@@ -226,12 +226,15 @@ async function run(){
  const english=frame.contentDocument.documentElement.lang==='en'
  await wait('#orders small',english?'Payment confirmed':'Dana dikonfirmasi')
  fits('order details')
- ;(await wait('#settings')).click()
+ await go((await wait('#settings')).href)
+ await wait('#prefsSelect')
+ if(frame.contentWindow.location.pathname!=='/pengaturan/'||frame.contentDocument.querySelector('dialog[open]'))throw Error('separate settings page')
  ;(await wait('[data-tab="1"]')).click()
  await wait('.swatch','Cyan')
  fits('settings')
  for(const n of [2,3,4,5,6,0]){
   ;(await wait('[data-tab="'+n+'"]')).click()
+  await wait('[data-tab="'+n+'"][aria-current="page"]')
   await wait('#pane')
   if(n===0)await testAvatar(await wait('#pane input[type=file]'))
   if(n===3){
@@ -245,7 +248,8 @@ async function run(){
    await wait('#issue',frame.contentDocument.documentElement.lang==='en'?'Check your new password':'Periksa password baru')
   }
  }
- frame.contentDocument.querySelector('dialog').close()
+ await go((await wait('.prefsBack')).href)
+ await wait('#join')
  if(frame.contentDocument.querySelector('a[href="/user-aktif/"]'))throw Error('unexpected active link')
  await go((await wait('#join')).href)
  await wait('#verifyJoin')
