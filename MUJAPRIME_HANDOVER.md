@@ -1,3 +1,19 @@
+# MUJAPRIME V6.4 — Pemeriksaan dashboard dan riwayat pesanan
+
+27 Desember 2026, 11.50.09 WIB · aplikasi 8ec216235d405e070e45ea5fa96958dc8b729758 · basis 382b4051198144bd151bfd8a02635b259efb832c
+
+- Acuan ZIP dcc884d, admin.html dan akun-saya/index.html. .github/clean/clean.mjs memulihkan bagian Yang Perlu Dicek Admin beserta tautan ke Produk, Item Koleksi dan User Tukar Poin. Pemeriksaan stok nol, tujuan tidak valid, poin nol dan hitungan produk WA Admin hanya mencakup produk langsung dan paket yang aktif dengan induk aktif. Pemeriksaan tujuan memeriksa nilai konfigurasi, bukan keaktifan layanan eksternal.
+- Dashboard dan CSV menampilkan permintaan hadiah menunggu, disetujui dan jumlah biaya poin permintaan disetujui. Persetujuan tidak membuktikan pengiriman. Permintaan batal dan menunggu tidak dihitung sebagai poin disetujui. Tidak ada mutasi poin.
+- Akun Saya dan Pengaturan → Pesanan menampilkan nama produk, detail baris historis, metode bila tersedia dan keterangan verifikasi. Dana dikonfirmasi membutuhkan pesanan paid dan pembayaran confirmed dengan nominal cocok. Bukti diterima tetap menunggu verifikasi. Beli lagi membuka detail produk aktif melalui pengalihan V6.2 tanpa membuat pesanan atau menambah keranjang. Pembatasan berdasarkan sesi pelanggan dan 50 pesanan terakhir tetap berlaku.
+- .github/clean/check.mjs dan browser.mjs menguji isolasi akun, pemisahan bukti dan konfirmasi, item nonaktif, riwayat, CSV serta angka dashboard. Tes awal lokal disesuaikan dengan preferensi bahasa akun. .github/workflows/admin-product-security.yml mencakup patch/v64-overview. Node 22 lokal dan Actions cabang 52058705271 serta main 52058851786 masing-masing 142 lulus tanpa gagal atau dilewati. Browser 360, 390, 452, 1366, 1440 dan 1816 px.
+- Rollback ke Git 382b4051198144bd151bfd8a02635b259efb832c, Pages 01c4a605-a0ae-4072-a007-1c56b14bccab dan Worker versi 521cd577-c307-4ba9-b3eb-c3aedb442ce3 dari deployment 50ea36f7-1695-4c4a-93ce-e19959207e11. Pertahankan data dan binding. Periksa kembali dashboard, sesi, riwayat dan keranjang.
+- Pages aplikasi 7888d0a4-4e7a-4897-bee7-ee5838fca737 sukses. Worker mujaprime-clean-api deployment 99739a2b-8157-47ba-85ba-60669f1a392f versi dc43e4a0-7217-4cae-bfdd-84a7225416ca aktif 100%, modul identik dengan commit. CLEAN_DB, ADMIN_PASSWORD dan MP_WEB_PUSH dipertahankan. Bookmark Time Travel tersedia sebelum rilis.
+- Run 52059058289 di verify/v64-readonly lulus 31 GET HTTPS termasuk hash app.js, pengalihan produk aktif, dan 403 anonim untuk overview serta redeems. D1 sebelum dan sesudah 3 pelanggan, 1 produk, 1 pesanan, 0 entri ledger. Tanpa migrasi atau penulisan uji produksi.
+- Keranjang tetap ditahan. Pembelian langsung satu item yang memenuhi syarat tetap menggunakan verifikasi manual. Login pemilik, transaksi riil dan notifikasi HP belum diuji. Dashboard serta riwayat terautentikasi diuji lokal dan di CI. Periksa tampilan saat tersedia riwayat nyata dengan beberapa produk.
+- Sampel Workers Analytics sampai 11.51.23 WIB mencatat 12 permintaan dan 0 error. Agregat dapat tertinggal dari pengujian HTTPS.
+
+---
+
 # MUJAPRIME V6.3 — Keranjang dan status produk tersimpan
 
 27 Desember 2026, 11.40.58 WIB · aplikasi 52386563d0ac0dca5e215ddbf427c101afec3d5c · basis 8533699010370f86be84d827bb83454265a8458b
