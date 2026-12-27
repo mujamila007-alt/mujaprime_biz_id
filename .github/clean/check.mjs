@@ -852,7 +852,10 @@ if(process.env.GITHUB_ACTIONS==='true'||process.argv.includes('--serve')){
  if(req.url==='/api/'+orderPath&&browserProof&&admin&&req.method==='GET')return json({...history,proof:true})
  if(['/api/checkout','/api/payment/proof','/api/payment/cancel'].includes(req.url)){
   const result=await simulate(req.url,JSON.parse(Buffer.concat(chunks).toString()),req.headers)
-  if(req.url==='/api/payment/proof'&&result.ok)browserProof=JSON.parse(Buffer.concat(chunks).toString()).image
+  if(req.url==='/api/payment/proof'&&result.ok){
+   browserProof=JSON.parse(Buffer.concat(chunks).toString()).image
+   db.prepare("INSERT OR IGNORE INTO pay_requests(order_id,method,expires,points,submitted,image) VALUES('local','qris',9999999999,0,unixepoch(),?)").run(browserProof)
+  }
   res.writeHead(result.status,{'Content-Type':'application/json'});return res.end(await result.text())
  }
  const response=await worker.fetch(new Request(origin+req.url,{headers:{...req.headers,'cf-connecting-ip':'192.0.2.42'},method:req.method,body:chunks.length?Buffer.concat(chunks):undefined}),env)
