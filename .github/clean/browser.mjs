@@ -39,7 +39,7 @@ export async function browser(server){
   await Promise.all(dirs.map(dir=>rm(dir,{recursive:true,force:true,maxRetries:15,retryDelay:200})))
  }
 }
-export const page=`<output>starting</output><iframe height="850"></iframe><script>
+export const page=`<meta charset=utf-8><output>starting</output><iframe height="850"></iframe><script>
 const frame=document.querySelector('iframe'),output=document.querySelector('output')
 frame.width=new URL(location.href).searchParams.get('width')
 const go=url=>new Promise(done=>{frame.onload=()=>done();frame.src=url})
@@ -90,12 +90,18 @@ async function run(){
  ;(await wait('#mpStock')).click()
  await wait('#mpResults a.card')
  await go(rootUrl)
+ const pointsLink=await wait('.packageGrid .cardActions a','✦ +')
+ const card=await wait('.packageGrid .card')
+ if(pointsLink.href!==card.href||card.textContent.includes('✦')||/Lihat Detail|Details/.test(pointsLink.textContent))throw Error('package points')
+ const packageName=card.querySelector('h2').textContent
+ fits('collection cards')
  ;(await wait('#mpFlow')).click()
  await wait('#body','garansi')
  fits('collection guide')
  await go(rootUrl)
  await go((await wait('a.card')).href)
  await wait('#putCart')
+ await wait('.packageName',packageName)
  fits('detail')
  if((await wait('.back')).href!==rootUrl)throw Error('collection return')
  const legacyItem=new URL(frame.contentWindow.location.href).searchParams.get('item')
@@ -541,10 +547,15 @@ async function run(){
   if(frame.contentWindow.location.pathname!=='/payment/'||!frame.contentWindow.location.search.includes('order='))throw Error('live order navigation')
   await new Promise(done=>{frame.onload=done;frame.contentWindow.location.reload()})
   await wait('#qrCanvas')
+  const receiptName=(await wait('.packageRow strong')).textContent.split(' × ')[0]
   frame.width=390
   await uploadFile(await wait('#proof:not(:disabled)'))
   ;(await wait('#sendProof:not(:disabled)')).click()
   await wait('#productAccess','Pembayaran berhasil')
+  const accessTitle=await wait('#productAccess h1',receiptName)
+  if(!receiptName||accessTitle.textContent!==receiptName)throw Error('order package mismatch')
+  const join=frame.contentDocument.querySelector('#openProduct')
+  if(join&&(!join.classList.contains('joinButton')||!join.textContent.includes('Gabung Canva')))throw Error('join button')
   const paidUrl=new URL(frame.contentWindow.location.href)
   if(paidUrl.pathname!=='/status-aktif/'||!paidUrl.searchParams.get('order'))throw Error('incorrect proof route')
   for(const width of [360,390,452,1366,1440,1816]){
