@@ -338,7 +338,7 @@ async function run(){
   const search=q=>{get('#filter').value=q;get('#find').click()}
   const visit=async el=>new Promise(done=>{frame.onload=()=>done();el.click()})
   const rail=get('.rail'),fold=get('#fold')
-  assert(rail.offsetWidth>0&&rail.offsetWidth<90&&rail.querySelectorAll('nav a').length===14,'compact navigation')
+  assert(rail.offsetWidth>0&&rail.offsetWidth<90&&rail.querySelectorAll('nav a').length===15&&rail.querySelector('a[href^="/adminuser-aktif/"]'),'compact navigation')
   assert(!get('.rail a span').offsetWidth&&get('.rail-logo img').offsetWidth,'collapsed labels')
   fits('admin '+tab)
   if(tab==='products'){
@@ -588,7 +588,7 @@ async function run(){
   const accessTitle=await wait('#productAccess h1',receiptName)
   if(!receiptName||accessTitle.textContent!==receiptName)throw Error('order package mismatch')
   const join=frame.contentDocument.querySelector('#openProduct')
-  if(join&&(!join.classList.contains('joinButton')||!join.textContent.includes('Gabung Canva')))throw Error('join button')
+  if(join||!frame.contentDocument.querySelector('#activateCanva input[name=email]')||!frame.contentDocument.querySelector('#activateCanva input[name=wa]'))throw Error('Canva activation gate')
   const paidUrl=new URL(frame.contentWindow.location.href)
   if(paidUrl.pathname!=='/status-aktif/'||!paidUrl.searchParams.get('order'))throw Error('incorrect proof route')
   for(const width of [360,390,452,1366,1440,1816]){

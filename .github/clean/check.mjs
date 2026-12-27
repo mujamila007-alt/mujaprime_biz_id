@@ -276,6 +276,15 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  assert.equal(auto.credited,9)
  assert.equal(auto.destination,'status-aktif')
  assert.equal(auto.link,undefined)
+ assert.equal((await call(access,null,customer)).link,undefined)
+ const activation={id:oid,email:"canva@example.org",wa:"081234567890"}
+ await call("pay/activate",activation,other.cookie,404)
+ await call("pay/activate",activation,customer)
+ await call("pay/activate",{...activation,email:"repeat@example.org"},customer)
+ const activeRows=(await call("admin-panel?area=active",null,cookie)).rows
+ assert.equal(activeRows.length,1)
+ assert.equal(activeRows[0].email,activation.email)
+ assert.equal((await call("account",null,customer)).balance,undefined)
  assert.equal((await call(access,null,customer)).link,invite)
  assert.ok((await call('admin-panel?area=inbox',null,cookie)).ids.includes(oid))
  assert.equal(db.prepare('SELECT transfer_ref FROM pay_requests WHERE order_id=?').get(oid).transfer_ref,null)
