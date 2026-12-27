@@ -1,0 +1,30 @@
+name: Read-only production check V59
+on:
+  push:
+    branches: [verify/v59-readonly]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import {createHash} from 'node:crypto'
+          for(const [path,status] of Object.entries({'/':200,'/admin/':200,'/akun-saya/':200,'/payment/':200,'/app.js':200,'/tutorial/':200,'/tutorial-ui.js':200,'/api/tutorial':200,'/api/catalog':200,'/api/faq':200,'/api/account':401,'/api/admin-session':401,'/api/pay/order':401,'/api/admin-panel?area=sales':403,'/api/admin-panel?area=inbox':403,'/api/admin-panel?area=tutorial':403,'/api/admin-panel?area=canva':403,'/api/admin-panel?area=capcut':403})){
+            const r=await fetch('https://www.mujaprime.biz.id'+path,{redirect:'error'})
+            console.log(path,r.status)
+            assert.equal(r.status,status)
+            if(path==='/app.js')assert.equal(createHash('sha256').update(await r.text()).digest('hex'),'c7c3f3c87349f07d004ff0f628c81ec9f628c44f8162a6affe62b00c4a24a918')
+            if(path==='/tutorial/')assert.ok((await r.text()).includes('/tutorial-ui.js'))
+            if(path==='/api/tutorial'){
+              const d=await r.json()
+              assert.ok(Array.isArray(d.items)&&!('rev' in d))
+            }
+          }
+          JS
