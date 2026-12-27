@@ -39,3 +39,13 @@ test("Cloudflare admin logout expires the existing admin cookie", () => {
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /Secure/);
 });
+
+test("Cloudflare admin session requires canonical cookie serialization", async () => {
+  const token = await createAdminToken(env, "admin@example.com");
+  for (const suffix of ["=", ".", ".."]) {
+    const request = new Request("https://example.pages.dev/api/auth/session", {
+      headers: { Cookie: "muja_admin_session=" + token + suffix }
+    });
+    assert.equal(await readAdminToken(request, env), null);
+  }
+});

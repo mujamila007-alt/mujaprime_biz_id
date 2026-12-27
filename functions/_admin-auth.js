@@ -49,9 +49,12 @@ export async function readAdminToken(request, env) {
     const token = parseCookies(request.headers.get("Cookie") || "")[COOKIE];
     if (!token) return null;
     const [body, signature, extra] = token.split(".");
-    if (!body || !signature || extra) return null;
+    if (!body || !signature || extra !== undefined) return null;
+    // Accept only the exact unpadded Base64URL format emitted by createAdminToken.
+    const signatureBytes = base64UrlToBytes(signature);
+    if (bytesToBase64Url(signatureBytes) !== signature) return null;
     const valid = await crypto.subtle.verify(
-      "HMAC", await key(env), base64UrlToBytes(signature), new TextEncoder().encode(body)
+      "HMAC", await key(env), signatureBytes, new TextEncoder().encode(body)
     );
     if (!valid) return null;
     const payload = JSON.parse(new TextDecoder().decode(base64UrlToBytes(body)));
