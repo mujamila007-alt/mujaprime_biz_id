@@ -544,39 +544,18 @@ async function run(){
   frame.width=390
   await uploadFile(await wait('#proof:not(:disabled)'))
   ;(await wait('#sendProof:not(:disabled)')).click()
-  await wait('#awaitingReview','Menunggu verifikasi admin')
-  const pendingUrl=new URL(frame.contentWindow.location.href)
-  if(pendingUrl.pathname!=='/status-aktif/'||!pendingUrl.searchParams.get('order'))throw Error('incorrect proof route')
+  await wait('#productAccess','Pembayaran berhasil')
+  const paidUrl=new URL(frame.contentWindow.location.href)
+  if(paidUrl.pathname!=='/status-aktif/'||!paidUrl.searchParams.get('order'))throw Error('incorrect proof route')
   for(const width of [360,390,452,1366,1440,1816]){
    frame.width=width
    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
-   fits('proof status '+width)
+   fits('automatic access '+width)
   }
-  await go('/payment/'+pendingUrl.search)
-  await wait('#awaitingReview','Tidak perlu transfer ulang')
-  if(frame.contentWindow.location.href!==pendingUrl.href||frame.contentDocument.querySelector('#openProduct,#productAccess,#proof'))throw Error('pending access')
-  await go(pendingUrl.href)
-  await wait('#awaitingReview','Menunggu verifikasi admin')
-  const adminFrame=document.createElement('iframe')
-  document.body.append(adminFrame)
-  await new Promise(done=>{adminFrame.onload=done;adminFrame.src='/admin/?tab=orders'})
-  async function control(sel){
-   for(let i=0;i<100;i++){
-    const node=adminFrame.contentDocument.querySelector(sel)
-    if(node)return node
-    await new Promise(done=>setTimeout(done,30))
-   }
-   throw Error('admin order '+sel)
-  }
-  ;(await control('[data-detail]')).click()
-  ;(await control('#viewProof')).click()
-  await control('#approvePay')
-  await control('#rejectPay')
-  const orderID=new URL(frame.contentWindow.location.href).searchParams.get('order')
-  const receipt=await (await fetch('/api/admin-panel?area=order-history&id='+orderID)).json()
-  adminFrame.remove()
-  const approved=await fetch('/api/pay/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:orderID,choice:'paid',reference:'BROWSER-58',amount:receipt.order.total})})
-  if(!approved.ok)throw Error('admin review failed')
+  await go('/payment/'+paidUrl.search)
+  await wait('#productAccess','Pembayaran berhasil')
+  if(frame.contentWindow.location.href!==paidUrl.href||frame.contentDocument.querySelector('#awaitingReview,#proof'))throw Error('automatic access')
+  await go(paidUrl.href)
   await wait('#productAccess','Pembayaran berhasil')
   if(frame.contentWindow.location.pathname!=='/status-aktif/')throw Error('incorrect paid route')
   fits('paid order')
@@ -586,6 +565,7 @@ async function run(){
   await wait('#productAccess')
   await go('/admin/?tab=orders')
   await wait('#listing','paid')
+  await wait('#listing','Lunas otomatis')
   ;(await wait('[data-detail]')).click()
   ;(await wait('#viewProof')).click()
   await wait('#historyBox img')
