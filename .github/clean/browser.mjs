@@ -340,17 +340,14 @@ async function run(){
   const search=q=>{get('#filter').value=q;get('#find').click()}
   const visit=async el=>new Promise(done=>{frame.onload=()=>done();el.click()})
   const rail=get('.rail'),fold=get('#fold')
-  assert(rail.offsetWidth>0&&rail.offsetWidth<90&&rail.querySelectorAll('nav a').length===14&&!rail.querySelector('a[href^="/adminuser-aktif/"]'),'compact navigation')
+  assert(rail.querySelectorAll('nav a').length===14&&!rail.querySelector('a[href^="/adminuser-aktif/"]'),'admin navigation')
+  assert(fold.getAttribute('aria-expanded')==='true'&&get('.rail a span').offsetWidth&&rail.offsetWidth>200,'initial expanded rail')
+  fits('expanded rail')
+  fold.click()
+  assert(fold.getAttribute('aria-expanded')==='false'&&rail.offsetWidth<90,'manual collapse')
   assert(!get('.rail a span').offsetWidth&&get('.rail-logo img').offsetWidth,'collapsed labels')
   fits('admin '+tab)
-  if(tab==='products'){
-   fold.click()
-   assert(fold.getAttribute('aria-expanded')==='true'&&get('.rail a span').offsetWidth&&rail.offsetWidth>200,'expanded rail')
-   fits('expanded rail')
-   if(mobile)get('.mast').click()
-   else frame.contentDocument.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:'Escape'}))
-   assert(fold.getAttribute('aria-expanded')==='false'&&rail.offsetWidth<90,'close rail')
-  }
+  fold.click()
   const active=get('.rail .current')
   assert(active&&active.href.includes('tab='+tab),'navigation')
   await visit(active)
