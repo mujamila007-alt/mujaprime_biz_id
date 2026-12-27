@@ -1,3 +1,18 @@
+# MUJAPRIME V6.6 — Tampilan toko dan navigasi admin
+
+27 Desember 2026, 12.17.04 WIB · aplikasi d63019a5c0ebc6987ee3163d4d2c1e2caf6482c0 · basis 552a1d7e8a5413e78c0a6f56ba2623e416a5f443
+
+- .github/clean/clean.mjs mengadaptasi index.html, toko.css dan admin.html dari ZIP dcc884d. Sampul Produk digital untuk kebutuhanmu memakai ilustrasi kartu SVG dari ZIP dan logo lokal. Jelajahi produk menuju /semua-produk/. Jika ada Section Header aktif di D1, banner admin tetap diutamakan. Promosi instalasi dipindahkan ke bawah katalog. Navigasi desktop enam pilihan, navigasi bawah lima pilihan, menu samping, pencarian mobile, tema lewat menu atau footer dan bantuan tetap tersedia.
+- Login admin dengan satu kolom kata sandi. Bilah ikon memuat 14 menu dan mulai dalam posisi ringkas. Klik logo untuk membuka atau menciutkan, Escape untuk menutup. Pada layar sempit, menu terbuka di atas konten dan menutup saat klik di luar. Toolbar, statistik, ekspor dan tabel yang lebih lengkap dari V6.5 tetap tersedia. Tidak ada perubahan API transaksi, autentikasi atau skema D1.
+- Pemeriksaan visual lokal beranda dan daftar produk admin pada 390 serta 1366 px melalui Chromium. Referensi ZIP memakai HTML, CSS dan aset lokal dengan skrip data lama dinonaktifkan. Konten dinamis memakai data SQLite terisolasi. Layout, judul dan navigasi dibandingkan secara visual. Belum diverifikasi identik setiap piksel, setiap halaman, font jaringan atau perangkat fisik.
+- .github/clean/browser.mjs menguji sampul, tombol, pencarian, menu toko, login, 14 menu admin, buka-tutup dan lebar dokumen. .github/workflows/admin-product-security.yml mencakup patch/v66-source-ui. Node 22 lokal serta Actions cabang 52061395219 dan main 52061556428 masing-masing 142 lulus, 0 gagal, 0 dilewati. Browser 360, 390, 452, 1366, 1440, 1816 px.
+- Pages 74e9c613-f7bb-4ee6-9d93-7b7b9e2a3772 sukses. Worker mujaprime-clean-api deployment a6ec1b74-fa26-4382-9808-24fd7d744584 versi 509af8fd-31a7-426a-acd8-c5c083608c85 aktif 100%. CLEAN_DB, ADMIN_PASSWORD dan MP_WEB_PUSH tetap. Bookmark Time Travel tersedia sebelum rilis.
+- Rollback ke Git 552a1d7e8a5413e78c0a6f56ba2623e416a5f443, Pages 2ba3bd5b-9ff9-4c9f-ab19-911222f3f59a dan Worker versi 70615fec-5a5b-40b5-8415-b530a9cf4541 dari deployment 5c3d5dad-16e9-45e9-ac61-bf4b7390e015. Pertahankan binding dan D1 lalu periksa beranda, navigasi, login dan katalog.
+- Modul Worker aktif identik dengan commit. Run 52061750106 di verify/v66-readonly lulus 45 GET HTTPS termasuk HTML, lima tombol mobile, hash app.js dan penolakan akses privat. Sampel Workers Analytics sampai 12.17.58 WIB berisi 13 permintaan dan 0 error.
+- D1 saat awal 3 pelanggan, 1 produk, 1 pesanan, 0 entri ledger. Setelah rilis 3 pelanggan, 1 produk, 2 pesanan, 0 entri ledger. Kedua pesanan pending dengan bukti masuk, terakhir dibuat 12.16.23 WIB sebelum aktivasi Worker. Periksa secara manual di Pesanan. Tidak ada penulisan uji ke D1, migrasi, persetujuan atau pembatalan. Keranjang dan penukaran tetap ditahan, pembelian langsung satu item dengan syarat yang berlaku tetap memakai verifikasi manual. Login pemilik, pembayaran riil dan push HP belum diuji.
+
+---
+
 # MUJAPRIME V6.5 — Audit 14 menu, laporan dan hadiah
 
 27 Desember 2026, 12.05.36 WIB · aplikasi e66931c0812b4edde3952a02cbaea5c373160945 · commit yang dirilis d84c759e96555f1833630507d7a74f58d701f35b · basis c4613bf515252c4b77545f36f0ab218a6b4fd984
