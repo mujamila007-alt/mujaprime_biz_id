@@ -35,6 +35,53 @@ await call('admin-products',null,'',403)
 await call('account',null,'',401)
 const creds={email:'local@example.invalid',name:'Local',wa:'081234567899',password:crypto.randomUUID()}
 const first=await call('register',creds)
+{
+ db.exec(readFileSync(new URL('./009.sql',import.meta.url),'utf8'))
+ db.exec('SAVEPOINT google_test')
+ const original=globalThis.fetch
+ const keys=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify'])
+ const jwk={...await crypto.subtle.exportKey('jwk',keys.publicKey),kid:'test',use:'sig',alg:'RS256'}
+ globalThis.fetch=async url=>{
+  assert.equal(url,'https://www.googleapis.com/oauth2/v3/certs')
+  return Response.json({keys:[jwk]})
+ }
+ try{
+  const google='google/login'
+  const begin=()=>call('google/start',{})
+  const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url')
+  async function sign(start,overrides={}){
+   const now=Math.floor(Date.now()/1000)
+   const msg=encode({kid:'test',alg:'RS256'})+'.'+encode({sub:'100001',iss:'https://accounts.google.com',aud:start.clientId,nonce:start.nonce,email_verified:true,email:creds.email,iat:now,exp:now+600,...overrides})
+   const sig=await crypto.subtle.sign('RSASSA-PKCS1-v1_5',keys.privateKey,Buffer.from(msg))
+   return msg+'.'+Buffer.from(sig).toString('base64url')
+  }
+  await call('google/start',{},'',403,'https://example.invalid')
+  const start=await begin(),credential=await sign(start)
+  for(const claims of [{aud:'wrong'},{iat:1},{nonce:'wrong'},{email_verified:false},{iss:'wrong'},{exp:1}])await call(google,{credential:await sign(start,claims)},start.cookie,400)
+  await call(google,{credential:credential+'xx'},start.cookie,400)
+  await call(google,{credential},'',400)
+  assert.equal((await call(google,{credential},start.cookie)).action,'link')
+  await call(google,{credential,action:'link',password:crypto.randomUUID()},start.cookie,400)
+  const linked=await call(google,{credential,action:'link',password:creds.password},start.cookie)
+  assert.equal((await call('account',null,linked.cookie)).email,creds.email)
+  await call(google,{credential},start.cookie,400)
+  const again=await begin()
+  await call(google,{credential:await sign(again,{sub:'another'})},again.cookie,400)
+  const login=await call(google,{credential:await sign(again)},again.cookie)
+  assert.equal((await call('account',null,login.cookie)).email,creds.email)
+  const newer=await begin(),email='google@example.invalid'
+  const token=await sign(newer,{email,sub:'100002'})
+  assert.equal((await call(google,{credential:token},newer.cookie)).action,'register')
+  const signup={credential:token,action:'register',name:'Google',wa:'081299991111',password:creds.password,confirm:creds.password}
+  await call(google,{...signup,wa:creds.wa},newer.cookie,409)
+  const registered=await call(google,signup,newer.cookie)
+  assert.equal((await call('account',null,registered.cookie)).email,email)
+  db.prepare("UPDATE profiles SET verifier='deleted' WHERE customer_id=(SELECT id FROM customers WHERE email=?)").run(email)
+  const deleted=await begin()
+  await call(google,{credential:await sign(deleted,{email,sub:'100002'})},deleted.cookie,400)
+  console.log('PASS Google identity, linking, sessions, registration, replay, deleted members')
+ }finally{globalThis.fetch=original;db.exec('ROLLBACK TO google_test; RELEASE google_test')}
+}
 await call('admin-panel?area=people',null,first.cookie,403)
 await call('logout',{},first.cookie)
 await call('account',null,first.cookie,401)
