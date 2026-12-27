@@ -361,7 +361,7 @@ async function run(){
   if(summaries[tab]){
    await wait('#listing .metrics',summaries[tab])
    fits(tab+' totals')
-   if(tab==='orders')assert(get('#listing').textContent.includes('Metode')&&get('#listing').textContent.includes('Bukti'),'payment columns')
+   if(tab==='orders')assert(get('#listing').textContent.includes('Metode')&&!get('#listing').textContent.includes('Bukti')&&!get('#listing').textContent.includes('Pembayaran'),'payment columns')
    if(tab==='canva'||tab==='capcut')assert(get('#listing').textContent.includes('Sisa hari'),'days')
   }
   if(tab==='items'){
@@ -536,10 +536,9 @@ async function run(){
   }else{
    await exportRows()
    get('[data-detail]').click()
-   assert(get('dialog[open] .record dd'),'detail')
+   if(tab!=='orders')assert(get('dialog[open] .record dd'),'detail')
    if(tab==='orders'){
     await wait('#historyBox','confirmed')
-    ;(await wait('#viewProof')).click()
     const img=await wait('#historyBox img')
     await img.decode()
     assert(img.naturalWidth>0,'proof')
@@ -612,9 +611,8 @@ async function run(){
   await wait('#productAccess')
   await go('/admin/?tab=orders')
   await wait('#listing','paid')
-  await wait('#listing','Lunas otomatis')
+  await wait('[data-detail]:enabled svg')
   ;(await wait('[data-detail]')).click()
-  ;(await wait('#viewProof')).click()
   await wait('#historyBox img')
   if(frame.contentDocument.querySelector('#approvePay,#rejectPay'))throw Error('already processed')
   frame.contentDocument.querySelector('dialog').close()
