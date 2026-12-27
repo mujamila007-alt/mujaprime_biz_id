@@ -1,3 +1,16 @@
+# MUJAPRIME V6.1 — Katalog dan panduan koleksi
+
+27 Desember 2026, 11.15.17 WIB · aplikasi 62aff17e6b74d679eabd97bdcf288fbebe263a3f
+
+- .github/clean/clean.mjs mengikuti semua-produk/index.html dan list-produk-2.html dari ZIP. Halaman /semua-produk/ mendukung kategori, rekomendasi, harga naik/turun, stok tersedia, jumlah hasil, pencarian nama paket, dan Atur ulang. Beranda tetap berkelompok. API GET /api/catalog?listing=1 menampilkan hingga 500 induk aktif, menghitung stok koleksi dari paket aktif dan hanya menyertakan nama varian untuk pencarian. Koleksi list2 menampilkan pengingat dan Alur Singkat. Tautan panduan memakai data yang tersedia. Jika belum diisi, pembeli diarahkan menghubungi admin.
+- .github/clean/check.mjs dan browser.mjs menambah pemeriksaan SQLite terisolasi, paket nonaktif, filter, reset dan dialog panduan. .github/workflows/admin-product-security.yml menjalankan cabang patch/v61-catalog. Lokal Node 24 syntax, build Pages, check.mjs dan 4 tes autentikasi lulus. Actions Node 22 cabang 52055252873 dan main 52055413652 masing-masing 142 lulus, 0 gagal, 0 dilewati. Chrome 360, 390, 452, 1366, 1440 dan 1816 px.
+- Worker mujaprime-clean-api deployment 50d52449-3552-4809-b956-49394c9bdd0b versi 620af0aa-c700-4869-a758-bcc282b1e4ca aktif 100% dan modul cocok dengan GitHub. Pages d315006b-b9f0-45f3-949e-1fb51aa839c0. Verifikasi HTTPS 52055538543 di cabang verify/v61-readonly lulus 22 GET termasuk hash app.js, format API katalog dan penolakan akses privat anonim. Sampel Workers Analytics hingga 11.16.51 WIB mencatat 22 permintaan dan 0 error.
+- CLEAN_DB tetap sama, ADMIN_PASSWORD dan MP_WEB_PUSH dipertahankan. D1 sebelum dan sesudah 3 pelanggan, 1 produk, 1 pesanan, 0 entri ledger. Tanpa migrasi, impor atau penulisan uji produksi. Aturan V6.0 tetap berlaku. Keranjang ditahan, pembelian langsung satu item valid untuk pengguna yang memenuhi syarat dengan konfigurasi pembayaran tersedia tetap memakai verifikasi manual. Tidak mengaktifkan transaksi baru.
+- Keterbatasan pengujian produksi mencakup katalog satu produk, sehingga perbandingan harga beberapa produk dan panduan koleksi perlu diverifikasi saat data riil tersedia. Login pemilik dan penerimaan push pada HP belum diuji dalam rilis ini.
+- Rollback ke Git 5f854f2a1a4e3f41857f9613922fa4fe11ba4570, Pages b6ded439-9da3-4c21-a00c-f3317e6f4e92 lalu Worker versi 391fd5f5-af13-4dd4-8de5-8bad1b2837f7 dari deployment 4b7bffb7-1639-4b0a-8f65-ab4dfb259ca1. Pertahankan binding, secret dan D1. Periksa kembali katalog, sesi dan akses privat melalui HTTPS.
+
+---
+
 # MUJAPRIME V6.0 — Notifikasi perangkat dan panduan pelanggan
 
 27 Desember 2026, 11.03.47 WIB · aplikasi 973a9624cc84e1bd44f4b38cb985b0bc9d2b540f · perbaikan Pages 7af17f863cc52f332252bfb000b9aad83d537338
