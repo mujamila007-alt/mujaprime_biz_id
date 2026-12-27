@@ -285,11 +285,16 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  assert.equal((await call(access,null,customer)).link,undefined)
  const activation={id:oid,email:"canva@example.org",wa:"081234567890"}
  await call("pay/activate",activation,other.cookie,404)
- await call("pay/activate",activation,customer)
+ assert.equal((await call('vip-users',null,vc)).rows.length,0)
+ const joined=await call("pay/activate",activation,customer)
+ assert.equal(joined.link,invite)
+ assert.equal(joined.back,'https://www.mujaprime.biz.id/')
  await call("pay/activate",{...activation,email:"repeat@example.org"},customer)
  const activeRows=(await call("vip-users",null,vc)).rows
  assert.equal(activeRows.length,1)
  assert.equal(activeRows[0].email,activation.email)
+ assert.equal(activeRows[0].whatsapp,'6281234567890')
+ assert.equal(activeRows[0].order,oid)
  assert.equal((await call("account",null,customer)).balance,undefined)
  assert.equal((await call(access,null,customer)).link,invite)
  assert.ok((await call('admin-panel?area=inbox',null,cookie)).ids.includes(oid))
