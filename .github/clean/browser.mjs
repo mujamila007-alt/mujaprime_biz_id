@@ -220,6 +220,7 @@ async function run(){
  await wait('#signout')
  await go('/test-session')
  await go('/akun-saya/')
+ ;(await wait('#orderHistory > summary')).click()
  const historyLink=await wait('#orders .buyAgain')
  if(!historyLink.href.endsWith('/detail-produk.html?id='+legacyItem))throw Error('order product')
  ;(await wait('#orders summary','Local')).click()
