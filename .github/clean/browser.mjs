@@ -82,6 +82,10 @@ async function run(){
  await go((await wait('a.card')).href)
  await wait('#putCart')
  fits('detail')
+ if((await wait('.back')).href!==rootUrl)throw Error('collection return')
+ const legacyItem=new URL(frame.contentWindow.location.href).searchParams.get('item')
+ await go('/detail-produk.html?id='+encodeURIComponent(legacyItem))
+ await wait('#putCart')
  ;(await wait('#putCart')).click()
  ;(await wait('[data-delta="1"]')).click()
  await wait('#body','8 poin')
@@ -249,6 +253,7 @@ async function run(){
    proto.click=click
    assert(exported,'csv')
    const csv=await (await fetch(exported)).text()
+   if(tab==='people')assert(csv.startsWith('"Nama","WhatsApp","Email","Tanggal","Poin"')&&csv.includes('WIB')&&!csv.includes('local@example.invalid'),'people CSV')
    assert(csv.includes(String.fromCharCode(13,10))&&!csv.includes('"rev"'),'CSV format')
    if(get('#filter')?.value)assert(csv.includes(get('#filter').value),'CSV selected row')
   }
@@ -314,6 +319,11 @@ async function run(){
   }
   if(tab==='people'){
    fits('people')
+   search('+62 812-3456-7898')
+   assert(get('[data-detail]')&&!get('[data-detail="1"]'),'WA normalized')
+   search('other@example.invalid')
+   await exportRows()
+   get('#clear').click()
    assert(get('.resetBox')&&get('.metrics strong').textContent==='2','people summary')
    assert(get('.danger:disabled')&&get('.face'),'guard and photo')
    const reset=get('.resetBox')
