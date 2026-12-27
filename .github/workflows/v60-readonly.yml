@@ -20,6 +20,7 @@ jobs:
             const r=await fetch('https://www.mujaprime.biz.id'+path,{redirect:'error'})
             console.log(path,r.status)
             assert.equal(r.status,status)
+            assert.match(r.headers.get('cache-control')||'',/no-store/)
             if(path==='/admin/push.js'){
               assert.equal(r.headers.get('service-worker-allowed'),'/admin/')
               assert.match(r.headers.get('content-type'),/javascript/)
