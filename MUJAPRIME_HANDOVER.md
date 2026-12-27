@@ -1,3 +1,37 @@
+# MUJAPRIME V6.5 — Audit 14 menu, laporan dan hadiah
+
+27 Desember 2026, 12.05.36 WIB · aplikasi e66931c0812b4edde3952a02cbaea5c373160945 · commit yang dirilis d84c759e96555f1833630507d7a74f58d701f35b · basis c4613bf515252c4b77545f36f0ab218a6b4fd984
+
+Pembandingan dengan ZIP dcc884d pada admin.html, akun-saya, user-join, tukar-point, top-pembeli, katalog dan alur toko. Implementasi pada .github/clean/clean.mjs. Ringkasan baru di 10 menu mengikuti hasil pencarian dan filter. Komponen visual dan struktur navigasi V6.4 dipertahankan.
+
+| Menu | Hasil audit dan perubahan |
+| --- | --- |
+| Dashboard | Pemeriksaan stok, tujuan, poin, laporan mingguan, notifikasi dan pintasan V6.4 dipertahankan. |
+| Produk | Statistik, formulir, gambar, edit cepat, filter dan CSV tetap tersedia. |
+| Section Header | Pulihkan jumlah aktif dan nonaktif, ikon dan tipe Terbaru, Best Seller, Diskon atau Custom. Tipe mengisi label banner bila label kosong, tanpa mengubah urutan katalog. |
+| Pendaftar | Pencarian, statistik WIB, foto, ekspor terbatas dan reset dengan konfirmasi tetap. Hapus massal dan inisialisasi poin dikunci. |
+| Member Canva | Tambah total member, aktif, terjadwal, selesai, sisa bulan untuk periode berjalan atau terjadwal serta hari hingga tanggal akhir WIB pada tabel dan CSV. |
+| Member CapCut | Perhitungan sama dengan Canva. Perubahan bulan tetap melalui konfirmasi dan pemeriksaan revisi. |
+| Top Pembeli | Jumlah entri manual, VIP dan pembelian manual. Peringkat transaksi terverifikasi tetap terpisah. Halaman publik menyamarkan nama dan tidak menerbitkan daftar VIP manual. |
+| Tukar Poin | Total hadiah dan biaya poin minimum, maksimum, rata-rata. |
+| User Tukar Poin | Jumlah permintaan per status. Persetujuan tidak dianggap pengiriman. Review produksi tetap terkunci. |
+| Item Koleksi | Pemilihan induk, tambah, edit, hapus terkontrol, stok, gambar, demo serta panduan tetap. |
+| Pesanan | Jumlah pesanan hari dan bulan WIB, pendapatan pesanan lunas, metode dan penerimaan bukti pada daftar dan CSV. Bukti tidak mengubah status lunas. |
+| Log Poin | Jumlah mutasi, kredit, debit dan nama produk historis untuk referensi paid/ atau refund/ yang cocok dengan pesanan milik akun tersebut. |
+| Install APK | Jumlah klik pasang, pemasangan, pembukaan mandiri dan tanggal terakhir dibuka berdasarkan kejadian agregat WIB. Tidak mengidentifikasi perangkat. |
+| Chat AI | Jumlah FAQ aktif dan nonaktif. Percakapan pribadi tidak direkam. Riwayat chat dan identitas perangkat lama tidak tersedia di D1. |
+
+Pelanggan dapat memakai URL lama /tukar-point/ menuju /tukar-poin/. Hadiah aktif diurutkan dari biaya poin terendah dan kekurangan poin ditampilkan untuk akun masuk dengan stok tersedia. USER JOIN menampilkan sisa hari sampai tanggal akhir. Registrasi, sesi, profil, riwayat, katalog, keranjang, pembayaran, FAQ, tutorial dan PWA memakai alur aktif. Tanpa pengaktifan transaksi baru. Keranjang dan penukaran tetap ditahan. Pembelian langsung satu item yang memenuhi syarat tetap memerlukan verifikasi manual.
+
+- .github/clean/check.mjs dan browser.mjs memperluas pengujian SQLite, akses, tampilan serta filter. .github/workflows/admin-product-security.yml mencakup patch/v65-reports. Run cabang 52059899218 gagal pada tes lama karena percobaan keenam melintasi batas menit. tests/legacy-login-integration.test.js membekukan Date.now selama tes tersebut. Tidak ada perubahan batas produksi atau penghapusan asersi. Node 22 lokal dan Actions cabang 52060170052 serta main 52060360882 masing-masing 142 lulus tanpa gagal atau dilewati. Browser 360, 390, 452, 1366, 1440, 1816 px. CRUD memakai data terisolasi.
+- Rollback ke Git c4613bf515252c4b77545f36f0ab218a6b4fd984, Pages 7888d0a4-4e7a-4897-bee7-ee5838fca737 dan Worker versi dc43e4a0-7217-4cae-bfdd-84a7225416ca dari deployment 99739a2b-8157-47ba-85ba-60669f1a392f. Pertahankan data dan binding, lalu periksa ulang HTTPS, sesi, laporan dan hadiah.
+- Pages aplikasi 2ba3bd5b-9ff9-4c9f-ab19-911222f3f59a sukses. Worker mujaprime-clean-api deployment 5c3d5dad-16e9-45e9-ac61-bf4b7390e015 versi 70615fec-5a5b-40b5-8415-b530a9cf4541 aktif 100%, modul identik dengan commit. CLEAN_DB, ADMIN_PASSWORD dan MP_WEB_PUSH dipertahankan. Bookmark Time Travel tersedia sebelum rilis.
+- Verifikasi produksi 52060565876 di verify/v65-readonly lulus 45 GET HTTPS termasuk hash app.js, pengalihan produk aktif dan halaman hadiah, serta penolakan akses anonim ke laporan privat. D1 sebelum dan sesudah 3 pelanggan, 1 produk, 1 pesanan, 0 entri ledger. Tanpa migrasi atau penulisan uji produksi.
+- Batas pengujian meliputi login pemilik, pembayaran nyata, notifikasi HP, instalasi perangkat dan data produksi dengan beberapa paket. Kesesuaian visual setiap halaman dengan ZIP belum diverifikasi piksel demi piksel.
+- Sampel Workers Analytics sampai 12.06.43 WIB mencatat 12 permintaan dan 0 error. Agregat dapat tertinggal dari pemeriksaan HTTPS.
+
+---
+
 # MUJAPRIME V6.4 — Pemeriksaan dashboard dan riwayat pesanan
 
 27 Desember 2026, 11.50.09 WIB · aplikasi 8ec216235d405e070e45ea5fa96958dc8b729758 · basis 382b4051198144bd151bfd8a02635b259efb832c
