@@ -6,11 +6,12 @@ const out=new URL('./dist/',import.meta.url)
 mkdirSync(out,{recursive:true})
 const save=(path,data)=>writeFileSync(new URL(path,out),data)
 let csp
-for(const route of ['/','/tutorial/','/tutorial-ui.js','/app.js','/adminuser-aktif/','/user-aktif/','/status-aktif/','/status-whatsapp/','/status-whatsapp-admin2/','/payment/','/admin/','/admin/push.js','/akun-saya/','/daftar/','/semua-produk/','/top-pembeli/','/tukar-poin/','/tentang/','/kontak/','/kebijakan-privasi/','/disclaimer/','/syarat-ketentuan/','/manifest.webmanifest','/icon.svg','/icon.webp']){
+for(const route of ['/','/tutorial/','/tutorial-ui.js','/app.js','/adminuser-aktif/','/vip.js','/user-aktif/','/status-aktif/','/status-whatsapp/','/status-whatsapp-admin2/','/payment/','/admin/','/admin/push.js','/akun-saya/','/daftar/','/semua-produk/','/top-pembeli/','/tukar-poin/','/tentang/','/kontak/','/kebijakan-privasi/','/disclaimer/','/syarat-ketentuan/','/manifest.webmanifest','/icon.svg','/icon.webp']){
  const res=await worker.fetch(new Request('https://www.mujaprime.biz.id'+route),{})
  assert.equal(res.status,200)
  if(route==='/icon.svg'||route==='/icon.webp'){save(route.slice(1),new Uint8Array(await res.arrayBuffer()));continue}
  if(route==='/manifest.webmanifest'){save('manifest.webmanifest',await res.text());continue}
+ if(route==='/adminuser-aktif/')assert.ok(res.headers.get('content-security-policy').includes('script-src-attr'))
  csp=res.headers.get('content-security-policy')
  assert.ok(csp.includes("frame-ancestors 'none'"))
  const name=route.slice(1)

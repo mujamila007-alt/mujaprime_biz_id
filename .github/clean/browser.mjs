@@ -338,7 +338,7 @@ async function run(){
   const search=q=>{get('#filter').value=q;get('#find').click()}
   const visit=async el=>new Promise(done=>{frame.onload=()=>done();el.click()})
   const rail=get('.rail'),fold=get('#fold')
-  assert(rail.offsetWidth>0&&rail.offsetWidth<90&&rail.querySelectorAll('nav a').length===15&&rail.querySelector('a[href^="/adminuser-aktif/"]'),'compact navigation')
+  assert(rail.offsetWidth>0&&rail.offsetWidth<90&&rail.querySelectorAll('nav a').length===14&&!rail.querySelector('a[href^="/adminuser-aktif/"]'),'compact navigation')
   assert(!get('.rail a span').offsetWidth&&get('.rail-logo img').offsetWidth,'collapsed labels')
   fits('admin '+tab)
   if(tab==='products'){

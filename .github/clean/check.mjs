@@ -257,9 +257,15 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  const access='pay/order?access=1&id='+oid
  assert.equal((await call(access,null,customer)).link,undefined)
  const invite='https://www.canva.com/brand/join?token=local-only'
- const contactSetup={name:'628111111111',second:'628222222222',join:'all',invite}
+ const contactSetup={name:'628111111111',second:'628222222222',join:'all'}
  await call('admin-panel?area=contact',{...contactSetup,invite:'https://example.org/'},cookie,400)
  await call('admin-panel?area=contact',contactSetup,cookie)
+ const vc=(await call('vip-login',pass)).cookie
+ await call('vip-users',null,cookie,401)
+ await call('admin-panel?area=people',null,vc,403)
+ await call('admin-panel?area=active',null,cookie,404)
+ await call('vip-settings',{joinLink:invite,redirectBackLink:'https://www.mujaprime.biz.id/',adminEmail:''},vc)
+ assert.equal((await call('admin-panel?area=contact',null,cookie)).rows[0].invite,undefined)
  assert.equal((await call('contact')).invite,undefined)
  db.prepare("UPDATE products SET destination='status-whatsapp' WHERE id=?").run(item)
 
@@ -281,7 +287,7 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  await call("pay/activate",activation,other.cookie,404)
  await call("pay/activate",activation,customer)
  await call("pay/activate",{...activation,email:"repeat@example.org"},customer)
- const activeRows=(await call("admin-panel?area=active",null,cookie)).rows
+ const activeRows=(await call("vip-users",null,vc)).rows
  assert.equal(activeRows.length,1)
  assert.equal(activeRows[0].email,activation.email)
  assert.equal((await call("account",null,customer)).balance,undefined)
@@ -319,6 +325,16 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  const granted=await call(access,null,customer)
  assert.equal(granted.destination,'status-aktif')
  assert.equal(granted.link,invite)
+ const {token}=await call('vip-ticket',{months:2},vc)
+ const redeem={token,email:'demo@example.org',wa:'081234567899'}
+ assert.equal((await call('vip-redeem',redeem)).link,invite)
+ await call('vip-redeem',redeem,'',409)
+ const added=await call('vip-users',{data:{email:'test@example.org',whatsapp:'',expiry_date:'2030-01-01'}},vc)
+ const vipRow=(await call('vip-users',null,vc)).rows.find(x=>x.id===added.id)
+ await call('vip-users',{id:vipRow.id,rev:vipRow.rev,data:{contacted:true}},vc)
+ await call('vip-logout',{},vc)
+ await call('vip-users',null,vc,401)
+ await call('admin-session',null,cookie)
  await call(access,null,other.cookie,404)
  assert.equal((await call('account',null,customer)).points,9)
  assert.equal((await call('account',null,other.cookie)).points,0)
