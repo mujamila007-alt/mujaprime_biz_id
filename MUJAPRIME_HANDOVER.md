@@ -1,3 +1,18 @@
+# MUJAPRIME V6.2 — Tautan produk lama dan ekspor Pendaftar
+
+27 Desember 2026, 11.32.45 WIB · aplikasi 01faa8e3947f4ebacde82c636607d07df8ec0612 · basis 838c81c8f55de98ef4f076bda7b234dbed66bf23
+
+- .github/clean/clean.mjs memetakan list-produk.html dan list-produk-2.html dengan group serta detail-produk.html dengan id ke halaman aktif. Mendukung URL tanpa ekstensi. Validasi produk dan induk di CLEAN_DB. ID ambigu, hilang atau nonaktif kembali ke katalog. Detail paket punya tautan kembali ke koleksi dan dapat memakai demo induk bila demo paket kosong. Urutan harga katalog memakai harga paket aktif termurah untuk koleksi yang memiliki paket.
+- Pendaftar mencari nama, email dan nomor WA termasuk format lokal dan +62. CSV mengikuti filter dan hanya berisi Nama, WhatsApp, Email, Tanggal WIB dan Poin. Kontrol reset, foto privat, statistik WIB, larangan penghapusan massal dan mutasi poin dipertahankan.
+- .github/clean/check.mjs dan browser.mjs menambah pengujian terisolasi. .github/workflows/admin-product-security.yml menguji patch/v62-links. Run awal 52056810992 gagal karena tes CSV menerapkan ekspektasi filter pada ekspor penuh. Tes diperbaiki untuk kedua kondisi. Node 22 lokal, Actions cabang 52056934154 dan main 52057106250 masing-masing 142 lulus, 0 gagal, 0 dilewati. Browser 360, 390, 452, 1366, 1440 dan 1816 px. Termasuk 14 menu, sesi, CRUD, keranjang, penolakan transaksi ganda dan reset terisolasi.
+- Pages aplikasi c0ae07b4-2804-4784-b511-3241b34b61ee sukses. Worker mujaprime-clean-api deployment 9fb7806a-dec8-4c0c-880d-310750908227 versi b7600a2a-0ddc-4e9e-ba01-1251b7b64c94 aktif 100%, modul identik dengan commit. CLEAN_DB, ADMIN_PASSWORD dan MP_WEB_PUSH dipertahankan. D1 sebelum dan sesudah 3 pelanggan, 1 produk, 1 pesanan, 0 entri ledger. Tanpa migrasi atau penulisan uji produksi. Bookmark Time Travel tersedia sebelum rilis.
+- Keranjang tetap ditahan. Pembelian langsung satu item valid dengan konfigurasi dan pengguna yang memenuhi syarat tetap melalui verifikasi manual. Tanpa perluasan izin pembayaran, penukaran atau pemenuhan.
+- Batas uji produksi meliputi login pemilik, penerimaan push HP, reset akun, transaksi riil dan perbandingan beberapa paket. Uji kembali tautan koleksi dengan ID D1 saat paket riil tersedia. Tidak ada pemetaan ID database lama yang tidak ditemukan di D1.
+- Rollback aplikasi ke Git 838c81c8f55de98ef4f076bda7b234dbed66bf23, Pages d315006b-b9f0-45f3-949e-1fb51aa839c0 dan Worker versi 620af0aa-c700-4869-a758-bcc282b1e4ca dari deployment 50d52449-3552-4809-b956-49394c9bdd0b. Pertahankan data dan binding lalu periksa HTTPS, katalog dan akses privat.
+- Run 52057316795 pada verify/v62-readonly lulus 26 GET HTTPS termasuk hash app.js, katalog, penolakan anonim dan tiga redirect tanpa ID. Sampel Workers Analytics sampai 11.34.08 WIB mencatat 18 permintaan dan 0 error. Jumlah sampel analitik dapat tertinggal dari GET pengujian.
+
+---
+
 # MUJAPRIME V6.1 — Katalog dan panduan koleksi
 
 27 Desember 2026, 11.15.17 WIB · aplikasi 62aff17e6b74d679eabd97bdcf288fbebe263a3f
