@@ -210,8 +210,12 @@ async function run(){
  frame.contentDocument.querySelector('dialog').close()
  ;(await wait('#join')).click()
  await wait('#body','Test')
+ await wait('#body','Sisa hari:')
  await go('/top-pembeli/')
  await wait('#rank','L***')
+ await go('/tukar-point/')
+ await wait('#content','Butuh 3 poin lagi')
+ fits('reward points')
  await go('/tukar-poin/')
  await wait('#content','Local')
  await go('/')
@@ -291,6 +295,13 @@ async function run(){
   await visit(active)
   await wait('#listing')
   await reload('#reload','refresh')
+  const summaries={sections:'Total Section',canva:'Total sisa bulan',capcut:'Total sisa bulan',vip:'Daftar manual',rewards:'Termurah',redeems:'Permintaan',orders:'Pendapatan lunas',logs:'Kredit poin',installs:'Total install',chat:'Total FAQ'}
+  if(summaries[tab]){
+   await wait('#listing .metrics',summaries[tab])
+   fits(tab+' totals')
+   if(tab==='orders')assert(get('#listing').textContent.includes('Metode')&&get('#listing').textContent.includes('Bukti'),'payment columns')
+   if(tab==='canva'||tab==='capcut')assert(get('#listing').textContent.includes('Sisa hari'),'days')
+  }
   if(tab==='items'){
    const parent=get('#parent')
    assert(parent.options.length===2,'two parents')
@@ -338,6 +349,7 @@ async function run(){
   }
   search('nothing-matches-998')
   assert(get('#csv').disabled,'empty export')
+  if(summaries[tab])assert(get('#listing .metrics strong').textContent==='0','filtered metrics')
   get('#clear').click()
   assert(!get('#filter').value,'clear')
   if(get('#orderState')){

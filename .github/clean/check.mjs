@@ -193,6 +193,20 @@ const reward={name:'Local',note:'',image:'',points:'10',stock:'1',status:'Aktif'
 await call('admin-panel?area=rewards',reward,cookie)
 await call('admin-panel?area=rewards',{...reward,status:'Nonaktif'},cookie)
 assert.equal((await call('rewards')).rows.length,1)
+{
+ for(const route of ['/tukar-point','/tukar-point/','/tukar-point/index.html']){
+  const res=await worker.fetch(new Request(origin+route),env)
+  assert.equal(res.status,302)
+  assert.equal(res.headers.get('location'),origin+'/tukar-poin/')
+ }
+ db.exec('SAVEPOINT gift_sort')
+ try{
+  for(const points of [25,3])db.prepare("INSERT INTO admin_records(id,area,payload) VALUES(?,'rewards',?)").run('gift-'+points,JSON.stringify({...reward,points:String(points),stock:'0'}))
+  const {rows}=await call('rewards')
+  assert.deepEqual(rows.map(x=>x.points),[3,10,25])
+  assert.equal(rows[0].stock,0)
+ }finally{db.exec('ROLLBACK TO gift_sort; RELEASE gift_sort')}
+}
 assert.equal(db.prepare('SELECT count(*) n FROM orders').get().n,0)
 db.prepare("INSERT INTO orders(id,customer_id,request_id,total,status) SELECT 'local',id,'local',2400,'paid' FROM customers").run()
 db.prepare("INSERT INTO order_items VALUES('local',?,'Local',2,1200)").run(id)
@@ -292,6 +306,11 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
  assert.equal((await call('account',null,customer)).points,9)
  assert.equal((await call('account',null,other.cookie)).points,0)
  const credits=(await call('admin-panel?area=logs',null,cookie)).rows.filter(x=>x.Referensi==='paid/'+oid)
+ assert.equal(credits[0].Produk,'Payment test')
+ const row=(await call('admin-panel?area=orders',null,cookie)).rows.find(x=>x.ID===oid)
+ assert.equal(row.Metode,'QRIS')
+ assert.equal(row.Bukti,'Diterima')
+ assert.ok(!JSON.stringify(row).includes(webp))
  assert.equal(credits.length,1);assert.equal(credits[0].Poin,9);assert.equal(credits[0].Alasan,'Pembelian')
  const start=async()=>await call('pay/start',{...body,key:crypto.randomUUID()},customer)
  const next=await start()
@@ -498,6 +517,11 @@ assert.equal((await call('logout-others',{},customer)).removed,1)
 await call('account',null,secondSession.cookie,401)
 await call('account',null,other.cookie)
 const section={tag:'Tag',name:'Banner',note:'Note',status:'Aktif',position:'1'}
+await writeArea('sections',{...section,sectionType:'other'},400)
+await writeArea('sections',{...section,icon:'x'.repeat(33)},400)
+await writeArea('sections',{...section,sectionType:'discount',tag:'',icon:'🔥'})
+assert.deepEqual((await call('banners')).slides,[['🔥 Diskon','Banner','Note']])
+await writeArea('sections',{...(await readArea('sections'))[0],remove:true})
 const vip={name:'VIP',wa:creds.wa,count:'3',vip:'Ya'}
 await writeArea('vip',{...vip,vip:'bad'},400)
 await writeArea('rewards',{...reward,image:'data:bad'},400)
