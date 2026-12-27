@@ -59,6 +59,21 @@ function fits(label){
 async function run(){
  await go('/')
  const root=await wait('a.card')
+ const doc=frame.contentDocument
+ const mobile=frame.contentWindow.innerWidth<=768
+ const explore=await wait('.mp-cover a','Jelajahi produk')
+ if(explore.pathname!=='/semua-produk/'||!doc.querySelector('.mp-cover .mp-art'))throw Error('ZIP cover')
+ if(doc.querySelectorAll('#mobile>*').length!==5||doc.querySelectorAll('#strip>*').length!==6)throw Error('source navigation')
+ if(mobile){
+  if(!doc.querySelector('#mobile').offsetHeight||doc.querySelector('#strip').offsetHeight)throw Error('phone navigation')
+  doc.querySelector('#findShop').click()
+  await wait('#search.visible')
+  fits('open search')
+  doc.querySelector('#findShop').click()
+  doc.querySelector('[data-do=menu]').click()
+  await wait('dialog[open] .store-menu [data-do=theme]')
+  doc.querySelector('dialog').close()
+ }else if(!doc.querySelector('#strip').offsetHeight||doc.querySelector('#mobile').offsetHeight)throw Error('desktop navigation')
  fits('home')
  ;(await wait('#bubble')).click()
  await wait('#messages','Halo')
@@ -175,6 +190,8 @@ async function run(){
 
  await go('/admin/?tab=people')
  await wait('.gate','Masuk Admin')
+ await wait('.gate button','Masuk ke Panel')
+ if(frame.contentDocument.querySelector('.rail').offsetWidth)throw Error('login rail')
  if(frame.contentDocument.querySelectorAll('.gate input').length!==1)throw Error('admin fields')
  if(frame.contentDocument.querySelector('#listing'))throw Error('member access')
  const adminInput=await wait('.gate input[type=password]')
@@ -290,6 +307,18 @@ async function run(){
   }
   const search=q=>{get('#filter').value=q;get('#find').click()}
   const visit=async el=>new Promise(done=>{frame.onload=()=>done();el.click()})
+  const rail=get('.rail'),fold=get('#fold')
+  assert(rail.offsetWidth>0&&rail.offsetWidth<90&&rail.querySelectorAll('nav a').length===14,'compact navigation')
+  assert(!get('.rail a span').offsetWidth&&get('.rail-logo img').offsetWidth,'collapsed labels')
+  fits('admin '+tab)
+  if(tab==='products'){
+   fold.click()
+   assert(fold.getAttribute('aria-expanded')==='true'&&get('.rail a span').offsetWidth&&rail.offsetWidth>200,'expanded rail')
+   fits('expanded rail')
+   if(mobile)get('.mast').click()
+   else frame.contentDocument.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:'Escape'}))
+   assert(fold.getAttribute('aria-expanded')==='false'&&rail.offsetWidth<90,'close rail')
+  }
   const active=get('.rail .current')
   assert(active&&active.href.includes('tab='+tab),'navigation')
   await visit(active)
