@@ -122,6 +122,20 @@ await save({...child,id:parent,parent_id:'',revision:1},409)
 await save({...child,id},409)
 await save({id:parent,revision:1,remove:true},409)
 assert.equal((await call('catalog?parent='+parent)).products.length,1)
+{
+ const listing=async()=> (await call('catalog?listing=1')).products
+ const row=(await listing()).find(x=>x.id===parent)
+ assert.equal(row.stock,3)
+ assert.deepEqual(row.variants,['Local'])
+ assert.ok(!(await listing()).some(x=>x.id===id))
+ db.exec('SAVEPOINT listing')
+ try{
+  db.prepare('UPDATE products SET active=0 WHERE id=?').run(id)
+  const empty=(await listing()).find(x=>x.id===parent)
+  assert.equal(empty.stock,0)
+  assert.deepEqual(empty.variants,[])
+ }finally{db.exec('ROLLBACK TO listing; RELEASE listing')}
+}
 const line={id,qty:2,price:1}
 const quote=(items,status)=>call('quote',{items},'',status)
 const q=await quote([line])
