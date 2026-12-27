@@ -22,9 +22,10 @@ const CLEAN_DB={
 }
 const ADMIN_PASSWORD=crypto.randomUUID(),env={CLEAN_DB,ADMIN_PASSWORD}
 const origin='http://127.0.0.1:8371'
+const jobs=[]
 async function call(path,data,cookie='',status=200,source=origin){
  const body=data?JSON.stringify(data):undefined
- const response=await worker.fetch(new Request(origin+'/api/'+path,{method:data?'POST':'GET',headers:{cookie,origin:source,'content-type':'application/json','content-length':String(body?.length||0)},body}),env)
+ const response=await worker.fetch(new Request(origin+'/api/'+path,{method:data?'POST':'GET',headers:{cookie,origin:source,'content-type':'application/json','content-length':String(body?.length||0)},body}),env,{waitUntil:p=>jobs.push(p)})
  const out=await response.json()
  assert.equal(response.status,status,path+' '+JSON.stringify(out))
  return {...out,cookie:response.headers.get('set-cookie')?.split(';')[0]}
@@ -72,10 +73,32 @@ await call('account',null,cookie,401)
 const both=customer+'; '+cookie
 await call('account',null,both)
 await call('admin-session',null,both)
+const pushRoute='admin-panel?area=push'
+await call(pushRoute,null,customer,403)
+assert.equal((await call(pushRoute,null,cookie)).available,false)
+const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify'])
+const publicKey=Buffer.from(await crypto.subtle.exportKey('raw',pair.publicKey)).toString('base64url')
+env.MP_WEB_PUSH=JSON.stringify({privateKey:await crypto.subtle.exportKey('jwk',pair.privateKey),publicKey})
+const subscription={action:'enable',publicKey,endpoint:'https://updates.push.services.mozilla.com/wpush/v2/local-only'}
+const pushPage=await worker.fetch(new Request(origin+'/admin/push.js'),env)
+assert.equal(pushPage.headers.get('service-worker-allowed'),'/admin/')
+const swText=await pushPage.text()
+new Script(swText)
+assert.ok(!swText.includes('caches.')&&!swText.includes(env.MP_WEB_PUSH))
+await call(pushRoute,subscription,customer,403)
+await call(pushRoute,subscription,cookie,403,'https://example.invalid')
+await call(pushRoute,{...subscription,endpoint:'https://example.invalid/wpush/v2/local'},cookie,400)
+assert.deepEqual(Object.keys(await call(pushRoute,null,cookie)).sort(),['active','available','cookie','publicKey'])
 const temp=(await call('admin-login',pass)).cookie
+await call(pushRoute,subscription,temp)
+assert.equal((await call(pushRoute,null,temp)).active,true)
 await call('admin-logout',{},customer+'; '+temp,403,'https://example.invalid')
 await call('admin-logout',{},customer+'; '+temp)
 await call('admin-session',null,temp,401)
+assert.equal(db.prepare("SELECT count(*) n FROM admin_records WHERE area='admin_push'").get().n,0)
+await call(pushRoute,subscription,cookie)
+await call(pushRoute,{action:'disable'},cookie)
+assert.equal((await call(pushRoute,null,cookie)).active,false)
 await call('account',null,customer)
 const another=(await call('login',creds)).cookie
 await call('logout',{},another+'; '+cookie)
@@ -161,10 +184,24 @@ const mediaStatus=async(image,as='')=>(await worker.fetch(new Request(origin+ima
 
  assert.equal((await call('pay/start',body,customer)).id,oid)
  await call('pay/order?id='+oid,null,other.cookie,404)
+ await call(pushRoute,subscription,cookie)
+ const realFetch=globalThis.fetch,calls=[]
+ globalThis.fetch=async(url,opt)=>{calls.push({url,opt});return new Response(null,{status:410})}
+ try{
  await call('pay/proof',{id:oid,image:webp},other.cookie,409)
  await call('pay/proof',{id:oid,image:'bad'},customer,400)
  await call('pay/proof',{id:oid,image:webp},customer)
  await call('pay/proof',{id:oid,image:webp},customer,409)
+ await Promise.all(jobs.splice(0))
+ assert.equal(calls.length,1)
+ assert.equal(calls[0].url,subscription.endpoint)
+ assert.equal(calls[0].opt.body.byteLength,0)
+ const [header,claims,sig]=calls[0].opt.headers.Authorization.split('t=')[1].split(',')[0].split('.')
+ assert.equal(JSON.parse(Buffer.from(claims,'base64url')).aud,new URL(subscription.endpoint).origin)
+ assert.ok(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pair.publicKey,Buffer.from(sig,'base64url'),Buffer.from(header+'.'+claims)))
+ assert.equal((await call(pushRoute,null,cookie)).active,false)
+ }finally{globalThis.fetch=realFetch;delete env.MP_WEB_PUSH}
+ console.log('PASS Web Push opt-in, logout, disabled registration, single proof signal, empty payload and expired endpoint')
  await call('pay/cancel',{id:oid},customer,409)
  assert.equal(await mediaStatus('/api/admin-proof?id='+oid,customer),404)
  assert.equal(await mediaStatus('/api/admin-proof?id='+oid,cookie),200)
