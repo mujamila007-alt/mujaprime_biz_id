@@ -16,8 +16,8 @@ const CLEAN_DB={
   return {args:[],bind(...a){this.args=a;return this},first(){return s.get(...this.args)},all(){return {results:s.all(...this.args)}},run(){return {meta:s.run(...this.args)}}}
  },
  batch(ops){
-  db.exec('BEGIN')
-  try{const out=ops.map(o=>o.run());db.exec('COMMIT');return out}catch(e){db.exec('ROLLBACK');throw e}
+  db.exec('SAVEPOINT batch_ops')
+  try{const out=ops.map(o=>o.run());db.exec('RELEASE batch_ops');return out}catch(e){db.exec('ROLLBACK TO batch_ops; RELEASE batch_ops');throw e}
  }
 }
 const ADMIN_PASSWORD=crypto.randomUUID(),env={CLEAN_DB,ADMIN_PASSWORD}
@@ -776,6 +776,33 @@ await call('admin-session',null,renewed.cookie,401)
 await call('admin-session',null,cookie)
 await call('account',null,customer)
 console.log('PASS isolated member reset, matching identity, private photo and session revocation')
+db.exec('SAVEPOINT member_actions')
+const points='admin-panel?area=member-points',remove='admin-panel?area=member-delete'
+const who={id:target.Akun,email:target.Email}
+const credit={...who,delta:20,balance:target.Poin}
+const deletion={...who,confirm:true}
+for(const actor of ['',renewed.cookie]){
+ await call(points,credit,actor,403)
+ await call(remove,deletion,actor,403)
+}
+await call(points,credit,cookie,403,'https://example.invalid')
+await call(points,{...credit,delta:0.5},cookie,400)
+await call(points,{...credit,delta:-target.Poin-1},cookie,400)
+assert.equal((await call(points,credit,cookie)).points,target.Poin+20)
+await call(points,credit,cookie,409)
+await call(points,{...credit,delta:-8,balance:target.Poin+20},cookie)
+assert.equal((await readArea('people')).find(x=>x.Akun===who.id).Poin,target.Poin+12)
+await call(remove,who,cookie,400)
+await call(remove,deletion,cookie)
+await call('register',{...newLogin,wa:'081234567897'},'',400)
+await call('account',null,renewed.cookie,401)
+await call('login',{...newLogin,password:temp},'',400)
+await call(resetMember,resetBody,cookie,404)
+await call(points,{...credit,balance:target.Poin+12},cookie,409)
+assert(!(await readArea('people')).some(x=>x.Akun===who.id))
+await call('account',null,customer)
+db.exec('ROLLBACK TO member_actions; RELEASE member_actions')
+console.log('PASS admin points, stale balance, deletion and login denial')
 }
 let choicesEnabled=false
 let browserProof
