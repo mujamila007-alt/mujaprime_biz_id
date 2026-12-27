@@ -1,3 +1,14 @@
+# MUJAPRIME V6.10 — Detail produk, pemilihan pembayaran dan unggahan pelanggan
+
+27 Desember 2026, 14:32:53 WIB · aplikasi d5f907c5f3f0e901161becda982bea4cf4c378dd · basis cbd89d9a078702b6f5b7ee36d7ff5685749d1042
+
+- Halaman produk merapikan gambar, kategori, nama paket, harga, diskon, proyeksi poin, stok dan tombol pembelian. Pilihan GoPay, DANA, Bank BSI dan QRIS menampilkan biaya dari penawaran server saat pembayaran tersedia. Rincian jumlah, biaya, total bayar, waktu tersisa dan unggahan bukti lebih jelas. Pertahankan aturan V6.8, status V6.9, pembatasan keranjang, kode QR dan semua tujuan pembayaran.
+- Foto profil saat daftar dan pengaturan, serta bukti pembayaran, menerima JPG, PNG atau WebP hingga 2,5 × 1024² byte (2.621.440 byte), mengikuti konvensi sebelumnya. Browser memeriksa file asli sebelum kompresi. Ketika bukti diganti dengan file tidak valid, pratinjau lama dihapus dan tombol verifikasi dinonaktifkan. Gambar produk admin tetap 1,5 MB. Batas hasil kompresi WebP dan validasi backend tetap. Tidak ada perubahan skema atau data D1 oleh operator.
+- Chromium lokal 360 dan 950 px untuk tinjauan visual dengan data simulasi. Regresi pada 360, 390, 452, 1366, 1440 dan 1816 px termasuk file tepat batas, satu byte di atas batas, penggantian bukti dan biaya metode. Tanpa pembayaran asli atau uji perangkat fisik. Node 22, sintaks Worker dan app.js, build Pages, check.mjs, git diff --check dan node --test lulus. Lokal dan CI cabang 52075148587 serta main 52075342643 masing-masing 142 lulus tanpa gagal atau dilewati.
+- Pages produksi c17464a3-22fa-4e65-a832-8a42dbd80dda. Worker mujaprime-clean-api deployment 44286da4-914b-4cff-a79f-49a27414f56a versi f66f237c-dc21-4634-b653-54b76f1bf14a aktif 100%. Binding CLEAN_DB, ADMIN_PASSWORD dan MP_WEB_PUSH tetap.
+- Kode Worker identik dengan commit. HTTPS 52075560699 lulus 48 GET termasuk hash app.js 6109c4e019bcb520baa562fd2eb00331e76202dc524507fc3fa8bde01f5f0935, rute status dan penolakan anonim API privat. D1 sebelum dan sesudah aktivasi 4 pelanggan, 5 produk, 11 pesanan, 6 entri ledger. Tidak ada transaksi uji produksi. Sampel Analytics kosong.
+- Rollback ke Worker 9573555f-605c-4c74-a03c-6d2e4651aba3 (deployment e0a0a4d9-dd18-4170-abf3-8ca0f97730f8) dan Pages 31245935-262b-407e-a11e-44a3de185958. Revert d5f907c melalui CI. Bookmark D1 tersedia sebelum rilis. Pertahankan data dan binding.
+
 # MUJAPRIME V6.9 — Paket yang dibeli, akses dan koleksi
 
 27 Desember 2026, 14:20:08 WIB · aplikasi 83033a386de05553511e450f338f1158f79ab350 · basis f365a86a5117d0be52eafb1367a4ab3225a14281
