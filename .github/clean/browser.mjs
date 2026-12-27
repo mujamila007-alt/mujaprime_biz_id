@@ -263,6 +263,7 @@ async function run(){
   if(tab==='overview'){
    await wait('#monthSales','2.400')
    assert(frame.contentDocument.querySelectorAll('#weeklySales meter').length===7,'weekly chart')
+   assert(get('#enableBell')&&get('#stopBell').disabled&&get('#checkInbox'),'order alert opt in')
    await exportRows('#salesCsv')
    await exportRows()
    get('#fold').click()

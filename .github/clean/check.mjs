@@ -421,6 +421,8 @@ db.prepare("INSERT INTO reward_requests(id,customer_id,gift,name,cost,status) VA
 await writeArea('rewards',{...gift,remove:true},409)
 assert.equal((await readArea('overview'))[0].Penukaran,1)
 await call('admin-panel?area=sales',null,customer,403)
+await call('admin-panel?area=inbox',null,customer,403)
+assert.deepEqual((await call('admin-panel?area=inbox',null,cookie)).ids,[])
 const salesReport=await readArea('sales')
 assert.equal(salesReport.length,7)
 assert.equal(salesReport.at(-1).amount,2400)
