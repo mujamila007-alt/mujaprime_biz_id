@@ -1,3 +1,17 @@
+# MUJAPRIME V6.3 — Keranjang dan status produk tersimpan
+
+27 Desember 2026, 11.40.58 WIB · aplikasi 52386563d0ac0dca5e215ddbf427c101afec3d5c · basis 8533699010370f86be84d827bb83454265a8458b
+
+- Acuan ZIP dcc884d, theme.js, list-produk.html dan detail-produk.html. Di .github/clean/clean.mjs, tombol Simpan pada kartu dan detail membuka kembali keranjang jika ID sudah ada. Klik berulang tidak menambah jumlah. Tombol + dan −, Hapus, batas stok serta penyimpanan mp-v4-cart tetap berlaku. Penanda tersimpan mengikuti perubahan antartab, muat ulang dan penghapusan.
+- Nama dan gambar produk di keranjang membuka detail beserta konteks koleksi. /api/quote membaca parent_id dan image dari produk D1 aktif. Gambar hanya ditampilkan jika tersedia. Baris tersembunyi tidak mengirim metadata produk. Tidak ada perubahan alur pembayaran. Keranjang tetap ditahan. Pembelian langsung satu item yang memenuhi syarat tetap memakai verifikasi manual.
+- .github/clean/check.mjs menguji sumber gambar, induk nonaktif dan privasi. .github/clean/browser.mjs menguji penyimpanan berulang, tautan paket, perubahan jumlah, sinkronisasi, penghapusan dan hold. .github/workflows/admin-product-security.yml mencakup patch/v63-cart. Node 22 lokal dan Actions cabang 52057792131 serta main 52057947957 masing-masing 142 lulus, 0 gagal, 0 dilewati. Browser 360, 390, 452, 1366, 1440 dan 1816 px.
+- Pages aplikasi 01c4a605-a0ae-4072-a007-1c56b14bccab sukses. Worker mujaprime-clean-api deployment 50ea36f7-1695-4c4a-93ce-e19959207e11 versi 521cd577-c307-4ba9-b3eb-c3aedb442ce3 aktif 100%, modul sama dengan commit. CLEAN_DB, ADMIN_PASSWORD dan MP_WEB_PUSH tetap. Bookmark Time Travel tersedia sebelum rilis.
+- Rollback ke Git 8533699010370f86be84d827bb83454265a8458b, Pages c0ae07b4-2804-4784-b511-3241b34b61ee dan Worker versi b7600a2a-0ddc-4e9e-ba01-1251b7b64c94 dari deployment 9fb7806a-dec8-4c0c-880d-310750908227. Pertahankan binding dan data. Periksa kembali tautan, keranjang, akses privat dan HTTPS.
+- Run HTTPS 52058141353 semula mengharapkan 405 untuk GET /api/quote. Worker mensyaratkan POST, origin dan JSON, dengan penolakan 403 yang dikonfirmasi lokal. Setelah koreksi tes di verify/v63-readonly, run 52058219116 lulus 29 GET termasuk hash app.js, redirect produk aktif dan penolakan anonim. Sampel Workers Analytics sampai 11.42.32 WIB berisi 10 permintaan dan 0 error. Data analitik dapat tertinggal.
+- D1 sebelum dan sesudah 3 pelanggan, 1 produk, 1 pesanan, 0 entri ledger. Tanpa migrasi atau penulisan uji produksi. Keranjang dan checkout diuji terisolasi. Login pemilik, push HP, transaksi nyata dan beberapa varian di produksi belum diuji.
+
+---
+
 # MUJAPRIME V6.2 — Tautan produk lama dan ekspor Pendaftar
 
 27 Desember 2026, 11.32.45 WIB · aplikasi 01faa8e3947f4ebacde82c636607d07df8ec0612 · basis 838c81c8f55de98ef4f076bda7b234dbed66bf23
