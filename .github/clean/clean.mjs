@@ -878,13 +878,14 @@ async function googleClaims(credential,secret,now,stage){
  if(h.alg!=='RS256'||typeof h.kid!=='string'||!h.kid)return null
  stage('G02')
  if(now>=googleRefresh){
-  const res=await fetch('https://www.googleapis.com/oauth2/v3/certs',{redirect:'error',signal:AbortSignal.timeout(6000)})
+  const res=await fetch('https://www.googleapis.com/oauth2/v3/certs',{redirect:'manual',signal:AbortSignal.timeout(6000)})
   if(!res.ok)throw Error('Google unavailable')
   const {keys}=await res.json()
   if(!Array.isArray(keys))return null
   googleKeys=keys
   googleRefresh=now+Math.min(600,Number(res.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1]||300))
  }
+ stage('G08')
  const jwk=googleKeys.find(k=>k.kid===h.kid&&k.kty==='RSA'&&k.use==='sig'&&k.alg==='RS256')
  if(!jwk){googleRefresh=Math.min(googleRefresh,now+30);return null}
  stage('G03')
@@ -912,7 +913,7 @@ function googlePicture(value){
 async function importGooglePhoto(url){
  if(!url)return ''
  try{
-  const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(4500)})
+  const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(4500)})
   const type=response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
   if(!response.ok||!['image/jpeg','image/png','image/webp'].includes(type)||Number(response.headers.get('content-length'))>500000)return ''
   let raw=''
@@ -940,6 +941,7 @@ async function googleAccount(r,db,path,q,now,token,session){
  const deny=()=>reply({error:({
   G01:'Sesi Google berakhir. Muat ulang halaman dan izinkan cookie situs ini.',
   G02:'Kunci Google belum tersedia. Coba lagi dalam 30 detik.',
+  G08:'Kunci Google berubah. Coba lagi dalam 30 detik.',
   G03:'Tanda tangan Google tidak valid. Pilih kembali akun Google.',
   G04:'Sesi Google berubah. Muat ulang halaman dan coba lagi.',
   G05:'Identitas Google tidak dapat diverifikasi. Pilih kembali akun Google.',
