@@ -1,0 +1,37 @@
+name: Read-only production check V60
+on:
+  push:
+    branches: [verify/v60-readonly]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import {createHash} from 'node:crypto'
+          for(const [path,status] of Object.entries({'/':200,'/admin/':200,'/akun-saya/':200,'/payment/':200,'/app.js':200,'/tutorial/':200,'/tutorial-ui.js':200,'/api/tutorial':200,'/api/catalog':200,'/api/faq':200,'/api/account':401,'/api/admin-session':401,'/api/pay/order':401,'/api/admin-panel?area=sales':403,'/api/admin-panel?area=inbox':403,'/api/admin-panel?area=push':403,'/admin/push.js':200,'/api/admin-panel?area=tutorial':403,'/api/admin-panel?area=canva':403,'/api/admin-panel?area=capcut':403})){
+            const r=await fetch('https://www.mujaprime.biz.id'+path,{redirect:'error'})
+            console.log(path,r.status)
+            assert.equal(r.status,status)
+            if(path==='/admin/push.js'){
+              assert.equal(r.headers.get('service-worker-allowed'),'/admin/')
+              assert.match(r.headers.get('content-type'),/javascript/)
+              const sw=await r.text()
+              assert.ok(sw.includes('showNotification')&&!sw.includes('caches.'))
+            }
+            if(path==='/tutorial-ui.js')assert.ok((await r.text()).includes('Baca panduan'))
+            if(path==='/app.js')assert.equal(createHash('sha256').update(await r.text()).digest('hex'),'733e3db52c2f83541c42b83b4ef505ecf314da8f1eb9e8cb29ef9f7df3e8e75b')
+            if(path==='/tutorial/')assert.ok((await r.text()).includes('/tutorial-ui.js'))
+            if(path==='/api/tutorial'){
+              const d=await r.json()
+              assert.ok(Array.isArray(d.items)&&!('rev' in d))
+            }
+          }
+          JS
