@@ -1406,13 +1406,13 @@ export default {async fetch(request,env,ctx){
  }
  if(p==='/panduan-backup-restore/'){
   const guide=pageHtml(request).replace('<body>','<body class="storeHome manualPage">').replace('<title>MUJA PRIME · MUJAPRIME</title>','<title>Panduan Backup &amp; Restore WhatsApp | MUJA PRIME</title>').replace('</style>',`
-#mpManual{max-width:1050px;margin:0 auto;padding:12px 0 70px;color:var(--tone);font:400 16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+#mpManual{border:0;background:none!important;box-shadow:none;backdrop-filter:none;max-width:1050px;margin:0 auto;padding:12px 0 70px;color:var(--tone);font:400 16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
 #mpManual :is(h1,h2,h3,strong,dt){color:var(--ink);text-transform:none}
 #mpManual a{color:var(--link);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-size:14px}
 #mpManual a:hover{text-decoration:underline}
 #mpManual .intro,#mpManual .block{background:var(--card);box-shadow:var(--lift);border:1px solid var(--rim);border-radius:22px;padding:clamp(19px,3vw,32px)}
 #mpManual .intro{margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:22px;background:radial-gradient(circle at 92% 30%,#ffb82a24,transparent 44%),var(--card)}
-#mpManual .intro svg{flex:none;width:23%;max-width:208px}
+#mpManual .intro svg{flex:none;height:auto;aspect-ratio:5/4;width:23%;max-width:208px}
 #mpManual .kicker{color:var(--link);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 #mpManual h1{font-size:clamp(29px,4.5vw,50px);letter-spacing:-.05em;line-height:1.12;margin:8px 0 14px}
 #mpManual p{color:inherit;margin:0;font-size:inherit;line-height:inherit;max-width:65ch}
