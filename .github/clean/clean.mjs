@@ -1445,9 +1445,9 @@ export default {async fetch(request,env,ctx){
 </style>`).replace('<main id="app" aria-live="polite"></main>',`<main id="app"><article id="mpManual" lang="id">
 <a class="goBack" href="/?parent=99b65b17-8731-4e5b-bb1c-4df6758e03d3">← Kembali ke pilihan paket</a>
 <div class="intro">
-<div><div class="kicker">Panduan layanan WhatsApp</div>
-<h1>Backup &amp; Restore</h1>
-<p>Simpan salinan data Anda <strong>(backup)</strong> dan gunakan salinan itu untuk memulihkan data <strong>(restore)</strong>. Admin memandu lewat chat. Anda sendiri yang menjalankan prosesnya di perangkat Anda.</p></div>
+<div><div class="kicker">Panduan layanan WhatsApp Mod</div>
+<h1>Backup &amp; Restore<br>WhatsApp Mod</h1>
+<p>Admin menyediakan APK MT Manager dan WhatsApp Mod serta memandu Anda lewat chat, mulai dari persiapan hingga pengecekan hasil. <strong>Anda sendiri yang memverifikasi nomor, mencadangkan data, dan memulihkannya di ponsel Anda.</strong></p></div>
 <svg aria-hidden="true" viewBox="0 0 200 160" fill="none" stroke-linecap="round" stroke-linejoin="round">
 <defs><linearGradient id="paper" x2=".7" y2="1"><stop stop-color="#ffe89a"/><stop offset="1" stop-color="#ff9708"/></linearGradient></defs>
 <circle cx="100" cy="80" r="74" fill="#ffa312" fill-opacity=".08" stroke="#ffbe42" stroke-opacity=".24"/>
@@ -1463,28 +1463,28 @@ export default {async fetch(request,env,ctx){
 <div>
 <div id="persiapan" class="block">
 <h2>Sebelum memesan</h2>
-<ul><li>Pastikan akun WhatsApp yang akan dipulihkan milik Anda sendiri.</li><li>Siapkan ponsel, koneksi internet stabil, dan ruang penyimpanan yang cukup.</li><li>Jika sudah punya file cadangan, simpan salinan aslinya sampai hasil pemulihan selesai diperiksa.</li><li>Cek jenis aplikasi dan versi Android Anda. Jika ragu, tanyakan kepada admin sebelum membayar.</li></ul>
-<div class="safety"><strong>Rahasiakan kode verifikasi Anda</strong><p>Admin tidak meminta OTP, PIN, atau kata sandi. Jika aplikasi meminta verifikasi, masukkan sendiri kodenya di perangkat Anda.</p></div>
+<ul><li>Siapkan ponsel Android dan pastikan nomor WhatsApp milik Anda masih bisa menerima kode verifikasi.</li><li>Pastikan koneksi internet stabil dan ruang penyimpanan cukup untuk membuat cadangan.</li><li>Sampaikan versi Android dan nama aplikasi WhatsApp yang Anda gunakan kepada admin agar kompatibilitasnya bisa diperiksa sebelum Anda membayar.</li></ul>
+<div class="safety"><strong>Kode OTP hanya untuk Anda</strong><p>Masukkan kode sendiri melalui proses verifikasi resmi WhatsApp. Jangan kirim OTP, PIN, kata sandi, atau file sesi login kepada siapa pun, termasuk admin. Jika ada yang memintanya, hentikan proses.</p></div>
 </div>
 <div class="block" id="alur"><h2>Alur layanan</h2>
 <ol>
-<li><h3>Pilih paket</h3><p>Bandingkan harga dan masa garansi. Pilih paket yang sesuai dengan kebutuhan Anda.</p></li>
-<li><h3>Masuk ke MUJA PRIME</h3><p>Gunakan akun Anda agar pesanan dan poin tercatat dengan benar.</p></li>
-<li><h3>Bayar dan unggah bukti</h3><p>Pilih metode pembayaran, bayar sesuai nominal yang tertera, lalu unggah bukti di halaman pembayaran.</p></li>
-<li><h3>Tunggu konfirmasi</h3><p>Admin memeriksa pembayaran. Buka status pesanan untuk melihat arahan berikutnya.</p></li>
-<li><h3>Siapkan file cadangan</h3><p>Admin menjelaskan file dan aplikasi yang diperlukan sesuai kondisi perangkat Anda.</p></li>
-<li><h3>Pulihkan data</h3><p>Ikuti panduan admin lewat chat. Jika file tidak terbaca, berhenti dulu dan beri tahu admin pesan kesalahan yang muncul.</p></li>
-<li><h3>Periksa hasilnya</h3><p>Buka aplikasi dan pastikan data yang Anda perlukan sudah bisa diakses.</p></li>
-<li><h3>Konfirmasi atau minta bantuan</h3><p>Jika semuanya sudah sesuai, kabari admin. Jika masih ada kendala, sertakan nomor pesanan saat meminta bantuan.</p></li>
+<li><h3>Pilih paket dan masuk ke akun</h3><p>Setelah berkonsultasi dengan admin, pilih masa garansi yang sesuai. Masuk ke akun MUJA PRIME agar pesanan tercatat.</p></li>
+<li><h3>Selesaikan pembayaran</h3><p>Pilih metode pembayaran dan unggah bukti di halaman pembayaran. Simpan nomor pesanan untuk konsultasi dengan admin.</p></li>
+<li><h3>Terima arahan dari admin</h3><p>Setelah pembayaran dikonfirmasi, admin menyediakan APK MT Manager dan WhatsApp Mod. Admin menjelaskan fungsi masing-masing aplikasi dan memandu Anda satu langkah demi satu langkah lewat chat.</p></li>
+<li><h3>Buat cadangan data (backup)</h3><p>Gunakan fitur pencadangan yang tersedia di aplikasi Anda. Pastikan proses selesai dan periksa tanggal cadangan terakhir. Simpan file cadangan sendiri tanpa mengirimkannya kepada admin.</p></li>
+<li><h3>Verifikasi nomor secara mandiri</h3><p>Ikuti verifikasi resmi WhatsApp di ponsel Anda. Jika verifikasi tidak tersedia atau gagal, hentikan proses dan beri tahu admin kendalanya tanpa menyertakan kode.</p></li>
+<li><h3>Pulihkan data (restore)</h3><p>Jika aplikasi mengenali cadangan dan menawarkan opsi pemulihan, ikuti petunjuk di layar. Jika opsi itu tidak muncul, simpan cadangan asli dan konsultasikan dengan admin.</p></li>
+<li><h3>Periksa hasil pemulihan</h3><p>Buka kembali aplikasi dan periksa apakah data yang Anda perlukan sudah tersedia. Jangan hapus cadangan asli sebelum Anda memastikan hasilnya.</p></li>
+<li><h3>Konfirmasi hasil kepada admin</h3><p>Beri tahu admin apakah proses berhasil. Dengan verifikasi mandiri, akun Anda tetap di ponsel Anda. Admin tidak perlu masuk ke akun Anda atau menghapus aplikasi dari perangkat admin.</p></li>
 </ol></div>
 </div>
 <div>
 <div class="block" id="aplikasi"><h2>Kompatibilitas aplikasi</h2>
-<p>Keberhasilan pemulihan bergantung pada versi aplikasi, versi Android, izin akses folder, dan kondisi file cadangan.</p>
+<p>MT Manager dan WhatsApp Mod merupakan aplikasi pihak ketiga. WhatsApp Mod bukan aplikasi resmi WhatsApp. Sebelum melanjutkan, tanyakan kepada admin apa saja yang dapat dipulihkan pada perangkat Anda.</p>
 <dl>
-<dt>WhatsApp resmi</dt><dd><code>com.whatsapp</code><p>Ini aplikasi utama yang menjadi acuan panduan. Pastikan file cadangan tersedia.</p></dd>
-<dt>WhatsApp Mod</dt><dd><code>com.gbwhatsapp</code> <code>com.regionmod</code><p>Konsultasikan dulu dengan admin sebelum memesan. Dukungan bisa berbeda untuk setiap versi.</p></dd>
-<dt>Aplikasi lainnya</dt><dd>Admin perlu memeriksa kecocokannya terlebih dahulu. Hasil pemulihan belum bisa dipastikan.</dd>
+<dt>WhatsApp resmi</dt><dd><code>com.whatsapp</code><p>Periksa apakah aplikasi mengenali cadangan Anda melalui fitur pemulihan resminya.</p></dd>
+<dt>WhatsApp Mod</dt><dd><code>com.gbwhatsapp</code> <code>com.regionmod</code><p>Dukungan dapat berbeda menurut versi aplikasi, Android, dan kondisi file. Cadangan tidak menjamin Anda bisa langsung masuk ke akun atau memulihkan seluruh data.</p></dd>
+<dt>Belum tahu versi aplikasi?</dt><dd>Sebutkan nama aplikasi dan tipe ponsel saat menghubungi admin. Jangan sertakan data pribadi dari percakapan Anda.</dd>
 </dl></div>
 <div class="block" id="garansi"><h2>Garansi dan pengembalian dana</h2>
 <p>Jika admin memastikan aplikasi tidak kompatibel atau proses gagal total karena kendala teknis, Anda bisa mengajukan garansi atau pengembalian dana sesuai ketentuan paket dan kesepakatan pembelian.</p>
